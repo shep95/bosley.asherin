@@ -139,7 +139,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
         </div>
 
         {/* the tabs' own layer spans the whole desk, so they stay pinned under the header all the way down */}
-        <div className={`max-w-[1320px] mx-auto px-4 sm:px-8 mt-6 ${embedded ? "" : "sticky top-[72px] z-30"}`}>
+        <div className={`max-w-[1320px] mx-auto px-4 sm:px-8 mt-6 ${embedded ? "" : "sticky top-[64px] sm:top-[72px] z-30 max-sm:bg-[rgb(8_6_3/0.72)] max-sm:backdrop-blur-xl"}`}>
             <nav aria-label="desks" className="srf-xscroll -mx-4 px-4 sm:mx-0 sm:px-0 py-2">
               <div className="srf-seg desk-tabs backdrop-blur-2xl !bg-[hsl(30_35%_4%/0.88)] shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]" role="tablist">
                 {DESKS.map((d) => (

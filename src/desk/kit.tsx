@@ -933,7 +933,7 @@ function OtherSides({ item }: { item: NewsItem }) {
           <button
             key={s.iso2}
             type="button"
-            className="side-chip !text-[12px] !h-[26px]"
+            className="side-chip"
             aria-expanded={open === s.iso2}
             onClick={() => setOpen(open === s.iso2 ? null : s.iso2)}
           >

@@ -51,7 +51,7 @@
   box-sizing: border-box;
 }
 
-.srf button {
+:where(.srf) :where(button) {
   font: inherit;
   color: inherit;
   cursor: pointer;
