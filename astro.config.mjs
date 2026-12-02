@@ -19,6 +19,8 @@ export default defineConfig({
     // to another (an api returned the wallpaper), so it stays classic.
     middlewareMode: "classic",
     imageService: false,
+    // /api/feed waits on slow public indexes (GDELT) before falling back.
+    maxDuration: 30,
   }),
   integrations: [
     // react renders only the global desk. it is mounted by an ordinary bundled

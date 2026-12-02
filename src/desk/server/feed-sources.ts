@@ -24,11 +24,11 @@
 const UA = "Mozilla/5.0 (compatible; BosleyGlobalDesk/2.0; +https://bosley.asherin.com)";
 const TIMEOUT = 9000;
 
-async function get(url: string, accept = "application/json", init: RequestInit = {}): Promise<Response> {
+async function get(url: string, accept = "application/json", init: RequestInit = {}, timeout = TIMEOUT): Promise<Response> {
   const res = await fetch(url, {
     ...init,
     headers: { "user-agent": UA, accept, ...(init.headers ?? {}) },
-    signal: AbortSignal.timeout(TIMEOUT),
+    signal: AbortSignal.timeout(timeout),
   });
   if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
   return res;
@@ -163,7 +163,8 @@ export async function wire(name: string): Promise<{ items: NewsItem[]; via: stri
   const results = await Promise.allSettled(feeds.map(([pub, url]) => getText(url).then((x) => parseFeed(x, pub))));
   const ok = feeds.filter((_, i) => results[i].status === "fulfilled").map(([p]) => p);
   // Interleave publishers so no single feed floods the top, then order by time.
-  const lists = results.map((r) => (r.status === "fulfilled" ? r.value.slice(0, 15) : []));
+  // at most ten from any one publisher, so a prolific feed can't flood the wire
+  const lists = results.map((r) => (r.status === "fulfilled" ? r.value.sort((a, b) => (b.published ?? "").localeCompare(a.published ?? "")).slice(0, 10) : []));
   const seen = new Set<string>();
   const items = lists
     .flat()
@@ -190,11 +191,54 @@ function gdeltQuery(q: string): string {
   return s;
 }
 
+/**
+ * When the GDELT index is slow or refuses, search the first-party wires this
+ * relay already reads (every publisher and institution feed above) instead.
+ * Quoted phrases must appear; other words are any-of. A source country
+ * matches by name inside the headline.
+ */
+async function wireSearch(q: string, sourceCountry: string): Promise<{ items: NewsItem[]; via: string }> {
+  const phrases = (q.match(/"([^"]+)"/g) ?? []).map((p) => p.slice(1, -1).toLowerCase());
+  const words = q
+    .replace(/"[^"]+"/g, " ")
+    .split(/[\s()]+/)
+    .filter((w) => w && w !== "OR" && w.replace(/[^\p{L}\p{N}]/gu, "").length >= 3)
+    .map((w) => w.toLowerCase());
+  const lists = await Promise.allSettled(Object.keys(WIRES).map((w) => wire(w)));
+  const seen = new Set<string>();
+  const pool = lists.flatMap((r) => (r.status === "fulfilled" ? r.value.items : []));
+  const items = pool
+    .filter((i) => {
+      const t = i.title.toLowerCase();
+      const compact = t.replace(/[^a-z]/g, "");
+      if (sourceCountry && !compact.includes(sourceCountry)) return false;
+      if (phrases.length && !phrases.some((p) => t.includes(p))) return false;
+      if (!phrases.length && words.length && !words.some((w) => t.includes(w))) return false;
+      if (seen.has(i.url)) return false;
+      seen.add(i.url);
+      return true;
+    })
+    .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
+    .slice(0, 40);
+  return { items, via: "the publishers' and institutions' own feeds" };
+}
+
 export async function search(q: string, sourceCountry: string, window: string): Promise<{ items: NewsItem[]; via: string }> {
+  try {
+    const found = await gdelt(q, sourceCountry, window);
+    if (found.items.length) return found;
+  } catch {
+    /* fall through to the first-party wires */
+  }
+  return wireSearch(q, sourceCountry);
+}
+
+async function gdelt(q: string, sourceCountry: string, window: string): Promise<{ items: NewsItem[]; via: string }> {
   const query = [gdeltQuery(q), sourceCountry ? `sourcecountry:${sourceCountry}` : "", "sourcelang:english"].filter(Boolean).join(" ");
   const span = { "1h": "1h", "12h": "12h", "1d": "24h", "2d": "2d", "7d": "7d" }[window] ?? "2d";
   const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(query)}&mode=artlist&format=json&maxrecords=50&sort=datedesc&timespan=${span}`;
-  const text = await getText(url, "application/json");
+  // GDELT is often slow to answer; give it longer than the first-party feeds.
+  const text = await (await get(url, "application/json", {}, 16_000)).text();
   let data: { articles?: { title: string; url: string; domain: string; seendate: string }[] };
   try {
     data = JSON.parse(text);
