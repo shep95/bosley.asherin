@@ -57,7 +57,7 @@ const answer = (u) => {
   return fx.FEEDS[s];
 };
 
-const DESK = ["", "news?country=JP", "live", "charts?country=JP", "countries", "wealth", "living", "banks", "crypto", "technology", "founders", "agencies"];
+const DESK = ["", "news?country=JP", "live", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "founders", "agencies"];
 const SHOTS = [
   ["home", "/", 1440, 900, 0],
   ["home-foot", "/", 1440, 900, "end"],

@@ -97,7 +97,7 @@ function DayRecord({ date, country }: { date: string; country: string }) {
 }
 
 /** One instrument: its year, its marked days, and what the press said on the day you pick. */
-function ChartPanel({ params, i, empty }: { params: Record<string, string>; i: number; empty?: string }) {
+export function ChartPanel({ params, i, empty }: { params: Record<string, string>; i: number; empty?: string }) {
   const feed = useFeed<ChartData>("chart", params);
   const [picked, setPicked] = useState<string | null>(null);
   const d = feed.data?.data;

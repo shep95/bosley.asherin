@@ -67,7 +67,7 @@ export function Pulse() {
         <ol className="grid gap-1">
           {d.countries.slice(0, 12).map((c) => (
             <li key={c.iso2}>
-              <a href={`/global/news?country=${c.iso2}`} className="pulse-row" title={c.top[0]?.title}>
+              <a href={`/global/country?c=${c.iso2}`} className="pulse-row" title={c.top[0]?.title}>
                 <span className="pulse-name">
                   <span aria-hidden="true">{flag(c.iso2)}</span> {nameOf(c.iso2)}
                 </span>
@@ -79,7 +79,7 @@ export function Pulse() {
             </li>
           ))}
         </ol>
-        <p className="srf-hint mt-3">A count of headlines, not a measure of importance. Pick a country for its own press.</p>
+        <p className="srf-hint mt-3">A count of headlines, not a measure of importance. Pick a country to open its file.</p>
       </Panel>
 
       <Panel

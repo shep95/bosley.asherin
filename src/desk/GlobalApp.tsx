@@ -16,6 +16,7 @@ import "./desk.css";
  */
 const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = {
   "/global": lazy(() => import("./pages/Overview")),
+  "/global/country": lazy(() => import("./pages/Country")),
   "/global/countries": lazy(() => import("./pages/Countries")),
   "/global/wealth": lazy(() => import("./pages/Wealth")),
   "/global/living": lazy(() => import("./pages/Living")),

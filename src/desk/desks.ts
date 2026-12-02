@@ -4,6 +4,7 @@ export const DESKS = [
   { to: "/global/news", label: "World news", title: "Every country's news", blurb: "Any nation, straight from its own newsrooms. Choose the outlets you trust, then narrow to any state or city." },
   { to: "/global/live", label: "Livestreams", title: "Live news, everywhere", blurb: "Every newsroom broadcasting this minute, from worldwide networks to city stations. Watch any of them here." },
   { to: "/global/charts", label: "Charts", title: "Every market, marked", blurb: "Each country's stock index and currency over a year, with every jump and dump marked and what its own press was reporting that day." },
+  { to: "/global/country", label: "Country file", title: "One country, everything", blurb: "Any country's figures, markets and press in one place. Add a second country to see them side by side." },
   { to: "/global/countries", label: "Economies", title: "Every economy", blurb: "GDP, growth, inflation, debt and jobs for every country the World Bank reports, with each nation's live headlines." },
   { to: "/global/wealth", label: "Wealth", title: "The world's wealth", blurb: "Exactly how much equity and liquid money there is in the world and in every country, from the World Bank's own figures." },
   { to: "/global/living", label: "Living", title: "Where life is cheap and safe", blurb: "Every country ranked by what life costs and how safe it is, measured the same way everywhere." },

@@ -106,6 +106,7 @@ export function MyDesk() {
               </p>
               <p className="mt-1 text-[12.5px] text-foreground/75"><IndexMove iso={iso} /></p>
               <p className="mt-2 flex gap-4 text-[12.5px]">
+                <a className="side-more !ml-0" href={`/global/country?c=${iso}`}>its file →</a>
                 <a className="side-more !ml-0" href={`/global/news?country=${iso}`}>its news →</a>
                 <a className="side-more !ml-0" href={`/global/charts?country=${iso}`}>its charts →</a>
               </p>
