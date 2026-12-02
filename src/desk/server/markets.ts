@@ -3,7 +3,7 @@ import { CURRENCY } from "../currencies";
 import { GLOBAL, INDEXES, type Instrument } from "../markets";
 import { findMoves, type Bar, type Move } from "../moves";
 import { OUTLETS } from "../outlets";
-import { pressOf, wire, type NewsItem } from "./feed-sources";
+import { pressOf, pulseCounts, wire, type NewsItem } from "./feed-sources";
 
 /**
  * Charts for the desk, each read from the nearest keyless public source
@@ -285,4 +285,22 @@ export async function dayRecord(date: string, iso: string) {
   }
   out.sort((a, b) => b.score - a.score);
   return { date, read, items: out.slice(0, 5).map(({ score: _s, ...rest }) => rest), source: "Wikipedia, Portal:Current events", page: `https://en.wikipedia.org/wiki/${pageOf(date)}` };
+}
+
+/* ---- the world right now, in one answer ---- */
+
+/** World pulse plus the day's moves on the benchmarks a briefing needs. */
+export async function pulse() {
+  const watch: [string, string][] = [["^GSPC", "the S&P 500"], ["^FTSE", "London's FTSE 100"], ["^GDAXI", "Germany's DAX"], ["^N225", "Tokyo's Nikkei"], ["^HSI", "Hong Kong's Hang Seng"], ["^BSESN", "India's Sensex"], ["GC=F", "gold"], ["BZ=F", "Brent crude"]];
+  const [counts, ...series] = await Promise.all([pulseCounts(), ...watch.map(([sym]) => yahoo(sym).catch(() => null))]);
+  const markets = watch
+    .map(([, name], k) => {
+      const s = series[k];
+      if (!s || s.bars.length < 2) return null;
+      const last = s.last ?? s.bars.at(-1)!.c;
+      const prev = Math.abs(s.bars.at(-1)!.c / last - 1) < 1e-6 ? s.bars.at(-2)!.c : s.bars.at(-1)!.c;
+      return { name, last, change: last / prev - 1, day: s.bars.at(-1)!.t };
+    })
+    .filter((m): m is NonNullable<typeof m> => m != null);
+  return { ...counts, markets };
 }

@@ -1,4 +1,5 @@
 import { MyDesk } from "../pins";
+import { Pulse } from "../Pulse";
 import { useMemo } from "react";
 import { Link } from "../nav";
 import { ArrowUpRight } from "lucide-react";
@@ -84,6 +85,8 @@ export default function Overview() {
         />
         <Kpi i={6} label="DeFi value locked" value={<TweenNumber value={defi.data?.data.totalTvl} format={exactUsd} />} foot={defi.data ? `≈ ${compactUsd(defi.data.data.totalTvl)} · all chains` : "all chains"} spark={defi.data?.data.history.map((h) => h[1])} trend="lit" />
       </section>
+
+      <Pulse />
 
       <div className="grid gap-[18px] lg:grid-cols-[1.35fr_1fr]">
         <Panel i={2} title="Top of the wire" sub={world.data ? `Straight from ${world.data.data.via}.` : "Straight from the newsrooms' own feeds."} actions={<LiveBadge at={world.data?.at} fetching={world.isFetching} />}>

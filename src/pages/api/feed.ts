@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { WIRES, banks, chain, crypto, defi, fx, counter, living, streams, macro, outlets, pubcheck, probe, search, tech, wealth, wire } from "../../desk/server/feed-sources";
 import { OUTLETS } from "../../desk/outlets";
-import { chartcheck, countryChart, dayRecord, globalChart } from "../../desk/server/markets";
+import { chartcheck, countryChart, dayRecord, globalChart, pulse } from "../../desk/server/markets";
 import { GLOBAL, INDEXES } from "../../desk/markets";
 import { countryByIso } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
@@ -116,6 +116,7 @@ export const GET: APIRoute = async ({ url }) => {
     }
     case "probe": load = probe; break;
     case "chartcheck": load = chartcheck; break;
+    case "pulse": load = pulse; break;
     case "dayrecord": {
       const date = url.searchParams.get("date") ?? "";
       const country = (url.searchParams.get("country") ?? "").toUpperCase();

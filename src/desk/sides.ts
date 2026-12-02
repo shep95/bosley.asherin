@@ -1,4 +1,4 @@
-import { countryByIso } from "./catalog";
+import { COUNTRIES, countryByIso } from "./catalog";
 import { OUTLETS } from "./outlets";
 
 /**
@@ -82,7 +82,56 @@ const PAIRS: [string, string][] = [
 ];
 
 const wordRe = (words: string, flags: string) => new RegExp(`(?:^|[^\\p{L}])(?:${words})(?=$|[^\\p{L}])`, flags);
-const MATCHERS = Object.entries(NAMES).map(([iso, words]) => [iso, wordRe(words, "iu")] as const);
+/** Names that need care: a US state, a first name, or a name inside another country's name. */
+const CAREFUL: Record<string, string> = {
+  GE: "tbilisi|georgian (?:government|parliament|dream|president|prime|opposition)|georgia's (?:ruling|parliament|president|government)",
+  TD: "chadian|n'djamena|chad's|chad (?:government|president|army|junta)",
+  JO: "jordanian|amman|kingdom of jordan|jordan's (?:king|government|parliament)",
+  GN: "guinean|conakry|(?<!new |equatorial |papua )guinea(?!-bissau| pig)",
+  GW: "guinea-bissau|bissau",
+  GQ: "equatorial guinea|malabo",
+  PG: "papua new guinea|port moresby",
+  SD: "(?<!south )sudan|(?<!south )sudanese|khartoum",
+  SS: "south sudan|south sudanese|juba",
+  NE: "niger|nigerien|niamey",
+  CD: "dr congo|democratic republic of (?:the )?congo|drc|kinshasa",
+  CG: "(?<!democratic )republic of (?:the )?congo|brazzaville",
+  DM: "dominica|roseau",
+  DO: "dominican republic|santo domingo",
+  CI: "ivory coast|côte d'ivoire|cote d'ivoire|ivorian|abidjan",
+  CZ: "czechia|czech republic|czech|prague",
+  MM: "myanmar|burma|burmese|naypyidaw",
+  TL: "timor-leste|east timor|dili",
+  CV: "cabo verde|cape verde",
+  SZ: "eswatini|swaziland",
+  MK: "north macedonia|macedonian|skopje",
+  BA: "bosnia|bosnian|sarajevo",
+  VA: "vatican|holy see|pope",
+  PS: "palestine|palestinian|palestinians|gaza|west bank|hamas|ramallah",
+  LB: "lebanon|lebanese|beirut|hezbollah",
+  SY: "syria|syrian|damascus",
+  YE: "yemen|yemeni|houthi|houthis|sanaa",
+  IQ: "iraq|iraqi|baghdad",
+  AF: "afghanistan|afghan|kabul|taliban",
+  KP: "north korea|north korean|pyongyang|kim jong un",
+  SA: "saudi arabia|saudi|riyadh",
+  EG: "egypt|egyptian|cairo",
+  ET: "ethiopia|ethiopian|addis ababa",
+  TH: "thailand|thai|bangkok",
+  PL: "poland|polish|warsaw",
+  NP: "nepal|nepali|nepalese|kathmandu",
+  LK: "sri lanka|sri lankan|colombo",
+  MA: "morocco|moroccan|rabat",
+  SO: "somalia|somali|mogadishu",
+  LY: "libya|libyan|tripoli",
+  HT: "haiti|haitian|port-au-prince",
+  GL: "",
+};
+const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Every country has a matcher: its careful pattern, its known words, or simply its name. */
+const MATCHERS = COUNTRIES.map((c) => [c.iso2, wordRe(NAMES[c.iso2] ?? (CAREFUL[c.iso2] || escapeRe(c.name.toLowerCase())), "iu")] as const).concat(
+  Object.keys(NAMES).filter((iso) => !countryByIso.has(iso)).map((iso) => [iso, wordRe(NAMES[iso]!, "iu")] as const),
+);
 /** "US" counts only in capitals, so "tell us" never reads as America. */
 const US_SHORT = wordRe("US", "u");
 

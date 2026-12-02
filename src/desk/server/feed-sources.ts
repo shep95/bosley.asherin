@@ -1,5 +1,5 @@
 import { OUTLETS } from "../outlets";
-import { keywords, overlap } from "../sides";
+import { keywords, named, overlap } from "../sides";
 import { CHANNELS } from "../streams";
 /**
  * Upstream sources for the Global Desk — straight from the origin wherever
@@ -684,6 +684,36 @@ export async function outlets(country: string, ids: string[], place: string, cou
 }
 
 const strip = ({ summary: _s, ...rest }: NewsItem) => rest;
+
+/* ================================================================ pulse */
+
+/**
+ * Which countries the world's wires are talking about right now: every
+ * headline on every wire from the last day, counted once for each country
+ * it names. A count of headlines, not a judgement of importance.
+ */
+export async function pulseCounts() {
+  const lists = await Promise.allSettled(Object.keys(WIRES).map((w) => wire(w)));
+  const seen = new Set<string>();
+  const pool = lists
+    .flatMap((r) => (r.status === "fulfilled" ? r.value.items : []))
+    .filter((i) => (seen.has(i.url) ? false : (seen.add(i.url), true)))
+    .filter((i) => !i.published || Date.now() - Date.parse(i.published) < 36 * 3_600_000);
+  const by = new Map<string, NewsItem[]>();
+  for (const item of pool) for (const iso of new Set(named(item.title))) by.set(iso, [...(by.get(iso) ?? []), item]);
+  const countries = [...by.entries()]
+    .map(([iso2, items]) => ({
+      iso2,
+      count: items.length,
+      top: items
+        .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
+        .slice(0, 2)
+        .map(strip),
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 24);
+  return { countries, read: pool.length, outlets: new Set(pool.map((i) => i.source)).size };
+}
 
 /* ============================================================ other side */
 
