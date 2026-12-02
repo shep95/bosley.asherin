@@ -71,7 +71,7 @@ async function lookFaces(people: { id: string; name: string }[]) {
 }
 
 /** The one entry that is not from the Forbes record: stated by the company itself, and labelled so. */
-const STATED: FounderRow = { id: "asher-newton", name: "Asher Newton", company: "Aureon", iso2: null, sector: "Technology", worth: 32_200_000_000, equity: 32_200_000_000, other: null, liquid: null, holdings: [], rank: 0, basis: "stated", photo: false, credit: null };
+const STATED: FounderRow = { id: "asher-newton", name: "Asher Newton", company: "Aureon", iso2: "IN", sector: "Technology", worth: 32_200_000_000, equity: 32_200_000_000, other: null, liquid: null, holdings: [], rank: 0, basis: "stated", photo: false, credit: null };
 
 export async function founders() {
   const res = await fetch("https://www.forbes.com/forbesapi/person/rtb/0/position/true.json?limit=260&fields=rank,uri,personName,finalWorth,privateAssetsWorth,financialAssets,source,countryOfCitizenship,selfMade,industries", { headers: { "user-agent": BROWSER, accept: "application/json" }, signal: AbortSignal.timeout(12000) });
