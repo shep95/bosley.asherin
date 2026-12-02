@@ -1,5 +1,6 @@
 import { OUTLETS } from "../outlets";
 import { keywords, overlap } from "../sides";
+import { CHANNELS } from "../streams";
 /**
  * Upstream sources for the Global Desk — straight from the origin wherever
  * one exists, the nearest public record where it does not. No API keys, no
@@ -785,4 +786,59 @@ export async function living() {
     const ok = typeof ppp === "number" && typeof fx === "number" && fx > 0 && Math.abs(Number(pppYear) - Number(fxYear)) <= 1;
     return { ...r, priceLevel: ok ? (ppp as number) / (fx as number) : null, priceLevelYear: ok ? pppYear : null };
   });
+}
+
+/* ========================================================= livestreams */
+
+const BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+
+export interface LiveStream {
+  handle: string;
+  id: string;
+  title: string;
+  viewers: number | null;
+  since: string | null;
+}
+
+/**
+ * Is this channel broadcasting right now? Its own /live page answers: when
+ * a stream is on air YouTube serves that stream's watch page, which says
+ * "isLiveNow":true; otherwise it serves the channel page. No key, no API.
+ */
+async function onAir(handle: string): Promise<LiveStream | null> {
+  const res = await fetch(`https://www.youtube.com/@${encodeURIComponent(handle)}/live`, {
+    headers: { "user-agent": BROWSER, "accept-language": "en-US,en;q=0.8", accept: "text/html", cookie: "SOCS=CAI" },
+    signal: AbortSignal.timeout(8000),
+    redirect: "follow",
+  });
+  if (!res.ok) return null;
+  const html = await res.text();
+  if (!/"isLiveNow":true/.test(html)) return null;
+  const id = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})"/)?.[1];
+  if (!id) return null;
+  const title = decode(html.match(/<meta name="title" content="([^"]*)"/)?.[1] ?? html.match(/<title>([^<]*)<\/title>/)?.[1]?.replace(/ - YouTube$/, "") ?? "");
+  const viewers = Number(html.match(/"concurrentViewers":"(\d+)"/)?.[1] ?? NaN);
+  const since = html.match(/"startTimestamp":"([^"]+)"/)?.[1] ?? null;
+  return { handle, id, title, viewers: Number.isFinite(viewers) ? viewers : null, since: since && Number.isFinite(Date.parse(since)) ? new Date(since).toISOString() : null };
+}
+
+/** Every catalogued newsroom that is on air now, checked 24 at a time. */
+export async function streams() {
+  const out: LiveStream[] = [];
+  let checked = 0;
+  for (let i = 0; i < CHANNELS.length; i += 24) {
+    const batch = CHANNELS.slice(i, i + 24);
+    const res = await Promise.allSettled(batch.map((ch) => onAir(ch.handle)));
+    for (const r of res) {
+      checked++;
+      if (r.status === "fulfilled" && r.value) out.push(r.value);
+    }
+  }
+  return { live: out, checked };
+}
+
+/** A stream's preview frame, fetched here so a reader's browser never contacts YouTube until they press play. */
+export async function thumb(id: string): Promise<ArrayBuffer> {
+  const res = await get(`https://i.ytimg.com/vi/${id}/mqdefault.jpg`, "image/jpeg,image/*");
+  return res.arrayBuffer();
 }

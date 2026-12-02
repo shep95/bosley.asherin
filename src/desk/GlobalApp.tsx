@@ -20,6 +20,7 @@ const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = {
   "/global/banks": lazy(() => import("./pages/Banks")),
   "/global/crypto": lazy(() => import("./pages/Crypto")),
   "/global/news": lazy(() => import("./pages/WorldNews")),
+  "/global/live": lazy(() => import("./pages/Live")),
   "/global/technology": lazy(() => import("./pages/Technology")),
   "/global/founders": lazy(() => import("./pages/Founders")),
   "/global/agencies": lazy(() => import("./pages/Agencies")),
@@ -135,22 +136,26 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
           </div>
           )}
 
-          <nav aria-label="desks" className={`mt-6 srf-xscroll ${embedded ? "" : "sticky top-[76px] z-30"} -mx-4 px-4 sm:mx-0 sm:px-0 py-2`}>
-            <div className="srf-seg desk-tabs backdrop-blur-2xl !bg-[hsl(30_35%_4%/0.55)]" role="tablist">
-              {DESKS.map((d) => (
-                <a
-                  key={d.to}
-                  href={d.to}
-                  role="tab"
-                  aria-selected={d.to === desk.to}
-                  aria-current={d.to === desk.to ? "page" : undefined}
-                  onClick={choose(d.to)}
-                >
-                  {d.label}
-                </a>
-              ))}
-            </div>
-          </nav>
+        </div>
+
+        {/* the tabs' own layer spans the whole desk, so they stay pinned under the header all the way down */}
+        <div className={`max-w-[1320px] mx-auto px-4 sm:px-8 mt-6 ${embedded ? "" : "sticky top-[72px] z-30"}`}>
+            <nav aria-label="desks" className="srf-xscroll -mx-4 px-4 sm:mx-0 sm:px-0 py-2">
+              <div className="srf-seg desk-tabs backdrop-blur-2xl !bg-[hsl(30_35%_4%/0.88)] shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]" role="tablist">
+                {DESKS.map((d) => (
+                  <a
+                    key={d.to}
+                    href={d.to}
+                    role="tab"
+                    aria-selected={d.to === desk.to}
+                    aria-current={d.to === desk.to ? "page" : undefined}
+                    onClick={choose(d.to)}
+                  >
+                    {d.label}
+                  </a>
+                ))}
+              </div>
+            </nav>
         </div>
 
         <div key={desk.to} className="srf-main route-enter !pt-6" role="tabpanel" aria-label={desk.label}>

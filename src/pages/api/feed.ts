@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { WIRES, banks, chain, crypto, defi, fx, counter, living, macro, outlets, pubcheck, search, tech, wealth, wire } from "../../desk/server/feed-sources";
+import { WIRES, banks, chain, crypto, defi, fx, counter, living, streams, macro, outlets, pubcheck, search, tech, wealth, wire } from "../../desk/server/feed-sources";
 import { OUTLETS } from "../../desk/outlets";
 import { fail, json } from "../../lib/server/http";
 
@@ -23,6 +23,7 @@ const TTL: Record<string, number> = {
   news: 120,
   outlets: 120,
   counter: 300,
+  streams: 300,
   pubcheck: 3600,
   crypto: 60,
   chain: 10,
@@ -103,6 +104,7 @@ export const GET: APIRoute = async ({ url }) => {
       load = () => counter(country, q);
       break;
     }
+    case "streams": load = streams; break;
     case "pubcheck": load = pubcheck; break;
     case "crypto": load = crypto; break;
     case "chain": load = chain; break;

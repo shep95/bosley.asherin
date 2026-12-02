@@ -1,0 +1,62 @@
+---
+import Base from "../layouts/Base.astro";
+/**
+ * The one page that plays video. A livestream from the global desk opens
+ * here: the player is YouTube's privacy-enhanced embed (youtube-nocookie),
+ * created only after the page loads, and this route alone may frame it
+ * (see the "/watch" block in vercel.json). Everywhere else frames stay off.
+ */
+---
+<Base path="/watch" title="Watch live news" description="A news livestream from the global desk.">
+  <section class="wrap watch">
+    <a class="back" href="/global/live">← every live newsroom</a>
+    <div class="screen glass" data-screen>
+      <p class="hint" data-hint>choose a stream on the global desk's livestreams tab.</p>
+    </div>
+    <div class="meta">
+      <h1 class="serif" data-title>Live news</h1>
+      <p class="sub" data-sub></p>
+      <a class="yt" data-yt hidden target="_blank" rel="noopener noreferrer nofollow">open on YouTube ↗</a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const id = q.get("v") ?? "";
+  if (/^[A-Za-z0-9_-]{11}$/.test(id)) {
+    const screen = document.querySelector<HTMLElement>("[data-screen]")!;
+    const frame = document.createElement("iframe");
+    frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;
+    frame.title = "live news stream";
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    // youtube's player refuses to start without knowing which site embeds it
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    screen.replaceChildren(frame);
+    const name = (q.get("n") ?? "").slice(0, 80);
+    const title = (q.get("t") ?? "").slice(0, 200);
+    const place = (q.get("p") ?? "").slice(0, 80);
+    if (name) {
+      document.querySelector("[data-title]")!.textContent = name;
+      document.title = `${name} · live · bosley`;
+    }
+    document.querySelector("[data-sub]")!.textContent = [title, place].filter(Boolean).join(" · ");
+    const yt = document.querySelector<HTMLAnchorElement>("[data-yt]")!;
+    yt.href = `https://www.youtube.com/watch?v=${id}`;
+    yt.hidden = false;
+  }
+</script>
+
+<style>
+  .watch { margin-top: var(--s-6); }
+  .back { font-size: var(--t-sm); color: var(--ink-2); }
+  .back:hover { color: var(--gold-hi); }
+  .screen { margin-top: var(--s-4); aspect-ratio: 16 / 9; border-radius: calc(var(--r-surface) + 4px); overflow: hidden; display: grid; place-items: center; }
+  .screen :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
+  .hint { color: var(--ink-3); font-size: var(--t-sm); }
+  .meta { margin-top: var(--s-5); display: grid; gap: var(--s-2); }
+  h1 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); }
+  .sub { color: var(--ink-2); max-width: 70ch; }
+  .yt { justify-self: start; margin-top: var(--s-2); font-size: var(--t-sm); color: var(--gold-hi); }
+</style>

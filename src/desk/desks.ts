@@ -7,6 +7,7 @@ export const DESKS = [
   { to: "/global/banks", label: "Global banks", title: "Central banks & money", blurb: "Policy rates from the BIS, banking-system health from the World Bank, and the dollar against the world." },
   { to: "/global/crypto", label: "Crypto & chain", title: "Blockchains, live", blurb: "The top 100 assets, Bitcoin's network in real time, DeFi value locked by chain and the stablecoin supply." },
   { to: "/global/news", label: "World news", title: "Every country's news", blurb: "Any nation, straight from its own newsrooms. Choose the outlets you trust, then narrow to any state or city." },
+  { to: "/global/live", label: "Livestreams", title: "Live news, everywhere", blurb: "Every newsroom broadcasting this minute, from worldwide networks to city stations. Watch any of them here." },
   { to: "/global/technology", label: "Technology", title: "Technology by nation", blurb: "What every country is building — AI, chips, space, quantum, biotech — and how much it spends on research." },
   { to: "/global/founders", label: "Top 100 founders", title: "The founders' wire", blurb: "News on one hundred of the world's most consequential entrepreneurs, person by person." },
   { to: "/global/agencies", label: "Government & R&D", title: "Agencies & laboratories", blurb: "Space agencies, science funders, national labs and defence research from every continent." },
