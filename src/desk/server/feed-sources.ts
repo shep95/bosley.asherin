@@ -824,10 +824,15 @@ async function onAir(handle: string): Promise<LiveStream | null> {
 /** Temporary: what YouTube serves this server for a few known 24/7 channels. */
 export async function streamcheck() {
   const out = [];
-  for (const h of ["aljazeeraenglish", "dwnews", "SkyNews", "SkyTG24"]) {
+  for (const h of ["aljazeeraenglish", "dwnews"]) {
     try {
       const res = await fetch(`https://www.youtube.com/@${h}/live`, { headers: { "user-agent": BROWSER, "accept-language": "en-US,en;q=0.8", accept: "text/html", cookie: "SOCS=CAI" }, signal: AbortSignal.timeout(8000) });
       const html = await res.text();
+      const at = html.indexOf('"isLive":true');
+      const styles = [...new Set([...html.matchAll(/"style":"([A-Z_]+)"/g)].map((m) => m[1]))].slice(0, 30);
+      const ids = [...new Set([...html.matchAll(/"videoId":"([A-Za-z0-9_-]{11})"/g)].map((m) => m[1]))].slice(0, 12);
+      const live = html.indexOf('"style":"LIVE"');
+      out.push({ h, around: html.slice(Math.max(0, at - 700), at + 300), nearLive: live > 0 ? html.slice(Math.max(0, live - 1500), live + 100) : null, styles, ids, watching: (html.match(/"text":"[^"]*watching[^"]*"/g) ?? []).slice(0, 5) });
       out.push({ h, status: res.status, url: res.url, len: html.length, liveNow: /"isLiveNow":true/.test(html), isLive: /"isLive":true/.test(html), liveContent: /"isLiveContent":true/.test(html), canonical: html.match(/<link rel="canonical" href="([^"]+)"/)?.[1] ?? null, consent: /consent\.youtube|before you continue/i.test(html), title: html.match(/<title>([^<]*)/)?.[1] ?? null, badge: /BADGE_STYLE_TYPE_LIVE_NOW/.test(html) });
     } catch (e) { out.push({ h, error: String(e).slice(0, 120) }); }
   }
