@@ -154,11 +154,17 @@ export function shapeNcl(rows: NclItin[]): Cruise[] {
 
 /** Sailings on sale now, cheapest first, from the cruise lines' own searches. */
 export async function cruises() {
+  const CARNIVAL = "https://www.carnival.com/cruisesearch/api/search?pageNumber=1&numadults=2&sort=fromprice&showBest=true&async=true&currency=USD&locality=1";
+  type CarnivalAnswer = { results?: { itineraries?: CarnivalItin[] }; options?: { dest?: { code?: string; label?: string; enabled?: boolean }[] } };
   const [c, n] = await Promise.allSettled([
-    getJson<{ results?: { itineraries?: CarnivalItin[] } }>("https://www.carnival.com/cruisesearch/api/search?pageNumber=1&numadults=2&pagesize=60&sort=fromprice&showBest=true&async=true&currency=USD&locality=1", {}, 20_000),
+    getJson<CarnivalAnswer>(`${CARNIVAL}&pagesize=30`, {}, 20_000),
     getJson<{ itineraries?: NclItin[] }>("https://www.ncl.com/api/v2/vacations/search?pageSize=60", {}, 20_000),
   ]);
-  const list = [...(c.status === "fulfilled" ? shapeCarnival(c.value.results?.itineraries ?? []) : []), ...(n.status === "fulfilled" ? shapeNcl(n.value.itineraries ?? []) : [])];
+  // the cheapest sailings are all short Caribbean ones, so each other part of the world is asked for by name
+  const elsewhere = c.status === "fulfilled" ? (c.value.options?.dest ?? []).filter((d) => d.code && /^[A-Z0-9]{1,4}$/.test(d.code) && d.enabled !== false && !/caribbean|bahamas|mexic|baja/i.test(d.label ?? "")).slice(0, 12) : [];
+  const more = await Promise.allSettled(elsewhere.map((d) => getJson<CarnivalAnswer>(`${CARNIVAL}&pagesize=5&dest=${d.code}`, {}, 12_000)));
+  const carnival = [...(c.status === "fulfilled" ? c.value.results?.itineraries ?? [] : []), ...more.flatMap((m) => (m.status === "fulfilled" ? m.value.results?.itineraries ?? [] : []))];
+  const list = [...shapeCarnival(carnival), ...(n.status === "fulfilled" ? shapeNcl(n.value.itineraries ?? []) : [])];
   if (!list.length) throw new Error("no cruise line answered");
   const seen = new Set<string>();
   const sailings = list.filter((x) => (seen.has(`${x.line}${x.title}${x.ship}`) ? false : (seen.add(`${x.line}${x.title}${x.ship}`), true))).sort((a, b) => a.price - b.price);
