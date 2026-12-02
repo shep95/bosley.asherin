@@ -135,7 +135,7 @@ function Flights({ from, setFrom }: { from: string; setFrom: (v: string) => void
         ) : (
           <p className="text-[13.5px] text-foreground/70 py-4">No airline with a website is on the public record for {nameOf(land)}.</p>
         )}
-        <p className="srf-hint mt-4">Source: Wikidata. Names and websites only: these airlines do not publish their fares openly.</p>
+        <p className="srf-hint mt-4">Source: Wikidata. Names and websites only: these airlines do not publish their fares openly, and the record can lag, so an airline listed here may have stopped flying.</p>
       </Panel>
     </div>
   );
