@@ -15,7 +15,7 @@ const desk = DESKS.find((d) => d.to === path) ?? DESKS[0]!;
       <p class="meta">the desk is live data, so it needs javascript. everything else on bosley works without it.</p>
     </section>
   </noscript>
-  <div id="desk" data-path={path}></div>
+  <div data-desk data-path={path}></div>
 </Base>
 <script>
   import { mount } from "../desk/mount";

@@ -1,6 +1,7 @@
 import { Link } from "./nav";
 import { useFeed, type CryptoData, type FxData } from "./api";
-import { num, signed, usd } from "./format";
+import { exactUsd, num, signed } from "./format";
+import { useLiveTicks } from "./live";
 
 const FX = ["EUR", "GBP", "JPY", "CNY", "CHF", "INR", "BRL", "AUD"];
 
@@ -13,8 +14,13 @@ export default function MarketTicker() {
   const crypto = useFeed<CryptoData>("crypto");
   const fx = useFeed<FxData>("fx");
 
+  const top = (crypto.data?.data.coins ?? []).filter((x) => !x.stable).slice(0, 12);
+  const { ticks } = useLiveTicks(top.length ? top.map((c) => c.id) : ["BTC-USD", "ETH-USD"]);
   const items: { k: string; label: string; value: string; delta?: number | null }[] = [];
-  for (const c of (crypto.data?.data.coins ?? []).filter((x) => !x.stable).slice(0, 12)) items.push({ k: c.id, label: c.symbol, value: usd(c.price), delta: c.h24 });
+  for (const c of top) {
+    const t = ticks.get(c.id);
+    items.push({ k: c.id, label: c.symbol, value: exactUsd(t?.price ?? c.price), delta: t && t.open24h ? (t.price / t.open24h - 1) * 100 : c.h24 });
+  }
   for (const code of FX) {
     const r = fx.data?.data.rates[code];
     if (r) items.push({ k: code, label: `USD/${code}`, value: num(r, r > 100 ? 1 : 4) });

@@ -15,6 +15,7 @@ import "./desk.css";
 const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = {
   "/global": lazy(() => import("./pages/Overview")),
   "/global/countries": lazy(() => import("./pages/Countries")),
+  "/global/wealth": lazy(() => import("./pages/Wealth")),
   "/global/banks": lazy(() => import("./pages/Banks")),
   "/global/crypto": lazy(() => import("./pages/Crypto")),
   "/global/news": lazy(() => import("./pages/WorldNews")),
@@ -62,18 +63,60 @@ function WorldClocks() {
   );
 }
 
-export default function GlobalApp({ path }: { path: string }) {
-  const desk = DESKS.find((d) => d.to === path) ?? DESKS[0];
-  const View = VIEWS[desk.to];
+/**
+ * The desks are tabs, not pages: choosing one swaps the view in place (its
+ * code loads on first use and stays), the address bar follows with
+ * pushState so links and the back button still work. `embedded` is the
+ * version on the home page: no ticker or masthead, the same tabs.
+ */
+export default function GlobalApp({ path: initial, embedded = false }: { path: string; embedded?: boolean }) {
+  const [path, setPath] = useState(initial);
+  const desk = DESKS.find((d) => d.to === path) ?? DESKS[0]!;
+  const View = VIEWS[desk.to]!;
   const now = useNow(1000);
+
+  useEffect(() => {
+    if (embedded) return;
+    const on = () => setPath(window.location.pathname.replace(/\/$/, "") || "/global");
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, [embedded]);
+
+  const choose = (to: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    if (to === path) return;
+    setPath(to);
+    if (!embedded) {
+      window.history.pushState(null, "", to);
+      const d = DESKS.find((x) => x.to === to);
+      if (d) document.title = `${d.title} · global desk · Bosley`;
+    }
+  };
 
   return (
     <QueryClientProvider client={client}>
-      <div className="desk-root srf">
-        <MarketTicker />
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-8 pt-10 sm:pt-14">
+      <div className={`desk-root srf${embedded ? " is-embedded" : ""}`}>
+        {!embedded && <MarketTicker />}
+        <div className={`max-w-[1320px] mx-auto px-4 sm:px-8 ${embedded ? "pt-2" : "pt-10 sm:pt-14"}`}>
+          {embedded ? (
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="srf-eyebrow">
+                  <span className="live-dot" /> the global desk · live ·{" "}
+                  <time className="font-mono normal-case tracking-normal text-foreground/70" dateTime={now.toISOString()}>
+                    {now.toUTCString().slice(17, 25)} UTC
+                  </time>
+                </p>
+                <h2 className="srf-h1 !text-[clamp(2rem,4.6vw,3.6rem)]">
+                  The world, <em>live</em>
+                </h2>
+              </div>
+              <a href={desk.to} className="srf-clear !text-[14px]">open full desk →</a>
+            </div>
+          ) : (
           <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
-            <div className="route-enter">
+            <div key={desk.to} className="route-enter">
               <p className="srf-eyebrow">
                 <span className="live-dot" /> Bosley Global Desk ·{" "}
                 <time className="font-mono normal-case tracking-normal text-foreground/70" dateTime={now.toISOString()}>
@@ -89,11 +132,19 @@ export default function GlobalApp({ path }: { path: string }) {
               <WorldClocks />
             </div>
           </div>
+          )}
 
-          <nav aria-label="desks" className="mt-8 srf-xscroll sticky top-[76px] z-30 -mx-4 px-4 sm:mx-0 sm:px-0 py-2">
-            <div className="srf-seg backdrop-blur-2xl !bg-[hsl(30_35%_4%/0.55)]">
+          <nav aria-label="desks" className={`mt-6 srf-xscroll ${embedded ? "" : "sticky top-[76px] z-30"} -mx-4 px-4 sm:mx-0 sm:px-0 py-2`}>
+            <div className="srf-seg desk-tabs backdrop-blur-2xl !bg-[hsl(30_35%_4%/0.55)]" role="tablist">
               {DESKS.map((d) => (
-                <a key={d.to} href={d.to} aria-current={d.to === desk.to ? "page" : undefined}>
+                <a
+                  key={d.to}
+                  href={d.to}
+                  role="tab"
+                  aria-selected={d.to === desk.to}
+                  aria-current={d.to === desk.to ? "page" : undefined}
+                  onClick={choose(d.to)}
+                >
                   {d.label}
                 </a>
               ))}
@@ -101,7 +152,7 @@ export default function GlobalApp({ path }: { path: string }) {
           </nav>
         </div>
 
-        <div className="srf-main route-enter !pt-6">
+        <div key={desk.to} className="srf-main route-enter !pt-6" role="tabpanel" aria-label={desk.label}>
           <Suspense fallback={<Skeleton rows={10} className="srf-card srf-pad" />}>
             <View />
           </Suspense>

@@ -51,3 +51,27 @@ export const flag = (iso2: string | null | undefined) =>
   iso2 && /^[A-Za-z]{2}$/.test(iso2)
     ? String.fromCodePoint(...[...iso2.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0)))
     : "";
+
+/** Exact money: every digit, cents below $1,000,000, significant decimals for small prices. */
+export const exactUsd = (v: number | null | undefined) => {
+  if (v == null || !Number.isFinite(v)) return "—";
+  const a = Math.abs(v);
+  const d = a >= 1_000_000 ? 0 : a >= 1 ? 2 : a >= 0.01 ? 4 : a >= 0.0001 ? 6 : 8;
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+};
+
+/** Exact count or measure, with a fixed number of decimals. */
+export const exact = (v: number | null | undefined, digits = 0) =>
+  v == null || !Number.isFinite(v) ? "—" : new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+
+/** "4s ago", "2m 10s ago": a freshness counter that changes every second. */
+export function since(at: string | number | null | undefined, now = Date.now()): string {
+  if (at == null || at === "") return "";
+  const t = typeof at === "number" ? at : Date.parse(at);
+  const s = Math.max(0, Math.round((now - t) / 1000));
+  if (s < 60) return `${s}s ago`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s ago`;
+  const h = Math.floor(m / 60);
+  return h < 48 ? `${h}h ${m % 60}m ago` : `${Math.floor(h / 24)}d ago`;
+}

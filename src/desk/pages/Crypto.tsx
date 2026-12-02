@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { useFeed, type ChainData, type Coin, type CryptoData, type DefiData, type NewsData } from "../api";
-import { ago, compact, compactUsd, int, num, signed, usd } from "../format";
-import { AreaChart, BarList, Delta, Donut, Kpi, LiveBadge, NewsList, Panel, Skeleton, SortTable, Spark, TweenNumber, Unavailable, type Column } from "../kit";
+import { ago, compact, compactUsd, exact, exactUsd, int, num, signed, usd } from "../format";
+import { useLiveTicks } from "../live";
+import { AreaChart, BarList, Delta, Donut, Kpi, LiveBadge, LiveFlow, LiveNumber, NewsList, Panel, Skeleton, SortTable, Spark, TweenNumber, Unavailable, type Column } from "../kit";
 
 /**
  * Crypto & chain, read as close to the source as public data allows:
@@ -20,6 +21,15 @@ export default function Crypto() {
   const df = defi.data?.data;
   const btc = coins.find((c) => c.symbol === "BTC");
   const eth = coins.find((c) => c.symbol === "ETH");
+  const liveIds = useMemo(() => coins.filter((c) => !c.stable).slice(0, 20).map((c) => c.id), [coins]);
+  const { ticks, status } = useLiveTicks(liveIds.length ? liveIds : ["BTC-USD", "ETH-USD"]);
+  const lb = ticks.get("BTC-USD");
+  const le = ticks.get("ETH-USD");
+  const priceOf = (c: Coin) => ticks.get(c.id)?.price ?? c.price;
+  const chgOf = (c: Coin) => {
+    const t = ticks.get(c.id);
+    return t && t.open24h ? (t.price / t.open24h - 1) * 100 : c.h24;
+  };
 
   const volumeShare = useMemo(() => {
     const total = crypto.data?.data.totalVolume ?? 0;
@@ -47,9 +57,9 @@ export default function Crypto() {
         </span>
       ),
     },
-    { key: "price", label: "Last", right: true, sort: (c) => c.price, render: (c) => <span className="srf-strong">{usd(c.price)}</span> },
+    { key: "price", label: "Last", right: true, sort: (c) => priceOf(c), render: (c) => <span className="srf-strong"><LiveNumber value={priceOf(c)} format={exactUsd} /></span> },
     { key: "h1", label: "1h", right: true, sort: (c) => c.h1, render: (c) => <Delta value={c.h1} /> },
-    { key: "h24", label: "24h", right: true, sort: (c) => c.h24, render: (c) => <Delta value={c.h24} /> },
+    { key: "h24", label: "24h", right: true, sort: (c) => chgOf(c), render: (c) => <Delta value={chgOf(c)} /> },
     { key: "d7", label: "7d", right: true, sort: (c) => c.d7, render: (c) => <Delta value={c.d7} /> },
     {
       key: "range",
@@ -62,7 +72,7 @@ export default function Crypto() {
         </span>
       ),
     },
-    { key: "volumeUsd", label: "Volume 24h", right: true, sort: (c) => c.volumeUsd, render: (c) => compactUsd(c.volumeUsd) },
+    { key: "volumeUsd", label: "Volume 24h", right: true, sort: (c) => c.volumeUsd, render: (c) => exactUsd(c.volumeUsd) },
     {
       key: "spark",
       label: "Seven days",
@@ -90,18 +100,35 @@ export default function Crypto() {
   return (
     <>
       <section className="srf-kpis six" aria-label="key figures">
-        <Kpi i={1} label="Bitcoin" value={<TweenNumber value={btc?.price} format={(v) => usd(v, 0)} />} foot={<><Delta value={btc?.h24} /> 24h · Coinbase</>} spark={btc?.spark} trend={(btc?.d7 ?? 0) >= 0 ? "up" : "down"} />
-        <Kpi i={2} label="Ether" value={<TweenNumber value={eth?.price} format={(v) => usd(v, 0)} />} foot={<><Delta value={eth?.h24} /> 24h · Coinbase</>} spark={eth?.spark} trend={(eth?.d7 ?? 0) >= 0 ? "up" : "down"} />
-        <Kpi i={3} label="Bitcoin issued" value={ch?.supply ? `${(ch.supply / 1e6).toFixed(3)}M` : "—"} foot={ch?.supply ? `${((ch.supply / 21e6) * 100).toFixed(2)}% of 21M` : "from block height"} />
-        <Kpi i={4} label="Block height" value={ch?.blocks[0] ? int(ch.blocks[0].height) : "—"} foot={ch?.blocks[0] ? `mined ${ago(ch.blocks[0].time * 1000)}` : "bitcoin"} />
-        <Kpi i={5} label="Hashrate" value={ch?.hashrate ? `${(ch.hashrate.current / 1e18).toFixed(0)} EH/s` : "—"} foot="network, 1-month" spark={ch?.hashrate?.series.map((p) => p[1])} trend="lit" />
+        <Kpi i={1} label="Bitcoin · live" value={<LiveNumber value={lb?.price ?? btc?.price} format={exactUsd} />} foot={<><Delta value={btc ? chgOf(btc) : null} /> 24h · Coinbase</>} spark={lb && lb.series.length > 20 ? lb.series.map((p) => p[1]) : btc?.spark} trend={(btc?.d7 ?? 0) >= 0 ? "up" : "down"} live={!!lb} />
+        <Kpi i={2} label="Ether · live" value={<LiveNumber value={le?.price ?? eth?.price} format={exactUsd} />} foot={<><Delta value={eth ? chgOf(eth) : null} /> 24h · Coinbase</>} spark={le && le.series.length > 20 ? le.series.map((p) => p[1]) : eth?.spark} trend={(eth?.d7 ?? 0) >= 0 ? "up" : "down"} live={!!le} />
+        <Kpi i={3} label="Bitcoin issued" value={ch?.supply ? <LiveNumber value={ch.supply} format={(v) => exact(v, 2)} /> : "—"} foot={ch?.supply ? `${((ch.supply / 21e6) * 100).toFixed(2)}% of 21M` : "from block height"} />
+        <Kpi i={4} label="Block height" value={ch?.blocks[0] ? <LiveNumber value={ch.blocks[0].height} format={(v) => exact(v)} /> : "—"} foot={ch?.blocks[0] ? `mined ${ago(ch.blocks[0].time * 1000)}` : "bitcoin"} />
+        <Kpi i={5} label="Hashrate" value={ch?.hashrate ? <>{exact(ch.hashrate.current / 1e18, 2)}<span className="srf-u">EH/s</span></> : "—"} foot="network, 1-month" spark={ch?.hashrate?.series.map((p) => p[1])} trend="lit" />
         <Kpi
           i={6}
           label="Ethereum gas"
-          value={ch?.eth?.baseFeeGwei != null ? <>{num(ch.eth.baseFeeGwei, ch.eth.baseFeeGwei < 10 ? 2 : 0)}<span className="srf-u">gwei</span></> : "—"}
+          value={ch?.eth?.baseFeeGwei != null ? <><LiveNumber value={ch.eth.baseFeeGwei} format={(v) => exact(v, v < 1 ? 6 : 3)} /><span className="srf-u">gwei</span></> : "—"}
           foot={ch?.eth ? `block ${int(ch.eth.height)} · ${ch.eth.txs} txs` : "Ethereum node"}
         />
       </section>
+
+      <div className="srf-cards2">
+        {(["BTC-USD", "ETH-USD"] as const).map((id, k) => {
+          const t = ticks.get(id);
+          return (
+            <Panel key={id} i={2 + k} title={<>{id.split("-")[0] === "BTC" ? "Bitcoin" : "Ether"}, <em className="text-[hsl(44_100%_92%)]">every second</em></>} sub="Each trade on the Coinbase book as it happens; the last five minutes." actions={<span className="text-[11px] font-mono uppercase tracking-[0.18em] text-foreground/60">{status === "live" ? "streaming" : status === "down" ? "reconnecting" : "connecting"}</span>}>
+              <div className="flex items-baseline gap-4 mb-1 flex-wrap">
+                <span className="font-display text-[34px] tracking-[-0.03em]"><LiveNumber value={t?.price} format={exactUsd} /></span>
+                {t?.bid != null && t.ask != null && (
+                  <span className="font-mono text-[12px] text-foreground/70">bid {exactUsd(t.bid)} · ask {exactUsd(t.ask)} · spread {exactUsd(t.ask - t.bid)}</span>
+                )}
+              </div>
+              <LiveFlow series={t?.series ?? []} format={(v) => exact(v, v < 100 ? 2 : 0)} height={190} />
+            </Panel>
+          );
+        })}
+      </div>
 
       <Panel
         i={2}

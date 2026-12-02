@@ -47,6 +47,7 @@ export default defineConfig({
     syntaxHighlight: false,
   },
   vite: {
+    resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } },
     build: {
       // images under 4 kb are written into the page as data: urls ("images as code").
       // scripts and stylesheets are never inlined: the csp is script-src/style-src 'self'.

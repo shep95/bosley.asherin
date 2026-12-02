@@ -1,71 +1,100 @@
-import { useMemo, useState } from "react";
-import { useSearchParams } from "../nav";
-import { Search } from "lucide-react";
-import { useFeed, type NewsData } from "../api";
-import { COUNTRIES, REGIONS, countryByIso, gdeltCountry, type Region } from "../catalog";
+import { useEffect, useMemo, useState } from "react";
+import { Check, MapPin, Search, X } from "lucide-react";
+import { useFeed, type NewsData, type NewsItem } from "../api";
+import { COUNTRIES, countryByIso, REGIONS, type Region } from "../catalog";
 import { flag } from "../format";
 import { LiveBadge, NewsList, Panel } from "../kit";
+import { useSearchParams } from "../nav";
+import { OUTLETS, SUBDIVISIONS } from "../outlets";
 
-const LENSES = [
-  { id: "all", label: "Top stories", q: "" },
-  { id: "politics", label: "Politics", q: "government OR election OR parliament OR president OR minister" },
-  { id: "economy", label: "Economy", q: "economy OR inflation OR budget OR trade" },
-  { id: "business", label: "Business", q: "company OR business OR investment OR startup" },
-  { id: "tech", label: "Technology", q: "technology OR AI OR digital" },
-  { id: "science", label: "Science", q: "research OR science OR university" },
-  { id: "security", label: "Security", q: "military OR defence OR conflict OR security" },
-];
-
-const REGION_Q: Record<Region, string> = {
-  Americas: "Americas OR Latin America OR United States OR Canada OR Brazil",
-  Europe: "Europe OR European Union OR Brussels",
-  Asia: "Asia OR China OR India OR Japan OR ASEAN",
-  "Middle East": '"Middle East" OR Gulf OR Israel OR Iran OR Saudi',
-  Africa: "Africa OR African Union OR Nigeria OR Kenya OR South Africa",
-  Oceania: "Australia OR New Zealand OR Pacific Islands",
-};
-
-function RegionColumn({ region, i }: { region: Region; i: number }) {
-  const feed = useFeed<NewsData>("news", { q: REGION_Q[region], w: "1d" });
-  return (
-    <Panel i={i} title={region} actions={<LiveBadge at={feed.data?.at} fetching={feed.isFetching} />}>
-      <NewsList items={feed.data?.data.items} loading={feed.isLoading} error={feed.error} onRetry={feed.refetch} limit={6} dense />
-    </Panel>
-  );
+interface OutletsData extends NewsData {
+  outlets: { id: string; ok: boolean; count: number }[];
 }
 
+const STORE = "bosley:outlets:";
+
+/** Which outlets a reader follows, per country, remembered on this device only. */
+function useChosen(iso: string) {
+  const all = useMemo(() => (OUTLETS[iso] ?? []).map((x) => x.id), [iso]);
+  const [chosen, setChosen] = useState<string[]>(all);
+  useEffect(() => {
+    try {
+      const saved = (JSON.parse(localStorage.getItem(STORE + iso) ?? "null") as string[] | null)?.filter((id) => all.includes(id));
+      setChosen(saved?.length ? saved : all);
+    } catch {
+      setChosen(all);
+    }
+  }, [iso, all]);
+  const save = (next: string[]) => {
+    setChosen(next);
+    try {
+      localStorage.setItem(STORE + iso, JSON.stringify(next));
+    } catch {
+      /* private mode */
+    }
+  };
+  return { all, chosen, save };
+}
+
+/**
+ * Every nation's own news, three simple steps: where, which outlets, and
+ * (optionally) which state or city. Nothing to configure before the first
+ * story appears; every choice is one tap and is remembered on this device.
+ */
 export default function WorldNews() {
   const [params, setParams] = useSearchParams();
-  const iso = params.get("country") ?? "";
-  const lens = LENSES.find((l) => l.id === params.get("lens")) ?? LENSES[0];
+  const iso = params.get("country") ?? "US";
+  const country = countryByIso.get(iso) ?? countryByIso.get("US")!;
   const [find, setFind] = useState("");
   const [region, setRegion] = useState<Region | "all">("all");
-  const country = countryByIso.get(iso) ?? null;
+  const [place, setPlace] = useState(params.get("place") ?? "");
+  const [typed, setTyped] = useState(place);
+  const { all, chosen, save } = useChosen(country.iso2);
+  const outlets = OUTLETS[country.iso2] ?? [];
 
-  // Two views of one nation: its own press (sourcecountry), and the world's
-  // reporting about it.
-  const own = useFeed<NewsData>("news", { q: lens.q, sc: country ? gdeltCountry(country) : "", w: "1d" }, !!country);
-  const feed = useFeed<NewsData>("news", { q: country ? `"${country.name}"${lens.q ? ` (${lens.q})` : ""}` : "", w: "1d" }, !!country);
+  const feed = useFeed<OutletsData>("outlets", {
+    country: country.iso2,
+    name: country.name,
+    pubs: chosen.length === all.length ? "" : chosen.join(","),
+    place,
+  });
 
   const list = useMemo(() => {
     const needle = find.trim().toLowerCase();
     return COUNTRIES.filter((c) => (region === "all" || c.region === region) && (!needle || c.name.toLowerCase().includes(needle)));
   }, [find, region]);
 
-  const set = (next: Record<string, string>) => {
+  const go = (next: Record<string, string>) => {
     const p = new URLSearchParams(params);
     Object.entries(next).forEach(([k, v]) => (v ? p.set(k, v) : p.delete(k)));
     setParams(p, { replace: true });
   };
+  const pickCountry = (code: string) => {
+    setPlace("");
+    setTyped("");
+    go({ country: code, place: "" });
+  };
+  const applyPlace = (v: string) => {
+    setPlace(v.trim());
+    setTyped(v.trim());
+    go({ place: v.trim() });
+  };
+  const toggle = (id: string) => {
+    const next = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
+    save(next.length ? next : all);
+  };
+  const health = new Map((feed.data?.data.outlets ?? []).map((x) => [x.id, x]));
+  const suggestions = SUBDIVISIONS[country.iso2] ?? [];
+  const items: NewsItem[] | undefined = feed.data?.data.items;
 
   return (
-    <div className="grid gap-[18px] lg:grid-cols-[320px_1fr] items-start">
-      <Panel i={1} pad className="lg:sticky lg:top-36 lg:max-h-[calc(100vh-10rem)] flex flex-col">
-        <p className="srf-flabel">{COUNTRIES.length} countries</p>
+    <div className="grid gap-[18px] lg:grid-cols-[300px_1fr] items-start">
+      <Panel i={1} className="lg:sticky lg:top-36 lg:max-h-[calc(100vh-10rem)] flex flex-col">
+        <p className="srf-flabel">1 · where?</p>
         <label className="srf-search w-full mb-3">
           <Search />
           <span className="srf-sr">Find a country</span>
-          <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a country" />
+          <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`find one of ${COUNTRIES.length} countries`} />
         </label>
         <div className="srf-chips mb-3">
           {(["all", ...REGIONS] as const).map((r) => (
@@ -74,77 +103,130 @@ export default function WorldNews() {
             </button>
           ))}
         </div>
-        <ul className="overflow-y-auto -mx-2 pr-1 min-h-0 flex-1 max-h-[60vh] lg:max-h-none">
-          {list.map((c) => (
-            <li key={c.iso2}>
-              <button
-                type="button"
-                onClick={() => {
-                  set({ country: c.iso2 });
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className={`w-full flex items-center gap-3 px-2 py-1.5 rounded-lg text-left text-[13.5px] transition-colors ${
-                  c.iso2 === iso ? "bg-[hsl(var(--gold-mid)/0.12)] text-foreground" : "text-foreground/65 hover:bg-foreground/[0.05] hover:text-foreground"
-                }`}
-              >
-                <span className="text-[17px] leading-none w-6 text-center">{flag(c.iso2)}</span>
-                <span className="truncate">{c.name}</span>
-              </button>
-            </li>
-          ))}
+        <ul className="overflow-y-auto -mx-2 pr-1 min-h-0 flex-1 max-h-[50vh] lg:max-h-none">
+          {list.map((c) => {
+            const n = OUTLETS[c.iso2]?.length ?? 0;
+            return (
+              <li key={c.iso2}>
+                <button
+                  type="button"
+                  onClick={() => pickCountry(c.iso2)}
+                  aria-current={c.iso2 === country.iso2}
+                  className={`w-full flex items-center gap-3 px-2 py-1.5 rounded-lg text-left text-[13.5px] transition-colors ${
+                    c.iso2 === country.iso2 ? "bg-[hsl(38_68%_64%/0.16)] text-foreground" : "text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground"
+                  }`}
+                >
+                  <span className="text-[17px] leading-none w-6 text-center">{flag(c.iso2)}</span>
+                  <span className="truncate flex-1">{c.name}</span>
+                  {n > 0 && (
+                    <span className="text-[10.5px] font-mono text-[hsl(40_91%_75%)]" title={`${n} of its own newsrooms`}>
+                      {n}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </Panel>
 
       <div className="flex flex-col gap-[18px] min-w-0">
-        {country ? (
-          <Panel
-            i={2}
-            title={
-              <span className="flex items-center gap-3">
-                <span className="text-[30px] leading-none">{flag(country.iso2)}</span> {country.name}
-              </span>
-            }
-            sub={`${country.region} · reporting from the last 24 hours`}
-            actions={
-              <span className="flex items-center gap-3">
-                <LiveBadge at={feed.data?.at} fetching={feed.isFetching} />
-                <button className="srf-clear" onClick={() => set({ country: "", lens: "" })}>
-                  world view
+        <Panel
+          i={2}
+          title={
+            <span className="flex items-center gap-3 flex-wrap">
+              <span className="text-[30px] leading-none">{flag(country.iso2)}</span>
+              {country.name}
+              {place && <span className="text-foreground/70 font-sans text-[15px] tracking-normal">· {place}</span>}
+            </span>
+          }
+          sub={
+            outlets.length
+              ? `${chosen.length} of ${outlets.length} of its own newsrooms · straight from their feeds`
+              : "Its own newsrooms aren't on the desk yet, so this is every outlet we read, filtered to stories that name it."
+          }
+          actions={<LiveBadge at={feed.data?.at} fetching={feed.isFetching} />}
+        >
+          {outlets.length > 0 && (
+            <div className="mb-5">
+              <p className="srf-flabel">
+                2 · which outlets? <span className="normal-case tracking-normal text-foreground/60">tap to include or leave out · remembered on this device</span>
+              </p>
+              <div className="srf-chips">
+                {outlets.map((x) => {
+                  const on = chosen.includes(x.id);
+                  const h = health.get(x.id);
+                  return (
+                    <button
+                      key={x.id}
+                      type="button"
+                      className="srf-chip"
+                      aria-pressed={on}
+                      onClick={() => toggle(x.id)}
+                      title={h && !h.ok ? "not answering right now" : x.lang ? `in ${x.lang}` : undefined}
+                    >
+                      {on ? <Check /> : null}
+                      {x.name}
+                      {x.lang && <span className="srf-chip-n uppercase">{x.lang}</span>}
+                      {h && on && <span className={`w-1.5 h-1.5 rounded-full ${h.ok ? "bg-[hsl(140_70%_72%)]" : "bg-[hsl(8_100%_78%)]"}`} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+                {chosen.length !== all.length && (
+                  <button type="button" className="srf-clear !text-[12.5px]" onClick={() => save(all)}>
+                    all of them
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="mb-3">
+            <p className="srf-flabel">
+              {outlets.length ? "3" : "2"} · narrow to a state or city <span className="normal-case tracking-normal text-foreground/60">(optional)</span>
+            </p>
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                applyPlace(typed);
+              }}
+            >
+              <label className="srf-search flex-1 min-w-[220px]">
+                <MapPin />
+                <span className="srf-sr">State, province or city</span>
+                <input list="places" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="any state, province or city" />
+                <datalist id="places">
+                  {suggestions.map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
+              </label>
+              <button type="submit" className="srf-chip" aria-pressed="false">
+                show
+              </button>
+              {place && (
+                <button type="button" className="srf-chip" aria-pressed="false" onClick={() => applyPlace("")}>
+                  <X /> whole country
                 </button>
-              </span>
-            }
-          >
-            <div className="srf-xscroll mb-4">
-              <div className="srf-seg" role="group" aria-label="lens">
-                {LENSES.map((l) => (
-                  <button key={l.id} type="button" aria-pressed={lens.id === l.id} onClick={() => set({ lens: l.id === "all" ? "" : l.id })}>
-                    {l.label}
+              )}
+            </form>
+            {suggestions.length > 0 && !place && (
+              <div className="srf-chips mt-2">
+                {suggestions.slice(0, 10).map((s) => (
+                  <button key={s} type="button" className="srf-chip !h-7 !text-[12px]" aria-pressed="false" onClick={() => applyPlace(s)}>
+                    {s}
                   </button>
                 ))}
               </div>
-            </div>
-            <div className="grid gap-8 xl:grid-cols-2">
-              <div>
-                <p className="eyebrow mb-1">from {country.name}'s own press</p>
-                <NewsList items={own.data?.data.items} loading={own.isLoading} error={own.error} onRetry={own.refetch} limit={14} lead />
-              </div>
-              <div>
-                <p className="eyebrow mb-1">about {country.name}, worldwide</p>
-                <NewsList items={feed.data?.data.items} loading={feed.isLoading} error={feed.error} onRetry={feed.refetch} limit={14} />
-              </div>
-            </div>
-            <p className="srf-hint">Links go to the original publishers, located through the open GDELT index.</p>
-          </Panel>
-        ) : (
-          <>
-            <p className="text-[14px] text-foreground/50 px-1">Choose any country on the left to open its desk. Here is the world by region.</p>
-            <div className="srf-cards2">
-              {REGIONS.map((r, i) => (
-                <RegionColumn key={r} region={r} i={i + 2} />
-              ))}
-            </div>
-          </>
-        )}
+            )}
+          </div>
+
+          <NewsList items={items} loading={feed.isLoading} error={feed.error} onRetry={feed.refetch} limit={30} lead />
+          {items && items.length === 0 && place && (
+            <p className="srf-hint">Nothing in the chosen outlets names {place} right now. Try the whole country, or more outlets.</p>
+          )}
+        </Panel>
       </div>
     </div>
   );

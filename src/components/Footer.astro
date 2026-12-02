@@ -1,60 +1,107 @@
 ---
 import Brand from "./Brand.astro";
+/**
+ * The footer, in three layers, top to bottom:
+ *  1. a glass panel with the way around: four short groups, nothing nested;
+ *  2. the partners band: the houses bosley stands with, drifting slowly
+ *     (src/components/ui/logo-marquee.tsx, loaded only when it nears view);
+ *  3. the wordmark: "Bosley" set huge in gold and cropped by the page edge,
+ *     the last thing you see — a signature, not a sign.
+ */
 const year = new Date().getUTCFullYear();
 const cols = [
-  { title: "read", links: [["writing", "/"], ["topics", "/tags"]] },
-  { title: "global desk", links: [["overview", "/global"], ["countries", "/global/countries"], ["banks", "/global/banks"], ["crypto", "/global/crypto"], ["world news", "/global/news"], ["technology", "/global/technology"], ["founders", "/global/founders"], ["agencies", "/global/agencies"]] },
+  { title: "read", links: [["the writing", "/"], ["topics", "/tags"]] },
+  { title: "global desk", links: [["the world, live", "/global"], ["world wealth", "/global/wealth"], ["every country's news", "/global/news"], ["markets & crypto", "/global/crypto"]] },
   { title: "the room", links: [["about", "/about"], ["rules", "/rules"]] },
   { title: "trust", links: [["privacy", "/privacy"], ["security", "/.well-known/security.txt"]] },
 ];
 const promises = ["no accounts", "no ads", "no tracking", "no database"];
+const partners = ["Aureon", "House of Asher", "Asherin Empire", "Adam", "Zophiel", "Void", "Noah", "Whiteboard"];
 ---
 <footer class="site-footer">
-  <div class="wrap top">
+  <div class="wrap panel glass">
     <div class="about">
       <Brand />
-      <p class="line">a quiet room on the internet. read, say something, leave when you want.</p>
+      <p class="line">a quiet room on the internet, and a live desk for the whole world. read, say something, leave when you want.</p>
       <ul class="promises">{promises.map((p) => <li>{p}</li>)}</ul>
     </div>
     <nav class="cols" aria-label="footer">
       {cols.map((c) => (
         <div>
           <p class="eyebrow">{c.title}</p>
-          <ul>{c.links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
+          <ul>
+            {c.links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}
+            {c.title === "read" && <li><button type="button" class="as-link" data-compose aria-haspopup="dialog">write something</button></li>}
+          </ul>
         </div>
       ))}
     </nav>
   </div>
+
+  <section class="partners" aria-labelledby="partners-h">
+    <p id="partners-h" class="eyebrow wrap">in good company</p>
+    <div class="marquee" data-partners>
+      <ul class="partners-static">{partners.map((p) => <li>{p}</li>)}</ul>
+    </div>
+  </section>
+
+  <div class="mark" aria-hidden="true"><span>Bosley</span></div>
+
   <div class="wrap bottom">
-    <p>© {year} asherin</p>
-    <p><a href="mailto:asher@bosley.app">asher@bosley.app</a></p>
+    <p>© {year} asherin · <a href="mailto:asher@bosley.app">asher@bosley.app</a></p>
+    <a class="top" href="#main">back to top ↑</a>
   </div>
 </footer>
 
+<script>
+  // the marquee's code arrives only when the footer comes near
+  const el = document.querySelector("[data-partners]");
+  if (el && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) {
+        io.disconnect();
+        void import("./ui/partners").then((m) => m.mountPartners());
+      }
+    }, { rootMargin: "400px" });
+    io.observe(el);
+  }
+</script>
+
 <style>
-  .site-footer { margin-top: var(--s-9); background: var(--scrim-solid); border-top: 1px solid var(--glass-rim); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
-  .top { display: grid; gap: var(--s-7); padding: var(--s-8) 0 var(--s-7); }
-  @media (min-width: 52rem) { .top { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-8); } }
+  .site-footer { position: relative; margin-top: var(--s-9); overflow: hidden; padding-top: var(--s-6); }
 
-  .line { margin-top: var(--s-4); max-width: 30ch; font-size: var(--t-sm); font-weight: 300; line-height: 1.6; color: var(--ink-3); }
+  .panel { display: grid; gap: var(--s-7); padding: clamp(var(--s-5), 4vw, var(--s-7)); border-radius: calc(var(--r-surface) + 6px); }
+  @media (min-width: 52rem) { .panel { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--s-8); } }
+  .line { margin-top: var(--s-4); max-width: 34ch; font-size: var(--t-sm); font-weight: 350; line-height: 1.6; color: var(--ink-3); }
   .promises { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; padding: 0; margin-top: var(--s-5); }
-  .promises li {
-    font-size: var(--t-xs); color: var(--ink-3); padding: 0.3rem 0.7rem; border-radius: var(--r-control);
-    border: 1px solid var(--hairline-strong);
-  }
+  .promises li { font-size: var(--t-xs); letter-spacing: 0.04em; color: var(--ink-3); border: 1px solid var(--hairline-strong); border-radius: 999px; padding: 0.25rem 0.7rem; }
 
-  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6) var(--s-5); }
   @media (min-width: 40rem) { .cols { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  @media (max-width: 30rem) { .cols { gap: var(--s-4); } }
   .cols ul { list-style: none; padding: 0; margin-top: var(--s-4); display: grid; gap: var(--s-3); }
-  .cols a { font-size: var(--t-sm); font-weight: 350; color: var(--ink-3); transition: color var(--d-fast) var(--ease); }
-  .cols a:hover { color: var(--ink); }
+  .cols a { font-size: var(--t-sm); font-weight: 380; color: var(--ink-2); transition: color var(--d-fast) var(--ease); }
+  .cols a:hover, .as-link:hover { color: var(--gold-hi); }
+  .as-link { padding: 0; border: 0; background: none; font-size: var(--t-sm); font-weight: 380; color: var(--ink-2); cursor: pointer; text-align: left; transition: color var(--d-fast) var(--ease); }
 
-  .bottom {
-    display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3);
-    padding: var(--s-5) 0 var(--s-6); border-top: 1px solid var(--hairline);
-    font-size: var(--t-xs); font-weight: 300; color: var(--ink-4);
+  .partners { margin-top: var(--s-7); }
+  .partners .eyebrow { display: block; text-align: center; }
+  .marquee { margin-top: var(--s-3); min-height: 4.25rem; }
+  .partners-static { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3) var(--s-5); list-style: none; padding: var(--s-4) var(--gutter); font-family: var(--font-display); font-size: 1.15rem; color: var(--gold-hi); }
+
+  /* the signature: oversized, cropped by the edge, fading into the black */
+  .mark {
+    margin-top: var(--s-6); text-align: center; line-height: 0.74; user-select: none; pointer-events: none;
+    height: clamp(5.5rem, 17vw, 15.5rem); overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, black 35%, transparent 100%); mask-image: linear-gradient(to bottom, black 35%, transparent 100%);
   }
-  .bottom a { color: var(--ink-4); transition: color var(--d-fast) var(--ease); }
-  .bottom a:hover { color: var(--ink); }
+  .mark span {
+    display: inline-block; padding: 0 0.14em; font-family: var(--font-display); font-weight: 300; letter-spacing: -0.06em;
+    font-size: clamp(7rem, 26vw, 24rem); text-shadow: none;
+    background: linear-gradient(180deg, #fff3d6 0%, #f9d183 30%, #e1b363 55%, #926d38 85%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  .bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); padding: var(--s-4) 0 calc(var(--s-5) + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); font-size: var(--t-xs); color: var(--ink-3); }
+  .bottom a { color: var(--ink-2); }
+  .bottom a:hover { color: var(--gold-hi); }
 </style>

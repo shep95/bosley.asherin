@@ -2,7 +2,8 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, RefreshCw, Search } from "lucide-react";
 import type { NewsItem } from "./api";
-import { ago } from "./format";
+import { ago, since } from "./format";
+import { useSecond } from "./live";
 
 /*
  * The Global Desk kit. Every piece speaks the srf vocabulary (src/styles/srf.css)
@@ -127,13 +128,150 @@ export function Spark({ values, trend, className = "" }: { values: number[]; tre
   );
 }
 
-export function LiveBadge({ at, fetching, label = "live" }: { at?: string; fetching?: boolean; label?: string }) {
+export function LiveBadge({ at, fetching, label = "live" }: { at?: string | number; fetching?: boolean; label?: string }) {
+  const now = useSecond();
   return (
-    <span className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-foreground/50 font-mono">
+    <span className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-foreground/70 font-mono whitespace-nowrap">
       <span className="live-dot" aria-hidden="true" />
       {label}
-      {at && <span className="normal-case tracking-normal text-foreground/35">· {fetching ? "updating" : ago(at)}</span>}
+      {at != null && <span className="normal-case tracking-normal text-foreground/50">· {fetching ? "updating…" : `updated ${since(at, now)}`}</span>}
     </span>
+  );
+}
+
+/**
+ * An exact number that rolls: every character that changes slides in from
+ * the direction of the move, and the whole figure flashes green or red for a
+ * moment. Unchanged characters stay perfectly still, so the eye goes straight
+ * to what moved.
+ */
+export function LiveNumber({ value, format, className = "" }: { value: number | null | undefined; format: (v: number) => string; className?: string }) {
+  const prev = useRef<{ v: number | null; s: string }>({ v: null, s: "" });
+  const [flash, setFlash] = useState<"up" | "down" | null>(null);
+  const [gen, setGen] = useState(0);
+  const text = value == null || !Number.isFinite(value) ? "—" : format(value);
+  const before = prev.current.s;
+  const dir: "up" | "down" | null = value != null && prev.current.v != null && value !== prev.current.v ? (value > prev.current.v ? "up" : "down") : null;
+  useEffect(() => {
+    if (dir) {
+      setFlash(dir);
+      setGen((g) => g + 1);
+      const id = window.setTimeout(() => setFlash(null), 900);
+      prev.current = { v: value ?? null, s: text };
+      return () => window.clearTimeout(id);
+    }
+    prev.current = { v: value ?? null, s: text };
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  // align from the right so the units digits line up when the length changes
+  const pad = Math.max(0, text.length - before.length);
+  return (
+    <span className={`live-num ${flash ? `flash-${flash}` : ""} ${className}`} aria-live="off">
+      {[...text].map((ch, i) => {
+        const was = before[i - pad];
+        const changed = dir && was !== ch;
+        return (
+          <span key={changed ? `${i}-${gen}` : i} className={changed ? `roll roll-${dir}` : undefined}>
+            {ch}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/**
+ * Per-second price flow. The window slides continuously (every animation
+ * frame), each new second's price joins at the right edge, and the head of
+ * the line pulses where the latest trade landed.
+ */
+export function LiveFlow({ series, format, height = 220, windowSec = 300 }: { series: [number, number][]; format: (v: number) => string; height?: number; windowSec?: number }) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const [, frame] = useState(0);
+  useEffect(() => {
+    if (reducedMotion()) return;
+    let raf = 0;
+    const loop = () => {
+      frame((n) => (n + 1) % 1e6);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const now = Date.now();
+  // the window grows with the data (30 s minimum) so the line always fills the chart
+  const span = Math.min(windowSec, Math.max(30, series.length ? (now - series[0]![0]) / 1000 + 2 : 30));
+  const t0 = now - span * 1000;
+  const pts = series.filter((p) => p[0] >= t0 - 2000);
+  const m = { t: 14, r: 72, b: 22, l: 8 };
+  const iw = Math.max(40, width - m.l - m.r);
+  const ih = height - m.t - m.b;
+  const vals = pts.map((p) => p[1]);
+  let lo = Math.min(...vals);
+  let hi = Math.max(...vals);
+  if (!Number.isFinite(lo)) [lo, hi] = [0, 1];
+  if (hi - lo < hi * 0.0004) {
+    const mid = (hi + lo) / 2;
+    lo = mid * 0.9998;
+    hi = mid * 1.0002;
+  }
+  const pad = (hi - lo) * 0.15;
+  lo -= pad;
+  hi += pad;
+  const px = (t: number) => m.l + ((t - t0) / (span * 1000)) * iw;
+  const py = (v: number) => m.t + ih - ((v - lo) / (hi - lo)) * ih;
+  const xs = pts.map((p) => px(p[0]));
+  const ys = pts.map((p) => py(p[1]));
+  const line = linePath(xs, ys);
+  const last = pts[pts.length - 1];
+  const first = pts[0];
+  const up = last && first ? last[1] >= first[1] : true;
+  return (
+    <div ref={ref} className="srf-chart live-flow">
+      {width > 0 && (
+        <svg width={width} height={height} className="srf-svg" role="img" aria-label={last ? `live price ${format(last[1])}` : "waiting for trades"}>
+          <defs>
+            <linearGradient id="flow-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--srf-accent)" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="var(--srf-accent)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {[0, 0.5, 1].map((k) => {
+            const v = lo + (hi - lo) * k;
+            return (
+              <g key={k}>
+                <line x1={m.l} x2={m.l + iw} y1={py(v)} y2={py(v)} className="srf-grid" />
+                <text x={m.l + iw + 8} y={py(v)} dy="0.32em" className="srf-ylab">
+                  {format(v)}
+                </text>
+              </g>
+            );
+          })}
+          {[1, 0.75, 0.5, 0.25].map((f) => {
+            const s = Math.round(span * f);
+            return (
+              <text key={f} x={px(now - s * 1000)} y={height - 6} textAnchor={f === 1 ? "start" : "middle"} className="srf-xlab">
+                −{s >= 60 ? `${Math.floor(s / 60)}m${s % 60 ? ` ${s % 60}s` : ""}` : `${s}s`}
+              </text>
+            );
+          })}
+          <text x={m.l + iw} y={height - 6} textAnchor="end" className="srf-xlab">now</text>
+          {pts.length > 1 && (
+            <>
+              <path d={`${line}L${xs[xs.length - 1]},${m.t + ih}L${xs[0]},${m.t + ih}Z`} fill="url(#flow-fill)" />
+              <path d={line} className={`srf-line flow-line ${up ? "" : "is-down"}`} />
+            </>
+          )}
+          {last && (
+            <g>
+              <line x1={m.l} x2={m.l + iw} y1={py(last[1])} y2={py(last[1])} className="flow-level" />
+              <circle cx={px(last[0])} cy={py(last[1])} r={10} className="flow-halo" />
+              <circle cx={px(last[0])} cy={py(last[1])} r={4} className="srf-ptc" />
+            </g>
+          )}
+        </svg>
+      )}
+      {!last && <p className="srf-empty">connecting to the order book…</p>}
+    </div>
   );
 }
 
@@ -205,7 +343,9 @@ export function Kpi({
   i = 0,
   on,
   onClick,
+  live,
 }: {
+  live?: boolean;
   label: string;
   value: ReactNode;
   foot?: ReactNode;
@@ -230,10 +370,39 @@ export function Kpi({
           </span>
         )}
       </span>
-      <span className="srf-kpi-value">{value}</span>
+      <FitValue>{value}</FitValue>
       {foot && <span className="srf-kpi-foot">{foot}</span>}
-      {spark ? <Spark values={spark} trend={trend} /> : <span className="h-4" />}
+      {spark ? <Spark values={spark} trend={trend} className={live ? "live" : ""} /> : <span className="h-4" />}
     </Tag>
+  );
+}
+
+/** Exact figures can be long: the value scales down to fit its card, never clipping or wrapping. */
+function FitValue({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const fit = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.fontSize = "";
+    const avail = el.clientWidth;
+    const need = el.scrollWidth;
+    if (need > avail && avail > 0) {
+      const base = parseFloat(getComputedStyle(el).fontSize);
+      el.style.fontSize = `${Math.max(12, Math.floor(base * (avail / need) * 0.98))}px`;
+    }
+  };
+  useLayoutEffect(fit);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <span ref={ref} className="srf-kpi-value whitespace-nowrap">
+      {children}
+    </span>
   );
 }
 

@@ -2,8 +2,9 @@ import { useMemo } from "react";
 import { Link } from "../nav";
 import { ArrowUpRight } from "lucide-react";
 import { useFeed, type ChainData, type CryptoData, type DefiData, type FxData, type NewsData } from "../api";
-import { compactUsd, int, num, signed, usd } from "../format";
-import { AreaChart, Delta, Kpi, LiveBadge, NewsList, Panel, TweenNumber, Unavailable, Skeleton, usePointerGlow } from "../kit";
+import { compactUsd, exact, exactUsd, int, num, signed, usd } from "../format";
+import { useLiveTicks } from "../live";
+import { AreaChart, Delta, Kpi, LiveBadge, LiveFlow, LiveNumber, NewsList, Panel, TweenNumber, Unavailable, Skeleton, usePointerGlow } from "../kit";
 import { DESKS } from "../desks";
 
 function DeskCard({ to, label, blurb, i }: { to: string; label: string; blurb: string; i: number }) {
@@ -33,6 +34,12 @@ export default function Overview() {
   const btc = coins.find((c) => c.symbol === "BTC");
   const eth = coins.find((c) => c.symbol === "ETH");
   const ethChain = chain.data?.data.eth;
+  // trades from the exchange, folded into one update per second
+  const { ticks, status } = useLiveTicks(["BTC-USD", "ETH-USD"]);
+  const lb = ticks.get("BTC-USD");
+  const le = ticks.get("ETH-USD");
+  const chg = (t?: { price: number; open24h: number }) => (t && t.open24h ? (t.price / t.open24h - 1) * 100 : null);
+  const liveSpark = (t?: { series: [number, number][] }, fallback?: number[]) => (t && t.series.length > 20 ? t.series.map((p) => p[1]) : fallback);
   const eurSeries = fx.data?.data.series.EUR ?? [];
   const eurusd = fx.data?.data.rates.EUR ? 1 / fx.data.data.rates.EUR : null;
 
@@ -54,39 +61,45 @@ export default function Overview() {
         <Kpi
           i={1}
           label="Ethereum gas"
-          value={ethChain?.baseFeeGwei != null ? <>{num(ethChain.baseFeeGwei, ethChain.baseFeeGwei < 10 ? 2 : 0)}<span className="srf-u">gwei</span></> : "—"}
-          foot={ethChain ? `block ${int(ethChain.height)} · ${Math.round(ethChain.utilization * 100)}% full` : "read from an Ethereum node"}
+          value={ethChain?.baseFeeGwei != null ? <><LiveNumber value={ethChain.baseFeeGwei} format={(v) => exact(v, v < 1 ? 6 : 3)} /><span className="srf-u">gwei</span></> : "—"}
+          foot={ethChain ? <>block <LiveNumber value={ethChain.height} format={(v) => exact(v)} /> · {Math.round(ethChain.utilization * 100)}% full</> : "read from an Ethereum node"}
         />
-        <Kpi i={2} label="Bitcoin" value={<TweenNumber value={btc?.price} format={(v) => usd(v, 0)} />} foot={<><Delta value={btc?.h24} /> 24h</>} spark={btc?.spark} trend={(btc?.d7 ?? 0) >= 0 ? "up" : "down"} />
-        <Kpi i={3} label="Ether" value={<TweenNumber value={eth?.price} format={(v) => usd(v, 0)} />} foot={<><Delta value={eth?.h24} /> 24h</>} spark={eth?.spark} trend={(eth?.d7 ?? 0) >= 0 ? "up" : "down"} />
+        <Kpi i={2} label="Bitcoin · live" value={<LiveNumber value={lb?.price ?? btc?.price} format={exactUsd} />} foot={<><Delta value={chg(lb) ?? btc?.h24} /> 24h</>} spark={liveSpark(lb, btc?.spark)} trend={(chg(lb) ?? btc?.d7 ?? 0) >= 0 ? "up" : "down"} live={!!lb} />
+        <Kpi i={3} label="Ether · live" value={<LiveNumber value={le?.price ?? eth?.price} format={exactUsd} />} foot={<><Delta value={chg(le) ?? eth?.h24} /> 24h</>} spark={liveSpark(le, eth?.spark)} trend={(chg(le) ?? eth?.d7 ?? 0) >= 0 ? "up" : "down"} live={!!le} />
         <Kpi
           i={4}
           label="BTC next-block fee"
-          value={chain.data ? <>{chain.data.data.fees.fastestFee}<span className="srf-u">sat/vB</span></> : "—"}
-          foot={chain.data ? `${int(chain.data.data.mempool.count)} txs waiting` : "mempool"}
+          value={chain.data ? <><LiveNumber value={chain.data.data.fees.fastestFee} format={(v) => exact(v, v < 10 ? 2 : 0)} /><span className="srf-u">sat/vB</span></> : "—"}
+          foot={chain.data ? <><LiveNumber value={chain.data.data.mempool.count} format={(v) => exact(v)} /> txs waiting</> : "mempool"}
         />
         <Kpi
           i={5}
           label="EUR / USD"
-          value={eurusd ? num(eurusd, 4) : "—"}
+          value={eurusd ? exact(eurusd, 5) : "—"}
           foot={eurSeries.length > 1 ? <><Delta value={((1 / eurSeries[eurSeries.length - 1][1]) / (1 / eurSeries[0][1]) - 1) * 100} /> 90 days · ECB</> : "ECB reference"}
           spark={eurSeries.map((p) => 1 / p[1])}
           trend="lit"
         />
-        <Kpi i={6} label="DeFi value locked" value={<TweenNumber value={defi.data?.data.totalTvl} format={compactUsd} />} foot="all chains" spark={defi.data?.data.history.map((h) => h[1])} trend="lit" />
+        <Kpi i={6} label="DeFi value locked" value={<TweenNumber value={defi.data?.data.totalTvl} format={exactUsd} />} foot={defi.data ? `≈ ${compactUsd(defi.data.data.totalTvl)} · all chains` : "all chains"} spark={defi.data?.data.history.map((h) => h[1])} trend="lit" />
       </section>
 
       <div className="grid gap-[18px] lg:grid-cols-[1.35fr_1fr]">
         <Panel i={2} title="Top of the wire" sub={world.data ? `Straight from ${world.data.data.via}.` : "Straight from the newsrooms' own feeds."} actions={<LiveBadge at={world.data?.at} fetching={world.isFetching} />}>
           <NewsList items={world.data?.data.items} loading={world.isLoading} error={world.error} onRetry={world.refetch} limit={9} lead />
         </Panel>
-        <Panel i={3} title="Bitcoin, seven days" sub="Hourly closes from the Coinbase BTC-USD order book. Drag to read." actions={<LiveBadge at={crypto.data?.at} fetching={crypto.isFetching} />}>
+        <Panel i={3} title="Bitcoin, seven days" sub="Every trade on the Coinbase BTC-USD book, one point a second, last five minutes; then the week in hourly closes." actions={<LiveBadge at={crypto.data?.at} fetching={crypto.isFetching} />}>
+          <div className="flex items-baseline justify-between gap-3 mb-1">
+            <span className="font-display text-[30px] tracking-[-0.03em]"><LiveNumber value={lb?.price ?? btc?.price} format={exactUsd} /></span>
+            <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-foreground/60">{status === "live" ? "streaming" : status === "down" ? "reconnecting" : "connecting"}</span>
+          </div>
+          <LiveFlow series={lb?.series ?? []} format={(v) => exact(v, 0)} height={200} />
+          <p className="eyebrow mt-4 mb-1">seven days</p>
           {btcPoints.length ? (
             <AreaChart
               series={[{ label: "Bitcoin", points: btcPoints }]}
               format={(v) => compactUsd(v)}
               xFormat={(t) => new Date(t).toLocaleDateString("en-US", { weekday: "short", hour: "numeric" })}
-              height={260}
+              height={180}
             />
           ) : crypto.error ? (
             <Unavailable error={crypto.error} onRetry={crypto.refetch} />

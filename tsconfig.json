@@ -9,9 +9,17 @@
     "dist",
     "node_modules",
     "seo",
-    "src/desk"
+    "src/components/ui",
+    "src/desk",
+    "src/lib/utils.ts"
   ],
   "compilerOptions": {
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "src/*"
+      ]
+    }
   }
 }

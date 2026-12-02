@@ -1,3 +1,4 @@
+import { OUTLETS } from "../outlets";
 /**
  * Upstream sources for the Global Desk — straight from the origin wherever
  * one exists, the nearest public record where it does not. No API keys, no
@@ -43,6 +44,8 @@ export interface NewsItem {
   url: string;
   source: string;
   published: string | null;
+  /** first lines of the story, used to match a state or city; not shown */
+  summary?: string;
 }
 
 const decode = (s: string) =>
@@ -101,7 +104,8 @@ function parseFeed(xml: string, publisher: string): NewsItem[] {
     url = url.replace(/^http:\/\//, "https://");
     const date = tag(b, ["pubDate", "published", "updated", "dc:date"]);
     if (!title || !/^https:\/\//.test(url)) continue;
-    out.push({ title, url, source: publisher, published: toIso(date) });
+    const summary = tag(b, ["description", "summary", "content:encoded", "content"]).slice(0, 320);
+    out.push({ title, url, source: publisher, published: toIso(date), summary });
   }
   return out;
 }
@@ -610,4 +614,106 @@ export async function banks() {
     bisPolicyRates().catch(() => []),
   ]);
   return { table, policy };
+}
+
+/* ============================================================ nations' outlets */
+
+
+const placeMatch = (place: string) => {
+  const p = place.toLowerCase().trim();
+  return (i: NewsItem) => !p || i.title.toLowerCase().includes(p) || (i.summary ?? "").toLowerCase().includes(p);
+};
+
+/**
+ * A nation's own newsrooms. `ids` picks which outlets (all when empty);
+ * `place` narrows to a state, province or city named in the headline or the
+ * story's first lines. With no catalogued outlets, every feed the desk reads
+ * is searched for stories naming the country (and the place).
+ */
+export async function outlets(country: string, ids: string[], place: string, countryName: string) {
+  const all = OUTLETS[country] ?? [];
+  const chosen = ids.length ? all.filter((x) => ids.includes(x.id)) : all;
+  if (!chosen.length) {
+    const fallback = await wireSearch(countryName ? `"${countryName}"` : "", "");
+    const items = fallback.items.filter(placeMatch(place));
+    return { items: items.map(strip), via: "world outlets that name it", outlets: [] as { id: string; ok: boolean; count: number }[] };
+  }
+  const results = await Promise.allSettled(chosen.map((x) => getText(x.url).then((xml) => parseFeed(xml, x.name))));
+  const status = chosen.map((x, i) => {
+    const r = results[i]!;
+    return { id: x.id, ok: r.status === "fulfilled" && r.value.length > 0, count: r.status === "fulfilled" ? r.value.length : 0 };
+  });
+  const seen = new Set<string>();
+  const items = results
+    .flatMap((r) => (r.status === "fulfilled" ? r.value.slice(0, place ? 60 : 20) : []))
+    .filter(placeMatch(place))
+    .filter((i) => (seen.has(i.url) ? false : (seen.add(i.url), true)))
+    .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
+    .slice(0, 60);
+  return { items: items.map(strip), via: chosen.map((x) => x.name).join(" · "), outlets: status };
+}
+
+const strip = ({ summary: _s, ...rest }: NewsItem) => rest;
+
+/** Health of every catalogued outlet feed (and the wires): which answer, with how many stories. */
+export async function pubcheck() {
+  const list = Object.entries(OUTLETS).flatMap(([country, xs]) => xs.map((x) => ({ country, ...x })));
+  const wires = Object.entries(WIRES).flatMap(([w, xs]) => xs.map(([name, url]) => ({ country: `wire:${w}`, id: name, name, url })));
+  const all = [...list, ...wires];
+  const out: { country: string; id: string; ok: boolean; count: number; error?: string }[] = [];
+  for (let i = 0; i < all.length; i += 16) {
+    const batch = all.slice(i, i + 16);
+    const res = await Promise.allSettled(batch.map((x) => getText(x.url).then((xml) => parseFeed(xml, x.name).length)));
+    batch.forEach((x, k) => {
+      const r = res[k]!;
+      out.push(r.status === "fulfilled" ? { country: x.country, id: x.id, ok: r.value > 0, count: r.value } : { country: x.country, id: x.id, ok: false, count: 0, error: String((r.reason as Error)?.message ?? r.reason).slice(0, 80) });
+    });
+  }
+  return { ok: out.filter((x) => x.ok).length, total: out.length, failing: out.filter((x) => !x.ok), all: out };
+}
+
+/* ============================================================== wealth */
+
+async function wbWorld(code: string): Promise<{ v: number; y: string } | null> {
+  const [, rows] = await getJson<[unknown, WbRow[] | null]>(`https://api.worldbank.org/v2/country/WLD/indicator/${code}?format=json&mrnev=1`);
+  const r = rows?.[0];
+  return r && r.value != null ? { v: r.value, y: r.date } : null;
+}
+
+/**
+ * Measured wealth from the World Bank's own series:
+ *  equity  — market capitalisation of listed domestic companies (CM.MKT.LCAP.CD)
+ *  liquid  — broad money (currency + deposits), % of GDP × GDP (FM.LBL.BMNY.GD.ZS × NY.GDP.MKTP.CD)
+ *  reserves — total reserves including gold (FI.RES.TOTL.CD)
+ * Each figure is the latest year the country reported; the year travels with it.
+ */
+export async function wealth() {
+  const [rows, wEquity, wBroadPct, wGdp, wReserves, wPop] = await Promise.all([
+    wbTable({ equity: "CM.MKT.LCAP.CD", broadPct: "FM.LBL.BMNY.GD.ZS", gdp: "NY.GDP.MKTP.CD", reserves: "FI.RES.TOTL.CD", population: "SP.POP.TOTL" }),
+    wbWorld("CM.MKT.LCAP.CD").catch(() => null),
+    wbWorld("FM.LBL.BMNY.GD.ZS").catch(() => null),
+    wbWorld("NY.GDP.MKTP.CD").catch(() => null),
+    wbWorld("FI.RES.TOTL.CD").catch(() => null),
+    wbWorld("SP.POP.TOTL").catch(() => null),
+  ]);
+  const table: Record<string, unknown>[] = rows.map((r) => {
+    const gdp = typeof r.gdp === "number" ? r.gdp : null;
+    const pct = typeof r.broadPct === "number" ? r.broadPct : null;
+    return { ...r, liquid: gdp != null && pct != null ? (gdp * pct) / 100 : null, liquidYear: r.broadPctYear ?? null };
+  });
+  const sum = (k: string) => table.reduce((s: number, r) => s + (typeof r[k] === "number" ? (r[k] as number) : 0), 0);
+  return {
+    world: {
+      equity: wEquity?.v ?? sum("equity"),
+      equityYear: wEquity?.y ?? null,
+      liquid: wBroadPct && wGdp ? (wBroadPct.v * wGdp.v) / 100 : sum("liquid"),
+      liquidYear: wBroadPct?.y ?? null,
+      reserves: wReserves?.v ?? sum("reserves"),
+      reservesYear: wReserves?.y ?? null,
+      gdp: wGdp?.v ?? sum("gdp"),
+      population: wPop?.v ?? sum("population"),
+      source: "World Bank",
+    },
+    table,
+  };
 }

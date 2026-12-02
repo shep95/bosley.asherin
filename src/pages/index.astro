@@ -26,6 +26,11 @@ const promises = [
     </dl>
   </section>
 
+  <!-- the global desk, live, with its tabs: switching never leaves this page -->
+  <section class="desk-home" aria-label="global desk">
+    <div data-desk data-path="/global" data-embedded="1"></div>
+  </section>
+
   <section class="feed wrap glass" aria-labelledby="feed-h">
     <div class="feed-head">
       <h2 id="feed-h" class="eyebrow">the writing</h2>
@@ -51,6 +56,15 @@ const promises = [
 <script>
   import { initFeed } from "../scripts/feed";
   initFeed();
+  // the desk's code loads once its place on the page comes near, so the hero paints first
+  const desk = document.querySelector("[data-desk]");
+  if (desk) {
+    const go = () => import("../desk/mount").then((m) => m.mount());
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); void go(); } }, { rootMargin: "600px" });
+      io.observe(desk);
+    } else void go();
+  }
 </script>
 
 <style>
@@ -75,6 +89,7 @@ const promises = [
   .promises dd { margin-top: var(--s-1); font-size: var(--t-sm); font-weight: 300; color: var(--ink-2); line-height: 1.5; }
   @media (min-width: 52rem) { .promises { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; } }
 
+  .desk-home { margin-top: var(--s-7); min-height: 40rem; }
   .feed { margin-top: var(--s-7); padding: var(--s-6) clamp(var(--s-4), 3vw, var(--s-7)) var(--s-6); border-radius: calc(var(--r-surface) + 4px); }
   .feed-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding-bottom: var(--s-3); }
   .tabs { display: flex; gap: var(--s-5); }

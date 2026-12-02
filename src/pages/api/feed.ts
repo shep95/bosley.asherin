@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
-import { WIRES, banks, chain, crypto, defi, fx, macro, search, tech, wire } from "../../desk/server/feed-sources";
+import { WIRES, banks, chain, crypto, defi, fx, macro, outlets, pubcheck, search, tech, wealth, wire } from "../../desk/server/feed-sources";
+import { OUTLETS } from "../../desk/outlets";
 import { fail, json } from "../../lib/server/http";
 
 /**
@@ -19,14 +20,17 @@ import { fail, json } from "../../lib/server/http";
 export const prerender = false;
 
 const TTL: Record<string, number> = {
-  news: 300,
+  news: 120,
+  outlets: 120,
+  pubcheck: 3600,
   crypto: 60,
-  chain: 30,
+  chain: 10,
   defi: 600,
   fx: 3600,
   macro: 43_200,
   tech: 43_200,
   banks: 21_600,
+  wealth: 21_600,
 };
 const WINDOWS = new Set(["1h", "12h", "1d", "2d", "7d"]);
 const memo = new Map<string, { at: number; body: unknown }>();
@@ -77,6 +81,18 @@ export const GET: APIRoute = async ({ url }) => {
       load = () => search(q, sc, span);
       break;
     }
+    case "outlets": {
+      const country = (url.searchParams.get("country") ?? "").toUpperCase();
+      if (!/^[A-Z]{2}$/.test(country)) return fail(400, "country");
+      const known = new Set((OUTLETS[country] ?? []).map((x) => x.id));
+      const ids = (url.searchParams.get("pubs") ?? "").split(",").filter((id) => known.has(id)).sort();
+      const place = (url.searchParams.get("place") ?? "").replace(/[^\p{L}\p{N}\s.,'’\-]/gu, "").trim().slice(0, 60);
+      const name = (url.searchParams.get("name") ?? "").replace(/[^\p{L}\s.,'’\-]/gu, "").trim().slice(0, 60);
+      key = `outlets:${country}:${ids.join(",")}:${place.toLowerCase()}`;
+      load = () => outlets(country, ids, place, name);
+      break;
+    }
+    case "pubcheck": load = pubcheck; break;
     case "crypto": load = crypto; break;
     case "chain": load = chain; break;
     case "defi": load = defi; break;
@@ -84,6 +100,7 @@ export const GET: APIRoute = async ({ url }) => {
     case "macro": load = macro; break;
     case "tech": load = tech; break;
     case "banks": load = banks; break;
+    case "wealth": load = wealth; break;
     default: return fail(400, "unknown source");
   }
 
