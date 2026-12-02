@@ -156,7 +156,7 @@ export default function Banks() {
       </Panel>
 
       <div className="srf-cards3">
-        <Panel i={5} title="Central banks" sub="Press releases from the Fed, the ECB, the Bank of England, the BIS and the IMF — their own feeds." actions={<LiveBadge at={cb.data?.at} fetching={cb.isFetching} />}>
+        <Panel i={5} title="Central banks" sub="Press releases from the Fed, the ECB, the Bank of England and the BIS — their own feeds." actions={<LiveBadge at={cb.data?.at} fetching={cb.isFetching} />}>
           <NewsList items={cb.data?.data.items} loading={cb.isLoading} error={cb.error} onRetry={cb.refetch} limit={8} dense />
         </Panel>
         <Panel i={6} title="Global banks" sub="The largest lenders and dealers.">

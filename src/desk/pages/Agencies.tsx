@@ -135,7 +135,7 @@ export default function Agencies() {
             </Panel>
           ) : (
             <>
-              <Panel i={3} title="From the agencies" sub="NASA, ESA, NIH and CERN — their own press feeds." actions={<LiveBadge at={space.data?.at} fetching={space.isFetching} />}>
+              <Panel i={3} title="From the agencies" sub="NASA and ESA — their own press feeds." actions={<LiveBadge at={space.data?.at} fetching={space.isFetching} />}>
                 <NewsList items={space.data?.data.items} loading={space.isLoading} error={space.error} onRetry={space.refetch} limit={7} dense />
               </Panel>
               <Panel i={4} title="From the journals" sub="Nature, ScienceDaily and Phys.org — their own feeds.">

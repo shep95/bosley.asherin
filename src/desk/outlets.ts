@@ -37,7 +37,6 @@ export const OUTLETS: Record<string, Outlet[]> = {
   CA: [
     o("cbc", "CBC News", "https://www.cbc.ca/webfeed/rss/rss-topstories"),
     o("global", "Global News", "https://globalnews.ca/feed/"),
-    o("ctv", "CTV News", "https://www.ctvnews.ca/rss/ctvnews-ca-top-stories-public-rss-1.822009"),
   ],
   AU: [
     o("abcau", "ABC Australia", "https://www.abc.net.au/news/feed/51120/rss.xml"),
@@ -61,13 +60,11 @@ export const OUTLETS: Record<string, Outlet[]> = {
     o("ht", "Hindustan Times", "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml"),
   ],
   PK: [
-    o("dawn", "Dawn", "https://www.dawn.com/feeds/home"),
     o("tribune", "The Express Tribune", "https://tribune.com.pk/feed/home"),
   ],
   BD: [o("dailystar", "The Daily Star", "https://www.thedailystar.net/frontpage/rss.xml")],
   JP: [
     o("japantimes", "The Japan Times", "https://www.japantimes.co.jp/feed/"),
-    o("kyodo", "Kyodo News", "https://english.kyodonews.net/rss/all.xml"),
     o("nikkei", "Nikkei Asia", "https://asia.nikkei.com/rss/feed/nar"),
     o("japantoday", "Japan Today", "https://japantoday.com/feed"),
   ],
@@ -78,7 +75,6 @@ export const OUTLETS: Record<string, Outlet[]> = {
   CN: [
     o("scmpchina", "South China Morning Post", "https://www.scmp.com/rss/4/feed"),
     o("cgtn", "CGTN", "https://www.cgtn.com/subscribe/rss/section/china.xml"),
-    o("chinadaily", "China Daily", "https://www.chinadaily.com.cn/rss/china_rss.xml"),
     o("globaltimes", "Global Times", "https://www.globaltimes.cn/rss/outbrain.xml"),
   ],
   HK: [
@@ -87,7 +83,6 @@ export const OUTLETS: Record<string, Outlet[]> = {
   ],
   TW: [
     o("taipeitimes", "Taipei Times", "https://www.taipeitimes.com/xml/index.rss"),
-    o("focustaiwan", "Focus Taiwan", "https://focustaiwan.tw/rss/aall.xml"),
   ],
   SG: [
     o("straits", "The Straits Times", "https://www.straitstimes.com/news/singapore/rss.xml"),
@@ -96,17 +91,12 @@ export const OUTLETS: Record<string, Outlet[]> = {
   MY: [
     o("malaymail", "Malay Mail", "https://www.malaymail.com/feed/rss/malaysia"),
     o("fmt", "Free Malaysia Today", "https://www.freemalaysiatoday.com/feed/"),
-    o("thestar", "The Star", "https://www.thestar.com.my/rss/News/Nation"),
   ],
   ID: [o("antara", "Antara", "https://en.antaranews.com/rss/news.xml")],
   PH: [
     o("inquirer", "Inquirer", "https://www.inquirer.net/fullfeed"),
     o("rappler", "Rappler", "https://www.rappler.com/feed/"),
     o("philstar", "The Philippine Star", "https://www.philstar.com/rss/headlines"),
-  ],
-  TH: [
-    o("bangkokpost", "Bangkok Post", "https://www.bangkokpost.com/rss/data/topstories.xml"),
-    o("thaipbs", "Thai PBS World", "https://www.thaipbsworld.com/feed/"),
   ],
   VN: [o("vnexpress", "VnExpress International", "https://e.vnexpress.net/rss/news.rss")],
   DE: [
@@ -133,7 +123,6 @@ export const OUTLETS: Record<string, Outlet[]> = {
     o("nltimes", "NL Times", "https://nltimes.nl/rss"),
     o("dutchnews", "DutchNews.nl", "https://www.dutchnews.nl/feed/"),
   ],
-  BE: [o("brusselstimes", "The Brussels Times", "https://www.brusselstimes.com/feed")],
   CH: [o("thelocalch", "The Local Switzerland", "https://www.thelocal.ch/feeds/rss.php")],
   AT: [o("thelocalat", "The Local Austria", "https://www.thelocal.at/feeds/rss.php")],
   SE: [o("thelocalse", "The Local Sweden", "https://www.thelocal.se/feeds/rss.php")],
@@ -141,7 +130,6 @@ export const OUTLETS: Record<string, Outlet[]> = {
   DK: [o("thelocaldk", "The Local Denmark", "https://www.thelocal.dk/feeds/rss.php")],
   PL: [o("notesfrompoland", "Notes from Poland", "https://notesfrompoland.com/feed/")],
   UA: [
-    o("kyivindependent", "The Kyiv Independent", "https://kyivindependent.com/rss/"),
     o("ukrinform", "Ukrinform", "https://www.ukrinform.net/rss/block-lastnews"),
   ],
   RU: [
@@ -150,7 +138,6 @@ export const OUTLETS: Record<string, Outlet[]> = {
     o("meduza", "Meduza", "https://meduza.io/rss/en/all"),
   ],
   TR: [
-    o("hurriyet", "Hürriyet Daily News", "https://www.hurriyetdailynews.com/rss"),
     o("turkishminute", "Turkish Minute", "https://www.turkishminute.com/feed/"),
   ],
   GR: [o("greekreporter", "Greek Reporter", "https://greekreporter.com/feed/")],
@@ -160,47 +147,28 @@ export const OUTLETS: Record<string, Outlet[]> = {
     o("dailynewshungary", "Daily News Hungary", "https://dailynewshungary.com/feed/"),
   ],
   IL: [
-    o("toi-il", "The Times of Israel", "https://www.timesofisrael.com/feed/"),
     o("jpost", "The Jerusalem Post", "https://www.jpost.com/rss/rssfeedsfrontpage.aspx"),
   ],
   AE: [o("thenational", "The National", "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml")],
-  SA: [o("arabnews", "Arab News", "https://www.arabnews.com/cat/1/rss.xml")],
   QA: [o("aljazeera", "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml")],
   IR: [o("tehrantimes", "Tehran Times", "https://www.tehrantimes.com/rss")],
-  IQ: [o("kurdistan24", "Kurdistan24", "https://www.kurdistan24.net/en/rss")],
-  LB: [o("naharnet", "Naharnet", "https://www.naharnet.com/stories/en/rss")],
-  EG: [
-    o("ahram", "Ahram Online", "https://english.ahram.org.eg/rss/"),
-    o("egyptindependent", "Egypt Independent", "https://egyptindependent.com/feed/"),
-  ],
   NG: [
     o("premiumtimes", "Premium Times", "https://www.premiumtimesng.com/feed"),
     o("punch", "Punch", "https://punchng.com/feed/"),
     o("vanguard", "Vanguard", "https://www.vanguardngr.com/feed/"),
-    o("guardianng", "The Guardian Nigeria", "https://guardian.ng/feed/"),
   ],
   KE: [
     o("capitalfm", "Capital FM", "https://www.capitalfm.co.ke/news/feed/"),
     o("standard", "The Standard", "https://www.standardmedia.co.ke/rss/headlines.php"),
   ],
   ZA: [
-    o("news24", "News24", "https://feeds.news24.com/articles/news24/TopStories/rss"),
     o("dailymaverick", "Daily Maverick", "https://www.dailymaverick.co.za/dmrss/"),
-    o("mg", "Mail & Guardian", "https://mg.co.za/feed/"),
   ],
   GH: [
     o("myjoyonline", "MyJoyOnline", "https://www.myjoyonline.com/feed/"),
-    o("citinewsroom", "Citi Newsroom", "https://citinewsroom.com/feed/"),
   ],
-  ET: [o("addisstandard", "Addis Standard", "https://addisstandard.com/feed/")],
-  UG: [o("chimpreports", "ChimpReports", "https://chimpreports.com/feed/")],
   ZW: [
     o("newzimbabwe", "NewZimbabwe", "https://www.newzimbabwe.com/feed/"),
-    o("herald", "The Herald", "https://www.herald.co.zw/feed/"),
-  ],
-  MA: [
-    o("mwn", "Morocco World News", "https://www.moroccoworldnews.com/feed/"),
-    o("hespress", "Hespress English", "https://en.hespress.com/feed"),
   ],
   BR: [
     o("riotimes", "The Rio Times", "https://www.riotimesonline.com/feed/"),

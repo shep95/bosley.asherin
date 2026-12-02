@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
  * means polled: markets every minute, the Bitcoin network every 30 s, news
  * every five minutes; the CDN in front of the function absorbs the load.
  */
-export type Source = "news" | "outlets" | "crypto" | "chain" | "defi" | "fx" | "macro" | "tech" | "banks" | "wealth";
+export type Source = "news" | "outlets" | "crypto" | "chain" | "defi" | "fx" | "macro" | "tech" | "banks" | "wealth" | "living";
 
 export const POLL: Record<Source, number> = {
   outlets: 2 * 60_000,
@@ -19,6 +19,7 @@ export const POLL: Record<Source, number> = {
   tech: 0,
   banks: 0,
   wealth: 0,
+  living: 0,
 };
 
 export interface FeedEnvelope<T> {

@@ -3,6 +3,7 @@ export const DESKS = [
   { to: "/global", label: "Overview", end: true, title: "The world, live", blurb: "Markets, money, chains and headlines from every desk, on one glass page." },
   { to: "/global/countries", label: "Country finance", title: "Every economy", blurb: "GDP, growth, inflation, debt and jobs for every country the World Bank reports, with each nation's live headlines." },
   { to: "/global/wealth", label: "World wealth", title: "The world's wealth", blurb: "Exactly how much equity and liquid money there is in the world and in every country, from the World Bank's own figures." },
+  { to: "/global/living", label: "Living & safety", title: "Where life is cheap and safe", blurb: "Every country ranked by what life costs and how safe it is, measured the same way everywhere." },
   { to: "/global/banks", label: "Global banks", title: "Central banks & money", blurb: "Policy rates from the BIS, banking-system health from the World Bank, and the dollar against the world." },
   { to: "/global/crypto", label: "Crypto & chain", title: "Blockchains, live", blurb: "The top 100 assets, Bitcoin's network in real time, DeFi value locked by chain and the stablecoin supply." },
   { to: "/global/news", label: "World news", title: "Every country's news", blurb: "Any nation, straight from its own newsrooms. Choose the outlets you trust, then narrow to any state or city." },

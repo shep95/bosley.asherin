@@ -7,7 +7,7 @@ import { OUTLETS } from "../outlets";
  *   news wires   each publisher's / institution's own RSS or Atom feed
  *                (BBC, Al Jazeera, Guardian, NPR, France 24, DW, CNBC, Ars
  *                Technica, The Verge, CoinDesk, the Federal Reserve, the ECB,
- *                the Bank of England, the BIS, the IMF, NASA, ESA, NIH, CERN…)
+ *                the Bank of England, the BIS, NASA, ESA, Nature…)
  *   news search  GDELT DOC 2.0 — an open index that links to the original
  *                article; `sourcecountry:` returns a nation's own press
  *   crypto       Coinbase Exchange public market data (the order books)
@@ -146,7 +146,6 @@ export const WIRES: Record<string, [string, string][]> = {
     ["European Central Bank", "https://www.ecb.europa.eu/rss/press.html"],
     ["Bank of England", "https://www.bankofengland.co.uk/rss/news"],
     ["BIS", "https://www.bis.org/doclist/all_pressrels.rss"],
-    ["IMF", "https://www.imf.org/en/News/rss?language=eng"],
   ],
   science: [
     ["Nature", "https://www.nature.com/nature.rss"],
@@ -156,8 +155,6 @@ export const WIRES: Record<string, [string, string][]> = {
   agencies: [
     ["NASA", "https://www.nasa.gov/news-release/feed/"],
     ["ESA", "https://www.esa.int/rssfeed/TopNews"],
-    ["NIH", "https://www.nih.gov/news-releases/feed.xml"],
-    ["CERN", "https://home.cern/api/news/news/feed.rss"],
   ],
 };
 
@@ -717,3 +714,25 @@ export async function wealth() {
     table,
   };
 }
+
+/* ====================================================== living & safety */
+
+/**
+ * Where life costs least, and where it is safest, measured the same way in
+ * every country (World Bank):
+ *  priceLevel — price level ratio of PPP conversion factor to market exchange
+ *               rate (PA.NUS.PPPC.RF): what a dollar of goods costs locally,
+ *               as a share of what it costs at market rates (1.0 = average;
+ *               0.3 = everything ~70% cheaper)
+ *  homicides  — intentional homicides per 100,000 people (VC.IHR.PSRC.P5),
+ *               the one crime measure recorded comparably across nations
+ *  plus income per person (GNI per capita, PPP) and inflation for context.
+ */
+export const living = () =>
+  wbTable({
+    priceLevel: "PA.NUS.PPPC.RF",
+    homicides: "VC.IHR.PSRC.P5",
+    incomePpp: "NY.GNP.PCAP.PP.CD",
+    inflation: "FP.CPI.TOTL.ZG",
+    population: "SP.POP.TOTL",
+  });

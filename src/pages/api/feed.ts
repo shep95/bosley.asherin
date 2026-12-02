@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { WIRES, banks, chain, crypto, defi, fx, macro, outlets, pubcheck, search, tech, wealth, wire } from "../../desk/server/feed-sources";
+import { WIRES, banks, chain, crypto, defi, fx, living, macro, outlets, pubcheck, search, tech, wealth, wire } from "../../desk/server/feed-sources";
 import { OUTLETS } from "../../desk/outlets";
 import { fail, json } from "../../lib/server/http";
 
@@ -31,6 +31,7 @@ const TTL: Record<string, number> = {
   tech: 43_200,
   banks: 21_600,
   wealth: 21_600,
+  living: 21_600,
 };
 const WINDOWS = new Set(["1h", "12h", "1d", "2d", "7d"]);
 const memo = new Map<string, { at: number; body: unknown }>();
@@ -101,6 +102,7 @@ export const GET: APIRoute = async ({ url }) => {
     case "tech": load = tech; break;
     case "banks": load = banks; break;
     case "wealth": load = wealth; break;
+    case "living": load = living; break;
     default: return fail(400, "unknown source");
   }
 
