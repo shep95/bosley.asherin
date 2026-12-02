@@ -1,14 +1,52 @@
 {
-  "name": "bosley",
-  "short_name": "bosley",
-  "description": "a quiet room on the internet.",
-  "start_url": "/",
+  "name": "Bosley \u2014 the world, live",
+  "short_name": "Bosley",
+  "id": "/global",
+  "description": "The world, live, straight from the source: every country's news, markets, elections and fares on one desk.",
+  "start_url": "/global",
   "scope": "/",
   "display": "standalone",
   "background_color": "#120e0b",
   "theme_color": "#120e0b",
+  "categories": [
+    "news",
+    "finance"
+  ],
   "icons": [
-    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "World news",
+      "url": "/global/news"
+    },
+    {
+      "name": "Livestreams",
+      "url": "/global/live"
+    },
+    {
+      "name": "Charts",
+      "url": "/global/charts"
+    },
+    {
+      "name": "Travel fares",
+      "url": "/global/travel"
+    }
   ]
 }

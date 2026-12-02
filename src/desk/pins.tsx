@@ -1,5 +1,6 @@
-import { useSyncExternalStore } from "react";
-import { Star } from "lucide-react";
+import { useEffect, useSyncExternalStore } from "react";
+import { Bell, BellOff, Star } from "lucide-react";
+import { alertsSupported, announceOnce, useAlerts } from "./alerts";
 import { useFeed } from "./api";
 import { countryByIso } from "./catalog";
 import { flag } from "./format";
@@ -66,8 +67,15 @@ export function PinButton({ iso }: { iso: string }) {
 }
 
 function IndexMove({ iso }: { iso: string }) {
-  const feed = useFeed<{ name: string; change: number | null }>("chart", { country: iso, kind: "index" }, Boolean(INDEXES[iso]));
+  const feed = useFeed<{ name: string; change: number | null; moves?: { t: string; pct: number; when: string }[] }>("chart", { country: iso, kind: "index" }, Boolean(INDEXES[iso]));
   const d = feed.data?.data;
+  // a marked move in the last two days is announced once, if the reader asked for alerts
+  useEffect(() => {
+    const last = d?.moves?.at(-1);
+    if (!d || !last || Date.now() - Date.parse(`${last.t}T00:00:00Z`) > 3 * 86_400_000) return;
+    const name = countryByIso.get(iso)?.name ?? iso;
+    announceOnce(`move:${iso}:${last.t}`, `${name}: ${d.name} ${last.pct < 0 ? "fell" : "rose"} ${Math.abs(last.pct * 100).toFixed(2)}%`, `An unusual move ${last.when}, on ${last.t}. Open its chart for what the press was reporting.`, `/global/charts?country=${iso}`);
+  }, [d, iso]);
   if (!INDEXES[iso]) return <span className="text-foreground/50">no public index</span>;
   if (!d || d.change == null) return <span className="text-foreground/50">{INDEXES[iso]!.name} …</span>;
   return (
@@ -80,6 +88,7 @@ function IndexMove({ iso }: { iso: string }) {
 /** The reader's own front page: each pinned country, its market today, and the ways in. */
 export function MyDesk() {
   const { pins, remove } = usePins();
+  const alerts = useAlerts();
   if (!pins.length) return null;
   const link = `${location.origin}/global?pins=${pins.join(",")}`;
   return (
@@ -88,9 +97,16 @@ export function MyDesk() {
       title="My desk"
       sub="The countries you keep an eye on. Kept in this browser only."
       actions={
-        <button type="button" className="srf-clear !text-[12.5px]" onClick={() => void navigator.clipboard?.writeText(link)} title="copies a link that adds these countries on another device">
-          copy as a link
-        </button>
+        <span className="flex flex-wrap items-center gap-3">
+          {alertsSupported() && (
+            <button type="button" className="pin-btn" aria-pressed={alerts.on} disabled={alerts.blocked} onClick={() => void alerts.toggle()} title={alerts.blocked ? "notifications are blocked for this site in your browser's settings" : "a notification from this browser when one of these markets makes an unusual move, while Bosley is open"}>
+              {alerts.on ? <Bell /> : <BellOff />} {alerts.on ? "alerts on" : alerts.blocked ? "alerts blocked" : "alert me to big moves"}
+            </button>
+          )}
+          <button type="button" className="srf-clear !text-[12.5px]" onClick={() => void navigator.clipboard?.writeText(link)} title="copies a link that adds these countries on another device">
+            copy as a link
+          </button>
+        </span>
       }
     >
       <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">

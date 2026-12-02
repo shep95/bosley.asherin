@@ -1,11 +1,12 @@
 import { homeCountry } from "../home";
 import { useEffect, useMemo, useState } from "react";
-import { Check, MapPin, Search, X } from "lucide-react";
+import { Check, Languages, MapPin, Search, X } from "lucide-react";
 import { useFeed, type NewsData, type NewsItem } from "../api";
 import { COUNTRIES, countryByIso, REGIONS, type Region } from "../catalog";
 import { flag } from "../format";
 import { LiveBadge, NewsList, Panel } from "../kit";
 import { useSearchParams } from "../nav";
+import { canTranslate, languageName, readerLanguage, useTranslated } from "../translate";
 import { PinButton } from "../pins";
 import { ShareButton } from "../share";
 import { OUTLETS, SUBDIVISIONS } from "../outlets";
@@ -117,7 +118,13 @@ export default function WorldNews() {
   };
   const health = new Map((feed.data?.data.outlets ?? []).map((x) => [x.id, x]));
   const suggestions = SUBDIVISIONS[country.iso2] ?? [];
-  const items: NewsItem[] | undefined = feed.data?.data.items;
+  const raw: NewsItem[] | undefined = feed.data?.data.items;
+  // headlines not in the reader's language can be translated by the reader's own browser
+  const langOf = useMemo(() => new Map(outlets.filter((x) => x.lang).map((x) => [x.name, x.lang!])), [outlets]);
+  const foreign = useMemo(() => (raw ?? []).slice(0, 30).filter((n) => langOf.has(n.source) && langOf.get(n.source) !== readerLanguage()).map((n) => ({ text: n.title, lang: langOf.get(n.source)! })), [raw, langOf]);
+  const [translate, setTranslate] = useState(false);
+  const tr = useTranslated(foreign, translate);
+  const items = useMemo(() => (translate && tr.map.size ? raw?.map((n) => (tr.map.has(n.title) ? { ...n, title: tr.map.get(n.title)! } : n)) : raw), [raw, translate, tr.map]);
 
   return (
     <div className="grid gap-[18px] lg:grid-cols-[300px_1fr] items-start">
@@ -274,6 +281,22 @@ export default function WorldNews() {
             )}
           </div>
 
+          {foreign.length > 0 && canTranslate() && (
+            <p className="flex flex-wrap items-center gap-3 mb-2 text-[12.5px] text-foreground/70">
+              <button type="button" className="pin-btn" aria-pressed={translate} onClick={() => setTranslate(!translate)}>
+                <Languages /> {translate ? "show the originals" : `translate into ${languageName(tr.to)}`}
+              </button>
+              <span>
+                {!translate
+                  ? `${foreign.length} headlines here are in another language.`
+                  : tr.state === "working"
+                    ? "Translating on your device…"
+                    : tr.state === "unavailable"
+                      ? "Your browser has no translator for this language pair."
+                      : "Translated by your browser, on your device. Nothing was sent anywhere; each link opens the original."}
+              </span>
+            </p>
+          )}
           <NewsList items={items} loading={feed.isLoading} error={feed.error} onRetry={feed.refetch} limit={30} lead />
           {items && items.length === 0 && place && (
             <p className="srf-hint">Nothing in the chosen outlets names {place} right now. Try the whole country, or more outlets.</p>
