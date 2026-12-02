@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "../src/pages/api/feed";
+import { WIRES } from "../src/desk/server/feed-sources";
 
 const RSS = `<?xml version="1.0"?><rss><channel>${Array.from({ length: 12 }, (_, i) => `<item><title>Story ${i} about Japan</title><link>https://example.org/${Math.random()}</link><pubDate>${new Date().toUTCString()}</pubDate></item>`).join("")}</channel></rss>`;
 const ask = (qs: string) => GET({ url: new URL(`https://bosley.asherin.com/api/feed?${qs}`) } as Parameters<typeof GET>[0]) as Promise<Response>;
@@ -16,10 +17,11 @@ describe("a crowd costs one upstream read", () => {
     });
     const answers = await Promise.all(Array.from({ length: 10_000 }, () => ask("src=news&wire=world")));
     expect(answers.every((r) => r.status === 200)).toBe(true);
-    expect(upstream).toBe(7); // the seven publishers on the world wire, once each
+    const publishers = WIRES.world!.length; // every newsroom on the world wire, once each
+    expect(upstream).toBe(publishers);
     // a second wave inside the window reaches no publisher at all
     await Promise.all(Array.from({ length: 10_000 }, () => ask("src=news&wire=world")));
-    expect(upstream).toBe(7);
+    expect(upstream).toBe(publishers);
   });
 
   it("tells the cdn to keep reader-facing answers, and never the upkeep ones", async () => {

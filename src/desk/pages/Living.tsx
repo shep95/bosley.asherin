@@ -79,14 +79,14 @@ export default function Living() {
           </div>
         </div>
         <p className="srf-hint">
-          Price level: what the same goods cost there next to the United States, at market exchange rates (1.000 = US prices; 0.300 = about 70% cheaper).
+          Price level: what the same goods cost there, at market exchange rates, against the middle country of the world (1.000 = the median nation; 0.500 = half its prices).
           Crime: intentional homicides per 100,000 people, the one crime figure recorded the same way in every country. World Bank, latest year for each.
         </p>
       </Panel>
 
       <section className="srf-kpis" aria-label="headline">
         <Kpi i={2} label={label} value={best ? `${flag(best.iso2)} ${best.name}` : "—"} foot="first in the ranking" />
-        <Kpi i={3} label="Median price level" value={exact(median(rows.map((r) => n(r, "priceLevel"))), 3)} foot="1.000 = US prices" />
+        <Kpi i={3} label="Median price level" value={exact(median(rows.map((r) => n(r, "priceLevel"))), 3)} foot="1.000 by definition" />
         <Kpi i={4} label="Median homicide rate" value={exact(median(rows.map((r) => n(r, "homicides"))), 2)} foot="per 100,000 people a year" />
         <Kpi i={5} label="Countries ranked" value={exact(scored.length)} foot={region === "all" ? "with data for this ranking" : region} />
       </section>

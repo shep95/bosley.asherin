@@ -291,7 +291,8 @@ export async function dayRecord(date: string, iso: string) {
 
 /** World pulse plus the day's moves on the benchmarks a briefing needs. */
 export async function pulse() {
-  const watch: [string, string][] = [["^GSPC", "the S&P 500"], ["^FTSE", "London's FTSE 100"], ["^GDAXI", "Germany's DAX"], ["^N225", "Tokyo's Nikkei"], ["^HSI", "Hong Kong's Hang Seng"], ["^BSESN", "India's Sensex"], ["GC=F", "gold"], ["BZ=F", "Brent crude"]];
+  // one benchmark from each part of the world, plus the two commodities everyone prices in
+  const watch: [string, string][] = [["^N225", "Tokyo's Nikkei"], ["000001.SS", "Shanghai's composite"], ["^BSESN", "India's Sensex"], ["^GDAXI", "Germany's DAX"], ["^FTSE", "London's FTSE 100"], ["^J203.JO", "Johannesburg's all-share"], ["^BVSP", "Brazil's Ibovespa"], ["^GSPC", "New York's S&P 500"], ["^AXJO", "Sydney's ASX 200"], ["GC=F", "gold"], ["BZ=F", "Brent crude"]];
   const [counts, ...series] = await Promise.all([pulseCounts(), ...watch.map(([sym]) => yahoo(sym).catch(() => null))]);
   const markets = watch
     .map(([, name], k) => {

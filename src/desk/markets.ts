@@ -82,9 +82,8 @@ export const GLOBAL: Record<string, Instrument & { unit: string }> = {
   us10y: { ...i("^TNX", "US 10-year Treasury yield", "Cboe"), unit: "%" },
   vix: { ...i("^VIX", "VIX volatility", "Cboe"), unit: "index" },
   dollar: { ...i("DX-Y.NYB", "US dollar index", "ICE"), unit: "index" },
-  dow: { ...i("^DJI", "Dow Jones Industrial", "New York"), unit: "index" },
-  nasdaq: { ...i("^IXIC", "Nasdaq Composite", "New York"), unit: "index" },
   eurostoxx: { ...i("^STOXX50E", "EURO STOXX 50", "Eurex"), unit: "index" },
+  stoxx600: { ...i("^STOXX", "STOXX Europe 600", "Europe"), unit: "index" },
 };
 
 export type ChartKind = "index" | "fx";

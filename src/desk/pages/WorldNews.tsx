@@ -1,3 +1,4 @@
+import { homeCountry } from "../home";
 import { useEffect, useMemo, useState } from "react";
 import { Check, MapPin, Search, X } from "lucide-react";
 import { useFeed, type NewsData, type NewsItem } from "../api";
@@ -44,8 +45,8 @@ function useChosen(iso: string) {
  */
 export default function WorldNews() {
   const [params, setParams] = useSearchParams();
-  const iso = params.get("country") ?? "US";
-  const country = countryByIso.get(iso) ?? countryByIso.get("US")!;
+  const iso = params.get("country") ?? homeCountry();
+  const country = countryByIso.get(iso) ?? countryByIso.get(homeCountry())!;
   const [find, setFind] = useState("");
   const [region, setRegion] = useState<Region | "all">("all");
   const [place, setPlace] = useState(params.get("place") ?? "");

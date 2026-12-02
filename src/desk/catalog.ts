@@ -315,16 +315,19 @@ export const TECH_TOPICS = [
 
 /* --------------------------------------------- world clocks */
 
+/** Exchanges in the order the sun reaches them, from the date line westward. */
 export const MARKETS = [
-  { iso: "US", city: "New York", tz: "America/New_York", open: [9.5, 16] as const, ex: "NYSE" },
-  { iso: "BR", city: "São Paulo", tz: "America/Sao_Paulo", open: [10, 17] as const, ex: "B3" },
-  { iso: "GB", city: "London", tz: "Europe/London", open: [8, 16.5] as const, ex: "LSE" },
-  { iso: "DE", city: "Frankfurt", tz: "Europe/Berlin", open: [9, 17.5] as const, ex: "XETRA" },
-  { iso: "AE", city: "Dubai", tz: "Asia/Dubai", open: [10, 15] as const, ex: "DFM" },
-  { iso: "IN", city: "Mumbai", tz: "Asia/Kolkata", open: [9.25, 15.5] as const, ex: "NSE" },
-  { iso: "HK", city: "Hong Kong", tz: "Asia/Hong_Kong", open: [9.5, 16] as const, ex: "HKEX" },
-  { iso: "JP", city: "Tokyo", tz: "Asia/Tokyo", open: [9, 15.5] as const, ex: "TSE" },
   { iso: "AU", city: "Sydney", tz: "Australia/Sydney", open: [10, 16] as const, ex: "ASX" },
+  { iso: "JP", city: "Tokyo", tz: "Asia/Tokyo", open: [9, 15.5] as const, ex: "TSE" },
+  { iso: "CN", city: "Shanghai", tz: "Asia/Shanghai", open: [9.5, 15] as const, ex: "SSE" },
+  { iso: "HK", city: "Hong Kong", tz: "Asia/Hong_Kong", open: [9.5, 16] as const, ex: "HKEX" },
+  { iso: "IN", city: "Mumbai", tz: "Asia/Kolkata", open: [9.25, 15.5] as const, ex: "NSE" },
+  { iso: "AE", city: "Dubai", tz: "Asia/Dubai", open: [10, 15] as const, ex: "DFM" },
+  { iso: "ZA", city: "Johannesburg", tz: "Africa/Johannesburg", open: [9, 17] as const, ex: "JSE" },
+  { iso: "DE", city: "Frankfurt", tz: "Europe/Berlin", open: [9, 17.5] as const, ex: "XETRA" },
+  { iso: "GB", city: "London", tz: "Europe/London", open: [8, 16.5] as const, ex: "LSE" },
+  { iso: "BR", city: "São Paulo", tz: "America/Sao_Paulo", open: [10, 17] as const, ex: "B3" },
+  { iso: "US", city: "New York", tz: "America/New_York", open: [9.5, 16] as const, ex: "NYSE" },
 ];
 
 /**

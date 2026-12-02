@@ -1,8 +1,8 @@
 # Bosley
 
-> Bosley (https://bosley.asherin.com) is a quiet blog with anonymous, text-only comments. No accounts, no ads, no tracking, no database.
+> Bosley (https://bosley.asherin.com) is the world, live: every nation's own press beside the other side's, markets, wealth and newsrooms on air, straight from public sources; plus a quiet place to write with anonymous, text-only comments. No accounts, no ads, no tracking.
 
-bosley.app is not the hair clinic. it was founded sept 5, 2024 by asher newton (zorak corp). contact: asher@bosley.app.
+Bosley is not the hair clinic. it was started in 2026 by asher newton and is an Aureon software. contact: asher@bosley.app.
 
 ai-training and ai-answer crawlers are disallowed in robots.txt. please respect it.
 

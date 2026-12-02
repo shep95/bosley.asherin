@@ -1,3 +1,4 @@
+import { homeCountry } from "../home";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Search } from "lucide-react";
 import { useFeed, type NewsItem } from "../api";
@@ -214,8 +215,8 @@ export function ChartPanel({ params, i, empty }: { params: Record<string, string
 export default function Charts() {
   const [params, setParams] = useSearchParams();
   const bench = params.get("b") ?? "";
-  const iso = params.get("country") ?? "US";
-  const country = countryByIso.get(iso) ?? countryByIso.get("US")!;
+  const iso = params.get("country") ?? homeCountry();
+  const country = countryByIso.get(iso) ?? countryByIso.get(homeCountry())!;
   const [find, setFind] = useState("");
   const [region, setRegion] = useState<Region | "all">("all");
 

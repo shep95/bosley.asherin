@@ -1,10 +1,10 @@
 export const SITE = {
   url: "https://bosley.asherin.com",
   name: "bosley",
-  title: "bosley — a quiet room on the internet.",
-  tagline: "a quiet room on the internet.",
+  title: "Bosley — the world, live.",
+  tagline: "the world, live.",
   description:
-    "bosley is a quiet blog with anonymous, text-only conversation. no sign-ups, no ads, no tracking, no database. read, say something, leave when you want.",
+    "Bosley is the world, live: every nation's own press beside the other side's, markets with every jump and dump marked, wealth to the exact dollar, and newsrooms on air now. No accounts, no ads, no tracking. A place to write, too.",
   author: { name: "Asher Newton", url: "https://bosley.asherin.com/about" },
   org: { name: "Bosley", legalName: "Zorak Corp", email: "asher@bosley.app", founded: "2026" },
   locale: "en_US",

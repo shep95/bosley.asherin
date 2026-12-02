@@ -1,3 +1,4 @@
+import { homeCountry } from "../home";
 import { useMemo } from "react";
 import { useFeed, type CountryRow, type NewsData, type WealthData } from "../api";
 import { COUNTRIES, countryByIso } from "../catalog";
@@ -36,7 +37,7 @@ const FACTS: Fact[] = [
   { label: "Stock market value", hint: "listed domestic companies", from: "wealth", key: "equity", show: (v) => exactUsd(v) },
   { label: "Liquid money", hint: "currency and deposits", from: "wealth", key: "liquid", show: (v) => exactUsd(v), yearKey: "broadPct" },
   { label: "Reserves", hint: "including gold", from: "wealth", key: "reserves", show: (v) => exactUsd(v) },
-  { label: "Price level", hint: "1.000 = US prices", from: "living", key: "priceLevel", show: (v) => exact(v, 3) },
+  { label: "Price level", hint: "1.000 = the middle country", from: "living", key: "priceLevel", show: (v) => exact(v, 3) },
   { label: "Income per person", hint: "at local prices (PPP)", from: "living", key: "incomePpp", show: (v) => exactUsd(v) },
   { label: "Homicides", hint: "per 100,000 people a year", from: "living", key: "homicides", show: (v) => exact(v, 2) },
 ];
@@ -47,7 +48,7 @@ const FACTS: Fact[] = [
  */
 export default function Country() {
   const [params, setParams] = useSearchParams();
-  const a = countryByIso.get(params.get("c") ?? "") ?? countryByIso.get("US")!;
+  const a = countryByIso.get(params.get("c") ?? "") ?? countryByIso.get(homeCountry())!;
   const b = countryByIso.get(params.get("vs") ?? "") ?? null;
   const macro = useFeed<CountryRow[]>("macro");
   const wealth = useFeed<WealthData>("wealth");

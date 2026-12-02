@@ -144,15 +144,31 @@ function readFeed(url: string, publisher: string): Promise<NewsItem[]> {
 }
 
 /** Each wire is a set of first-party feeds: the publisher or institution itself. */
-export const WIRES: Record<string, [string, string][]> = {
+export const WIRES: Record<string, [string, string, string?][]> = {
+  // the world wire: newsrooms from every inhabited continent, no region more than its share
   world: [
-    ["BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml"],
-    ["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"],
-    ["The Guardian", "https://www.theguardian.com/world/rss"],
-    ["NPR", "https://feeds.npr.org/1004/rss.xml"],
-    ["France 24", "https://www.france24.com/en/rss"],
-    ["DW", "https://rss.dw.com/rdf/rss-en-world"],
-    ["The New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"],
+    ["Premium Times", "https://www.premiumtimesng.com/feed", "Africa"],
+    ["Daily Maverick", "https://www.dailymaverick.co.za/dmrss/", "Africa"],
+    ["Capital FM", "https://www.capitalfm.co.ke/news/feed/", "Africa"],
+    ["MyJoyOnline", "https://www.myjoyonline.com/feed/", "Africa"],
+    ["Buenos Aires Times", "https://www.batimes.com.ar/feed", "Americas"],
+    ["Mexico News Daily", "https://mexiconewsdaily.com/feed/", "Americas"],
+    ["NPR", "https://feeds.npr.org/1004/rss.xml", "Americas"],
+    ["CBC News", "https://www.cbc.ca/webfeed/rss/rss-world", "Americas"],
+    ["The Hindu", "https://www.thehindu.com/news/international/feeder/default.rss", "Asia"],
+    ["South China Morning Post", "https://www.scmp.com/rss/91/feed", "Asia"],
+    ["The Japan Times", "https://www.japantimes.co.jp/feed/", "Asia"],
+    ["CNA", "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml", "Asia"],
+    ["BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml", "Europe"],
+    ["DW", "https://rss.dw.com/rdf/rss-en-world", "Europe"],
+    ["France 24", "https://www.france24.com/en/rss", "Europe"],
+    ["TASS", "https://tass.com/rss/v2.xml", "Europe"],
+    ["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "Middle East"],
+    ["The National", "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml", "Middle East"],
+    ["Tehran Times", "https://www.tehrantimes.com/rss", "Middle East"],
+    ["The Jerusalem Post", "https://www.jpost.com/rss/rssfeedsfrontpage.aspx", "Middle East"],
+    ["ABC Australia", "https://www.abc.net.au/news/feed/51120/rss.xml", "Oceania"],
+    ["RNZ", "https://www.rnz.co.nz/rss/world.xml", "Oceania"],
   ],
   business: [
     ["BBC News", "https://feeds.bbci.co.uk/news/business/rss.xml"],
@@ -196,22 +212,34 @@ export async function wire(name: string): Promise<{ items: NewsItem[]; via: stri
   if (!feeds) throw new Error("unknown wire");
   const results = await Promise.allSettled(feeds.map(([pub, url]) => readFeed(url, pub)));
   const ok = feeds.filter((_, i) => results[i].status === "fulfilled").map(([p]) => p);
-  // Interleave publishers so no single feed floods the top, then order by time.
-  // at most ten from any one publisher, so a prolific feed can't flood the wire
-  const lists = results.map((r) => (r.status === "fulfilled" ? [...r.value].sort((a, b) => (b.published ?? "").localeCompare(a.published ?? "")).slice(0, 10) : []));
+  // the freshest few from each newsroom, so a prolific feed cannot flood the wire
+  const per = feeds.some((f) => f[2]) ? 5 : 10;
+  const lists = results.map((r) => (r.status === "fulfilled" ? [...r.value].sort((a, b) => (b.published ?? "").localeCompare(a.published ?? "")).slice(0, per) : []));
   const seen = new Set<string>();
-  const items = lists
-    .flat()
-    .filter((i) => {
+  const fresh = (list: NewsItem[]) =>
+    list.filter((i) => {
       const k = i.title.toLowerCase().slice(0, 80);
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
-    })
-    .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
-    .slice(0, 50);
+    });
+  let items: NewsItem[];
+  if (feeds.some((f) => f[2])) {
+    // a wire with regions deals them in turn: one story from each part of the world, newest
+    // first within each, so no continent leads the page by publishing the most
+    const byRegion = new Map<string, NewsItem[]>();
+    feeds.forEach((f, i) => byRegion.set(f[2] ?? "World", [...(byRegion.get(f[2] ?? "World") ?? []), ...lists[i]!]));
+    const hands = [...byRegion.values()].map((l) => fresh(l).sort((a, b) => (b.published ?? "").localeCompare(a.published ?? "")));
+    items = [];
+    for (let k = 0; items.length < 110 && hands.some((h) => h[k]); k++) for (const h of hands) if (h[k]) items.push(h[k]!);
+  } else {
+    items = fresh(lists.flat())
+      .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
+      .slice(0, 50);
+  }
   if (!items.length) throw new Error("no feed answered");
-  return { items, via: ok.join(" · ") };
+  const regions = new Set(feeds.map((f) => f[2]).filter(Boolean)).size;
+  return { items, via: regions ? `${ok.length} newsrooms across ${regions} regions of the world, dealt in turn` : ok.join(" · ") };
 }
 
 const GDELT_DATE = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/;
@@ -688,12 +716,14 @@ const strip = ({ summary: _s, ...rest }: NewsItem) => rest;
 /* ================================================================ pulse */
 
 /**
- * Which countries the world's wires are talking about right now: every
- * headline on every wire from the last day, counted once for each country
- * it names. A count of headlines, not a judgement of importance.
+ * Which countries the world is talking about right now: the freshest
+ * headlines from newsrooms on every continent (an equal number from each),
+ * counted once for each country they name. A count of headlines, not a judgement of importance.
  */
 export async function pulseCounts() {
-  const lists = await Promise.allSettled(Object.keys(WIRES).map((w) => wire(w)));
+  // the world wire only: the same few stories from every newsroom on it, so each part of the
+  // world has an equal voice in the count
+  const lists = await Promise.allSettled([wire("world")]);
   const seen = new Set<string>();
   const pool = lists
     .flatMap((r) => (r.status === "fulfilled" ? r.value.items : []))
@@ -784,27 +814,15 @@ export async function pubcheck(part = 0) {
  * list; nothing from the browser is ever fetched.
  */
 export async function probe() {
+  const WIKI = { "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" };
   const targets: [string, string, Record<string, string>?][] = [
-    ["yahoo-daily", "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=1mo&interval=1d"],
-    ["yahoo-intraday", "https://query2.finance.yahoo.com/v8/finance/chart/%5EN225?range=5d&interval=15m"],
-    ["yahoo-fx", "https://query1.finance.yahoo.com/v8/finance/chart/USDJPY%3DX?range=5d&interval=1d"],
-    ["stooq-daily", "https://stooq.com/q/d/l/?s=%5Espx&i=d"],
-    ["stooq-light", "https://stooq.com/q/l/?s=%5Edax&f=sd2t2ohlcv&h&e=csv"],
-    ["fred-sp500", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500&cosd=2026-10-01"],
-    ["fred-nikkei", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NIKKEI225&cosd=2026-10-01"],
-    ["fred-dgs10", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10&cosd=2026-10-01"],
-    ["fred-brent", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU&cosd=2026-10-01"],
-    ["bis-xru", "https://stats.bis.org/api/v1/data/BIS,WS_XRU,1.0/D.JP.JPY.A?lastNObservations=5&detail=dataonly", { accept: "application/vnd.sdmx.data+csv;version=1.0.0" }],
-    ["bis-xru-all", "https://stats.bis.org/api/v1/data/BIS,WS_XRU,1.0/D..?lastNObservations=1&detail=dataonly", { accept: "application/vnd.sdmx.data+csv;version=1.0.0" }],
-    ["lbma-gold", "https://prices.lbma.org.uk/json/gold_pm.json"],
-    ["ecb-exr", "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?lastNObservations=5&format=csvdata"],
-    ["ecb-yield", "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y?lastNObservations=5&format=csvdata"],
-    ["treasury", "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv"],
-    ["nasdaq", "https://api.nasdaq.com/api/quote/COMP/chart?assetclass=index"],
-    ["gdelt-dated", "https://api.gdeltproject.org/api/v2/doc/doc?query=nikkei%20sourcecountry:japan&mode=artlist&format=json&maxrecords=5&startdatetime=20261120000000&enddatetime=20261121000000"],
-    ["eia-none", "https://www.eia.gov/dnav/pet/hist_xls/RBRTEd.xls"],
-    ["oecd-shares", "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_FINMARK,/JPN.M.SHARE......?lastNObservations=3&format=csvfile"],
-    ["worldbank-pink", "https://thedocs.worldbank.org/en/doc/5d903e848db1d1b83e0ec8f744e55570-0350012021/related/CMO-Historical-Data-Monthly.xlsx"],
+    ["forbes-rtb", "https://www.forbes.com/forbesapi/person/rtb/0/position/true.json?limit=3"],
+    ["forbes-rtb-fields", "https://www.forbes.com/forbesapi/person/rtb/0/position/true.json?limit=2&fields=personName,finalWorth,privateAssetsWorth,financialAssets,squareImage,source,countryOfCitizenship,rank"],
+    ["wiki-elections-2026", "https://en.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&formatversion=2&page=2026_national_electoral_calendar", WIKI],
+    ["wiki-elections-2027", "https://en.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&formatversion=2&page=2027_national_electoral_calendar", WIKI],
+    ["wiki-pageimage", "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=pageimages&piprop=thumbnail&pithumbsize=240&titles=Jensen_Huang|Elon_Musk", WIKI],
+    ["wikimedia-img", "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Jensen_Huang_20231109_%28cropped2%29.jpg/240px-Jensen_Huang_20231109_%28cropped2%29.jpg", WIKI],
+    ["bloomberg-bbi", "https://www.bloomberg.com/billionaires/"],
   ];
   const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
   return Promise.all(
@@ -812,7 +830,7 @@ export async function probe() {
       try {
         const res = await fetch(url, { headers: { "user-agent": BROWSER_UA, accept: "*/*", ...headers }, signal: AbortSignal.timeout(12000) });
         const text = (res.headers.get("content-type") ?? "").match(/sheet|excel|octet/) ? "[binary]" : await res.text();
-        return { id, status: res.status, type: res.headers.get("content-type"), bytes: text.length, head: text.slice(0, 260) };
+        return { id, status: res.status, type: res.headers.get("content-type"), bytes: text.length, head: text.slice(0, id.startsWith("wiki-elections") ? 2600 : 900) };
       } catch (e) {
         return { id, error: String((e as Error)?.message ?? e).slice(0, 80) };
       }
@@ -875,8 +893,9 @@ export async function wealth() {
  *               (NY.GDP.MKTP.CD) over GDP at purchasing-power parity
  *               (NY.GDP.MKTP.PP.CD), for the same year. That equals the PPP
  *               factor over the exchange rate: what goods cost there next to
- *               the United States (1.0 = US prices; 0.3 = about 70%
- *               cheaper). The bank's ready-made ratio (PA.NUS.PPPC.RF) and
+ *               the United States; the desk then divides by the world's
+ *               middle country, so 1.0 is the median nation, not any one
+ *               country (0.5 = half the median's prices). The bank's ready-made ratio (PA.NUS.PPPC.RF) and
  *               PPP factor series no longer answer for most countries.
  *  homicides  — intentional homicides per 100,000 people (VC.IHR.PSRC.P5),
  *               the one crime measure recorded comparably across nations
@@ -891,10 +910,14 @@ export async function living() {
     inflation: "FP.CPI.TOTL.ZG",
     population: "SP.POP.TOTL",
   });
-  return rows.map(({ gdpUsd, gdpPpp, gdpUsdYear, gdpPppYear, ...r }) => {
+  const raw = rows.map(({ gdpUsd, gdpPpp, gdpUsdYear, gdpPppYear, ...r }) => {
     const ok = typeof gdpUsd === "number" && typeof gdpPpp === "number" && gdpPpp > 0 && gdpUsdYear === gdpPppYear;
     return { ...r, priceLevel: ok ? (gdpUsd as number) / (gdpPpp as number) : null, priceLevelYear: ok ? gdpPppYear : null };
   });
+  // measured against the middle country of the world, not against any one nation
+  const sorted = raw.map((r) => r.priceLevel).filter((v): v is number => v != null).sort((a, b) => a - b);
+  const mid = sorted.length ? (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.ceil((sorted.length - 1) / 2)]!) / 2 : 1;
+  return raw.map((r) => ({ ...r, priceLevel: r.priceLevel == null ? null : r.priceLevel / mid }));
 }
 
 /* ========================================================= livestreams */
