@@ -804,22 +804,14 @@ export interface LiveStream {
  * a stream is on air YouTube serves that stream's watch page, which says
  * "isLiveNow":true; otherwise it serves the channel page. No key, no API.
  */
-const misses: Record<string, string> = {};
-
 async function onAir(handle: string): Promise<LiveStream | null> {
   const res = await fetch(`https://www.youtube.com/@${encodeURIComponent(handle)}/live`, {
     headers: { "user-agent": BROWSER, "accept-language": "en-US,en;q=0.8", accept: "text/html", cookie: "SOCS=CAI" },
     signal: AbortSignal.timeout(8000),
     redirect: "follow",
   });
-  if (!res.ok) {
-    misses[handle] = `http ${res.status}`;
-    return null;
-  }
-  const html = await res.text();
-  const live = readLive(handle, html);
-  if (!live) misses[handle] = `len ${html.length} primary ${html.includes('"videoPrimaryInfoRenderer"')} counter ${html.includes('"videoViewCountRenderer"')} isLive ${html.includes('"isLive":true')} ${res.url.slice(24, 70)}`;
-  return live;
+  if (!res.ok) return null;
+  return readLive(handle, await res.text());
 }
 
 const unjson = (raw: string) => {
@@ -879,7 +871,7 @@ export async function streams() {
       if (r.status === "fulfilled" && r.value) out.push(r.value);
     }
   }
-  return { live: out, checked, misses: Object.fromEntries(Object.entries(misses).slice(0, 12)) };
+  return { live: out, checked };
 }
 
 /** A stream's preview frame, fetched here so a reader's browser never contacts YouTube until they press play. */
