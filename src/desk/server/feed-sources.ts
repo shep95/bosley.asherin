@@ -763,7 +763,10 @@ export interface Story {
  * country, and a group is kept only when three newsrooms carry it.
  */
 export function cluster(items: (NewsItem & { region?: string | null })[], minNewsrooms = 3): Story[] {
-  const rows = items.map((i) => ({ i, words: keywords(i.title), named: new Set(named(i.title)) }));
+  // a country's own name is counted as the country, not again as a shared word
+  const isPlace = new Map<string, boolean>();
+  const place = (w: string) => isPlace.get(w) ?? (isPlace.set(w, named(w).length > 0 || named(`${w}s`).length > 0), isPlace.get(w)!);
+  const rows = items.map((i) => ({ i, words: new Set([...keywords(i.title)].filter((w) => !place(w))), named: new Set(named(i.title)) }));
   // rare words tell stories apart; a word in a tenth of all headlines tells nothing
   const seenIn = new Map<string, number>();
   for (const r of rows) for (const w of r.words) seenIn.set(w, (seenIn.get(w) ?? 0) + 1);

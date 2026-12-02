@@ -213,7 +213,7 @@ export const siteOf = (feed: string): string | null => {
  * parent organisation. Matched on the website address only, never on a
  * name, so a label is either the record's or absent.
  */
-export async function owners(outlets: { id: string; url: string }[]) {
+export async function owners(outlets: { id: string; name: string; url: string }[]) {
   const hosts = new Map<string, string[]>();
   for (const o of outlets) {
     const h = siteOf(o.url);
@@ -232,6 +232,12 @@ export async function owners(outlets: { id: string; url: string }[]) {
     for (const name of [b.ownerLabel?.value, b.parentLabel?.value]) if (name && !/^Q\d+$/.test(name)) found.set(h, (found.get(h) ?? new Set()).add(name));
   }
   const out: Record<string, string[]> = {};
-  for (const [h, ids] of hosts) for (const id of ids) if (found.has(h)) out[id] = [...found.get(h)!].slice(0, 3);
+  const nameOf = new Map(outlets.map((o) => [o.id, o.name.toLowerCase()]));
+  for (const [h, ids] of hosts)
+    for (const id of ids) {
+      // a record that names the outlet as its own owner says nothing
+      const list = [...(found.get(h) ?? [])].filter((n) => n.toLowerCase() !== nameOf.get(id)).slice(0, 3);
+      if (list.length) out[id] = list;
+    }
   return { owners: out, source: "Wikidata" };
 }
