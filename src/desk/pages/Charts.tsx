@@ -7,6 +7,7 @@ import { LiveBadge, Panel, Skeleton } from "../kit";
 import { GLOBAL, INDEXES } from "../markets";
 import { MoveChart, type ChartMove } from "../MoveChart";
 import { useSearchParams } from "../nav";
+import { SunBand } from "../SunBand";
 
 interface MarkedMove extends ChartMove {
   stories: NewsItem[];
@@ -228,6 +229,10 @@ export default function Charts() {
 
   return (
     <>
+      <Panel i={0} title="Follow the sun" sub="Which markets are open, which opens next, and how far each gapped at its latest open. Pick one to chart it.">
+        <SunBand onPick={(c) => go({ country: c, b: "" })} />
+      </Panel>
+
       <Panel i={1}>
         <p className="srf-flabel">World benchmarks</p>
         <div className="srf-chips">

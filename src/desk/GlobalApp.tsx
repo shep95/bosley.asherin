@@ -135,9 +135,9 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
               </h1>
               <p className="srf-lede">{desk.blurb}</p>
             </div>
-            <div className="lg:max-w-[560px] min-w-0 flex flex-col gap-3 lg:items-end">
-              <Search />
-              <WorldClocks />
+            <div className="lg:max-w-[560px] min-w-0 grid gap-3">
+              <div className="lg:justify-self-end"><Search /></div>
+              <div className="min-w-0"><WorldClocks /></div>
             </div>
           </div>
           )}

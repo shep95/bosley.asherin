@@ -103,7 +103,9 @@ async function fxSeries(iso: string): Promise<Series & { code: string }> {
   if (!code) throw new Error("no currency on record for this country");
   if (code === "USD") throw new Error(iso === "US" ? "the dollar is the yardstick: see the US dollar index" : "this country uses the US dollar");
   try {
-    return { ...(await yahoo(`${code}=X`)), code };
+    const s = await yahoo(`${code}=X`);
+    // currencies trade round the clock: there is no open to gap at, and no session
+    return { ...s, bars: s.bars.map((b) => ({ ...b, o: null })), session: null, code };
   } catch {
     // the official record, where the public feed has none: the BIS's own daily series
     const area = code === "EUR" ? "XM" : [...(await currencies())].find(([, c]) => c === code)?.[0];
@@ -170,6 +172,8 @@ function shape(inst: { name: string; venue: string; sym?: string }, s: Series, m
     timezone: s.timezone,
     source: s.source,
     delayed: s.delayed,
+    // the latest session's opening gap, when the source gives an opening price
+    opened: bars.length > 1 && bars.at(-1)!.o != null ? { t: bars.at(-1)!.t, gap: bars.at(-1)!.o! / bars.at(-2)!.c - 1 } : null,
     bars: bars.map((b) => [b.t, b.c] as [string, number]),
     moves,
     rule: "A day is marked when its move is at least twice the typical daily move of the thirty trading days before it.",
@@ -250,12 +254,14 @@ export async function dayRecord(date: string, iso: string) {
   const days = [date, new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)];
   const pageOf = (d: string) => `Portal:Current_events/${d.slice(0, 4)}_${MONTHS[Number(d.slice(5, 7)) - 1]}_${Number(d.slice(8, 10))}`;
   const out: { text: string; url: string; source: string; day: string; score: number }[] = [];
+  const read: { day: string; status: number }[] = [];
   for (const d of days) {
     const page = pageOf(d);
     const res = await fetch(`https://en.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&formatversion=2&page=${encodeURIComponent(page)}`, {
       headers: { "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)", accept: "application/json" },
       signal: AbortSignal.timeout(9000),
     }).catch(() => null);
+    read.push({ day: d, status: res?.status ?? 0 });
     if (!res?.ok) continue;
     const text = ((await res.json()) as { parse?: { wikitext?: string } }).parse?.wikitext ?? "";
     let section = "";
@@ -266,7 +272,7 @@ export async function dayRecord(date: string, iso: string) {
         section = head[1]!.trim();
         continue;
       }
-      if (!/^\*{2,}/.test(line)) continue; // the entries themselves are second-level bullets
+      if (!/^\*+/.test(line) || !line.includes("[http")) continue; // an entry is a bullet that cites its source
       const link = line.match(/\[(https?:\/\/[^\s\]]+)/)?.[1];
       const source = line.match(/\[https?:\/\/\S+\s+\(?([^\])]+)\)?\]/)?.[1]?.trim() ?? "";
       const body = unwiki(line.replace(/^\*+\s*/, ""));
@@ -278,5 +284,5 @@ export async function dayRecord(date: string, iso: string) {
     }
   }
   out.sort((a, b) => b.score - a.score);
-  return { date, items: out.slice(0, 5).map(({ score: _s, ...rest }) => rest), source: "Wikipedia, Portal:Current events", page: `https://en.wikipedia.org/wiki/${pageOf(date)}` };
+  return { date, read, items: out.slice(0, 5).map(({ score: _s, ...rest }) => rest), source: "Wikipedia, Portal:Current events", page: `https://en.wikipedia.org/wiki/${pageOf(date)}` };
 }
