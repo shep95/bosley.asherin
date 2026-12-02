@@ -2,6 +2,7 @@
 import { defineConfig } from "astro/config";
 import vercel from "@astrojs/vercel";
 import sitemap from "@astrojs/sitemap";
+import react from "@astrojs/react";
 
 export const SITE = "https://bosley.asherin.com";
 
@@ -20,6 +21,10 @@ export default defineConfig({
     imageService: false,
   }),
   integrations: [
+    // react renders only the global desk. it is mounted by an ordinary bundled
+    // script (src/desk/mount.tsx), not an astro island, because islands ship an
+    // inline loader that the csp (script-src 'self') would block.
+    react(),
     sitemap({
       filter: (page) => !/\/(styleguide|api)(\/|$)/.test(page),
     }),
@@ -42,7 +47,8 @@ export default defineConfig({
   vite: {
     build: {
       // images under 4 kb are written into the page as data: urls ("images as code").
-      assetsInlineLimit: 4096,
+      // scripts and stylesheets are never inlined: the csp is script-src/style-src 'self'.
+      assetsInlineLimit: (file, content) => (/\.(m?js|css)$/.test(file) ? false : content.length < 4096),
     },
   },
   devToolbar: { enabled: false },

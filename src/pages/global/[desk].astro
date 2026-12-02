@@ -1,0 +1,10 @@
+---
+import DeskPage from "../../components/DeskPage.astro";
+import { DESKS } from "../../desk/desks";
+
+export function getStaticPaths() {
+  return DESKS.filter((d) => d.to !== "/global").map((d) => ({ params: { desk: d.to.split("/").pop() }, props: { path: d.to } }));
+}
+const { path } = Astro.props as { path: string };
+---
+<DeskPage path={path} />

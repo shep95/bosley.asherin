@@ -1,0 +1,569 @@
+/**
+ * Upstream sources for the Global Desk — straight from the origin wherever
+ * one exists, the nearest public record where it does not. No API keys, no
+ * paid tiers, no aggregator in the middle.
+ *
+ *   news wires   each publisher's / institution's own RSS or Atom feed
+ *                (BBC, Al Jazeera, Guardian, NPR, France 24, DW, CNBC, Ars
+ *                Technica, The Verge, CoinDesk, the Federal Reserve, the ECB,
+ *                the Bank of England, the BIS, the IMF, NASA, ESA, NIH, CERN…)
+ *   news search  GDELT DOC 2.0 — an open index that links to the original
+ *                article; `sourcecountry:` returns a nation's own press
+ *   crypto       Coinbase Exchange public market data (the order books)
+ *   bitcoin      mempool.space (a public Bitcoin node + explorer)
+ *   ethereum     a public Ethereum JSON-RPC node, read directly
+ *   defi         DefiLlama (compiled from on-chain contracts)
+ *   fx           the European Central Bank's own reference-rate files
+ *   macro/tech   the World Bank's own indicator API
+ *   policy rates the Bank for International Settlements' own data portal
+ *
+ * Every upstream is named here. The handler never fetches a URL that came
+ * from the browser, so this cannot be turned into an open proxy.
+ */
+
+const UA = "Mozilla/5.0 (compatible; BosleyGlobalDesk/2.0; +https://bosley.asherin.com)";
+const TIMEOUT = 9000;
+
+async function get(url: string, accept = "application/json", init: RequestInit = {}): Promise<Response> {
+  const res = await fetch(url, {
+    ...init,
+    headers: { "user-agent": UA, accept, ...(init.headers ?? {}) },
+    signal: AbortSignal.timeout(TIMEOUT),
+  });
+  if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
+  return res;
+}
+const getJson = async <T = unknown>(url: string): Promise<T> => (await get(url)).json() as Promise<T>;
+const getText = async (url: string, accept = "application/rss+xml, application/atom+xml, application/xml, text/xml") => (await get(url, accept)).text();
+
+/* =================================================================== news */
+
+export interface NewsItem {
+  title: string;
+  url: string;
+  source: string;
+  published: string | null;
+}
+
+const decode = (s: string) =>
+  s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;|&#8217;|&rsquo;/g, "’")
+    .replace(/&#8216;|&lsquo;/g, "‘")
+    .replace(/&#8220;|&ldquo;/g, "“")
+    .replace(/&#8221;|&rdquo;/g, "”")
+    .replace(/&#8211;|&ndash;/g, "–")
+    .replace(/&#8212;|&mdash;/g, "—")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const tag = (xml: string, names: string[]) => {
+  for (const name of names) {
+    const m = xml.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i"));
+    if (m && m[1].trim()) return decode(m[1]);
+  }
+  return "";
+};
+
+function toIso(d: string): string | null {
+  if (!d) return null;
+  const t = Date.parse(d);
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+}
+
+/** RSS 2.0, RSS 1.0 (RDF) and Atom, from the publisher's own feed. */
+function parseFeed(xml: string, publisher: string): NewsItem[] {
+  const out: NewsItem[] = [];
+  const atom = /<feed[\s>]/i.test(xml) && /<entry[\s>]/i.test(xml);
+  const blocks = atom ? xml.split(/<entry[\s>]/i).slice(1) : xml.split(/<item[\s>]/i).slice(1);
+  for (const raw of blocks) {
+    const b = raw.split(atom ? /<\/entry>/i : /<\/item>/i)[0];
+    const title = tag(b, ["title"]);
+    let url = "";
+    if (atom) {
+      const alt = b.match(/<link[^>]*rel=["']alternate["'][^>]*href=["']([^"']+)["']/i) ?? b.match(/<link[^>]*href=["']([^"']+)["']/i);
+      url = alt ? decode(alt[1]) : "";
+    } else {
+      url = tag(b, ["link", "guid"]);
+      if (!/^https?:\/\//.test(url)) {
+        const rdf = raw.match(/rdf:about=["']([^"']+)["']/i);
+        if (rdf) url = rdf[1];
+      }
+    }
+    url = url.replace(/^http:\/\//, "https://");
+    const date = tag(b, ["pubDate", "published", "updated", "dc:date"]);
+    if (!title || !/^https:\/\//.test(url)) continue;
+    out.push({ title, url, source: publisher, published: toIso(date) });
+  }
+  return out;
+}
+
+/** Each wire is a set of first-party feeds: the publisher or institution itself. */
+export const WIRES: Record<string, [string, string][]> = {
+  world: [
+    ["BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml"],
+    ["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"],
+    ["The Guardian", "https://www.theguardian.com/world/rss"],
+    ["NPR", "https://feeds.npr.org/1004/rss.xml"],
+    ["France 24", "https://www.france24.com/en/rss"],
+    ["DW", "https://rss.dw.com/rdf/rss-en-world"],
+    ["The New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"],
+  ],
+  business: [
+    ["BBC News", "https://feeds.bbci.co.uk/news/business/rss.xml"],
+    ["CNBC", "https://www.cnbc.com/id/100003114/device/rss/rss.html"],
+    ["The Guardian", "https://www.theguardian.com/business/rss"],
+    ["The New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml"],
+    ["DW", "https://rss.dw.com/rdf/rss-en-bus"],
+  ],
+  tech: [
+    ["Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"],
+    ["The Verge", "https://www.theverge.com/rss/index.xml"],
+    ["TechCrunch", "https://techcrunch.com/feed/"],
+    ["BBC News", "https://feeds.bbci.co.uk/news/technology/rss.xml"],
+    ["MIT Technology Review", "https://www.technologyreview.com/feed/"],
+  ],
+  crypto: [
+    ["CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"],
+    ["Cointelegraph", "https://cointelegraph.com/rss"],
+    ["Decrypt", "https://decrypt.co/feed"],
+    ["Bitcoin Magazine", "https://bitcoinmagazine.com/.rss/full/"],
+  ],
+  centralbanks: [
+    ["Federal Reserve", "https://www.federalreserve.gov/feeds/press_all.xml"],
+    ["European Central Bank", "https://www.ecb.europa.eu/rss/press.html"],
+    ["Bank of England", "https://www.bankofengland.co.uk/rss/news"],
+    ["BIS", "https://www.bis.org/doclist/all_pressrels.rss"],
+    ["IMF", "https://www.imf.org/en/News/rss?language=eng"],
+  ],
+  science: [
+    ["Nature", "https://www.nature.com/nature.rss"],
+    ["ScienceDaily", "https://www.sciencedaily.com/rss/top/science.xml"],
+    ["Phys.org", "https://phys.org/rss-feed/"],
+  ],
+  agencies: [
+    ["NASA", "https://www.nasa.gov/news-release/feed/"],
+    ["ESA", "https://www.esa.int/rssfeed/TopNews"],
+    ["NIH", "https://www.nih.gov/news-releases/feed.xml"],
+    ["CERN", "https://home.cern/api/news/news/feed.rss"],
+  ],
+};
+
+export async function wire(name: string): Promise<{ items: NewsItem[]; via: string }> {
+  const feeds = WIRES[name];
+  if (!feeds) throw new Error("unknown wire");
+  const results = await Promise.allSettled(feeds.map(([pub, url]) => getText(url).then((x) => parseFeed(x, pub))));
+  const ok = feeds.filter((_, i) => results[i].status === "fulfilled").map(([p]) => p);
+  // Interleave publishers so no single feed floods the top, then order by time.
+  const lists = results.map((r) => (r.status === "fulfilled" ? r.value.slice(0, 15) : []));
+  const seen = new Set<string>();
+  const items = lists
+    .flat()
+    .filter((i) => {
+      const k = i.title.toLowerCase().slice(0, 80);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
+    .slice(0, 50);
+  if (!items.length) throw new Error("no feed answered");
+  return { items, via: ok.join(" · ") };
+}
+
+const GDELT_DATE = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/;
+
+/** GDELT rejects terms under three letters and un-parenthesised ORs. */
+function gdeltQuery(q: string): string {
+  const parts = q.match(/"[^"]+"|\(|\)|[^\s()]+/g) ?? [];
+  const kept = parts.filter((p) => p.startsWith('"') || p === "(" || p === ")" || p === "OR" || p.replace(/[^\p{L}\p{N}]/gu, "").length >= 3);
+  let s = kept.join(" ").replace(/\(\s*OR\s*/g, "(").replace(/\s*OR\s*\)/g, ")").replace(/\(\s*\)/g, "").replace(/(OR\s*)+$/g, "").trim();
+  if (/\sOR\s/.test(s) && !s.includes("(")) s = `(${s})`;
+  return s;
+}
+
+export async function search(q: string, sourceCountry: string, window: string): Promise<{ items: NewsItem[]; via: string }> {
+  const query = [gdeltQuery(q), sourceCountry ? `sourcecountry:${sourceCountry}` : "", "sourcelang:english"].filter(Boolean).join(" ");
+  const span = { "1h": "1h", "12h": "12h", "1d": "24h", "2d": "2d", "7d": "7d" }[window] ?? "2d";
+  const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(query)}&mode=artlist&format=json&maxrecords=50&sort=datedesc&timespan=${span}`;
+  const text = await getText(url, "application/json");
+  let data: { articles?: { title: string; url: string; domain: string; seendate: string }[] };
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(text.slice(0, 120) || "GDELT refused the query");
+  }
+  const seen = new Set<string>();
+  const items = (data.articles ?? [])
+    .filter((a) => /^https?:\/\//.test(a.url))
+    .filter((a) => {
+      const k = a.title.toLowerCase().slice(0, 80);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .map((a) => {
+      const m = a.seendate?.match(GDELT_DATE);
+      return {
+        title: decode(a.title),
+        url: a.url.replace(/^http:/, "https:"),
+        source: a.domain.replace(/^www\./, ""),
+        published: m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : null,
+      };
+    });
+  return { items, via: "original publishers via the GDELT index" };
+}
+
+/* ================================================================= crypto */
+
+const CB = "https://api.exchange.coinbase.com";
+let currencyNames: { at: number; map: Map<string, string> } | null = null;
+
+async function names(): Promise<Map<string, string>> {
+  if (currencyNames && Date.now() - currencyNames.at < 86_400_000) return currencyNames.map;
+  const list = await getJson<{ id: string; name: string }[]>(`${CB}/currencies`).catch(() => []);
+  currencyNames = { at: Date.now(), map: new Map(list.map((c) => [c.id, c.name])) };
+  return currencyNames.map;
+}
+
+const STABLE = new Set(["USDT", "USDC", "DAI", "PYUSD", "EURC", "GUSD", "PAX", "USDS", "GYEN"]);
+
+/** Bitcoin's issuance is a schedule, so supply follows from block height. */
+export function btcSupply(height: number) {
+  let supply = 0;
+  let reward = 50;
+  let h = height + 1;
+  while (h > 0 && reward > 1e-8) {
+    const n = Math.min(h, 210_000);
+    supply += n * reward;
+    h -= n;
+    reward /= 2;
+  }
+  return supply;
+}
+
+export async function crypto() {
+  const [stats, nm] = await Promise.all([
+    getJson<Record<string, { stats_24hour?: { open: string; high: string; low: string; last: string; volume: string } }>>(`${CB}/products/stats`),
+    names(),
+  ]);
+  const rows = Object.entries(stats)
+    .filter(([id, s]) => id.endsWith("-USD") && s.stats_24hour && Number(s.stats_24hour.last) > 0)
+    .map(([id, s]) => {
+      const t = s.stats_24hour!;
+      const base = id.slice(0, -4);
+      const last = Number(t.last);
+      const open = Number(t.open);
+      return {
+        id,
+        symbol: base,
+        name: nm.get(base) ?? base,
+        price: last,
+        open,
+        high: Number(t.high),
+        low: Number(t.low),
+        volumeUsd: Number(t.volume) * last,
+        h24: open > 0 ? (last / open - 1) * 100 : null,
+        stable: STABLE.has(base),
+      };
+    })
+    .sort((a, b) => b.volumeUsd - a.volumeUsd)
+    .slice(0, 100);
+
+  // Seven days of hourly candles for the most-traded twenty (newest first from the API).
+  const top = rows.filter((r) => !r.stable).slice(0, 20);
+  const candles = await Promise.all(
+    top.map((r) =>
+      getJson<[number, number, number, number, number, number][]>(`${CB}/products/${r.id}/candles?granularity=3600`)
+        .then((c) => c.slice(0, 168).reverse())
+        .catch(() => []),
+    ),
+  );
+  const spark = new Map<string, { spark: number[]; h1: number | null; d7: number | null }>();
+  top.forEach((r, i) => {
+    const closes = candles[i].map((c) => c[4]);
+    const n = closes.length;
+    spark.set(r.id, {
+      spark: closes.filter((_, k) => k % 3 === 0 || k === n - 1),
+      h1: n > 1 ? (closes[n - 1] / closes[n - 2] - 1) * 100 : null,
+      d7: n > 1 ? (closes[n - 1] / closes[0] - 1) * 100 : null,
+    });
+  });
+
+  const totalVolume = rows.reduce((s, r) => s + r.volumeUsd, 0);
+  return {
+    venue: "Coinbase Exchange",
+    totalVolume,
+    coins: rows.map((r, i) => ({ ...r, rank: i + 1, spark: spark.get(r.id)?.spark ?? [], h1: spark.get(r.id)?.h1 ?? null, d7: spark.get(r.id)?.d7 ?? null })),
+  };
+}
+
+/* ================================================================= chains */
+
+const ETH_RPC = ["https://ethereum-rpc.publicnode.com", "https://cloudflare-eth.com"];
+
+async function rpc<T>(method: string, params: unknown[]): Promise<T> {
+  let last: unknown;
+  for (const url of ETH_RPC) {
+    try {
+      const res = await get(url, "application/json", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      });
+      const body = (await res.json()) as { result?: T; error?: { message: string } };
+      if (body.error) throw new Error(body.error.message);
+      return body.result as T;
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last instanceof Error ? last : new Error("ethereum node");
+}
+
+async function ethereum() {
+  const [gas, block] = await Promise.all([
+    rpc<string>("eth_gasPrice", []),
+    rpc<{ number: string; timestamp: string; baseFeePerGas?: string; gasUsed: string; gasLimit: string; transactions: string[] }>("eth_getBlockByNumber", ["latest", false]),
+  ]);
+  const gwei = (hex?: string) => (hex ? Number(BigInt(hex)) / 1e9 : null);
+  return {
+    height: Number(block.number),
+    time: Number(block.timestamp),
+    txs: block.transactions.length,
+    gasPriceGwei: gwei(gas),
+    baseFeeGwei: gwei(block.baseFeePerGas),
+    utilization: Number(BigInt(block.gasUsed)) / Number(BigInt(block.gasLimit)),
+  };
+}
+
+export async function chain() {
+  const base = "https://mempool.space/api";
+  const [fees, blocks, mempool, difficulty, hashrate, eth] = await Promise.all([
+    getJson<Record<string, number>>(`${base}/v1/fees/recommended`),
+    getJson<{ id: string; height: number; timestamp: number; tx_count: number; size: number; extras?: { pool?: { name?: string }; totalFees?: number; medianFee?: number } }[]>(
+      `${base}/v1/blocks`,
+    ),
+    getJson<{ count: number; vsize: number; total_fee: number }>(`${base}/mempool`),
+    getJson<Record<string, number>>(`${base}/v1/difficulty-adjustment`).catch(() => null),
+    getJson<{ currentHashrate: number; currentDifficulty: number; hashrates?: { timestamp: number; avgHashrate: number }[] }>(
+      `${base}/v1/mining/hashrate/1m`,
+    ).catch(() => null),
+    ethereum().catch(() => null),
+  ]);
+  const height = blocks[0]?.height ?? 0;
+  return {
+    fees,
+    mempool,
+    difficulty,
+    supply: height ? btcSupply(height) : null,
+    eth,
+    hashrate: hashrate
+      ? {
+          current: hashrate.currentHashrate,
+          difficulty: hashrate.currentDifficulty,
+          series: (hashrate.hashrates ?? []).map((h) => [h.timestamp, h.avgHashrate] as [number, number]),
+        }
+      : null,
+    blocks: blocks.slice(0, 10).map((b) => ({
+      height: b.height,
+      id: b.id,
+      time: b.timestamp,
+      txs: b.tx_count,
+      size: b.size,
+      pool: b.extras?.pool?.name ?? null,
+      fees: b.extras?.totalFees ?? null,
+      medianFee: b.extras?.medianFee ?? null,
+    })),
+  };
+}
+
+export async function defi() {
+  const [chains, stables, history] = await Promise.all([
+    getJson<{ name: string; tvl: number; tokenSymbol: string | null }[]>("https://api.llama.fi/v2/chains"),
+    getJson<{ peggedAssets: { name: string; symbol: string; circulating?: { peggedUSD?: number } }[] }>(
+      "https://stablecoins.llama.fi/stablecoins?includePrices=false",
+    ).catch(() => null),
+    getJson<{ date: number; tvl: number }[]>("https://api.llama.fi/v2/historicalChainTvl").catch(() => null),
+  ]);
+  const top = chains.filter((c) => c.tvl > 0).sort((a, b) => b.tvl - a.tvl);
+  const stableList = (stables?.peggedAssets ?? [])
+    .map((s) => ({ name: s.name, symbol: s.symbol, supply: s.circulating?.peggedUSD ?? 0 }))
+    .sort((a, b) => b.supply - a.supply);
+  return {
+    totalTvl: top.reduce((s, c) => s + c.tvl, 0),
+    chains: top.slice(0, 24).map((c) => ({ name: c.name, tvl: c.tvl, token: c.tokenSymbol })),
+    stablecoins: stableList.slice(0, 12),
+    stableSupply: stableList.reduce((s, c) => s + c.supply, 0),
+    history: (history ?? []).slice(-365).filter((_, i, a) => i % 3 === 0 || i === a.length - 1).map((h) => [h.date, h.tvl] as [number, number]),
+  };
+}
+
+/* ===================================================================== fx */
+
+const FX_TRACK = ["EUR", "GBP", "JPY", "CNY", "CHF", "CAD", "AUD", "INR", "BRL", "MXN", "KRW", "ZAR"];
+
+/** The ECB publishes euro reference rates; re-based here to the US dollar. */
+function ecbDays(xml: string): { date: string; rates: Record<string, number> }[] {
+  const days: { date: string; rates: Record<string, number> }[] = [];
+  for (const block of xml.split(/<Cube\s+time=/i).slice(1)) {
+    const date = block.match(/^["'](\d{4}-\d{2}-\d{2})["']/)?.[1];
+    if (!date) continue;
+    const rates: Record<string, number> = { EUR: 1 };
+    for (const m of block.matchAll(/currency=["']([A-Z]{3})["']\s+rate=["']([\d.]+)["']/g)) rates[m[1]] = Number(m[2]);
+    days.push({ date, rates });
+  }
+  return days.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const perUsd = (r: Record<string, number>) => {
+  const usd = r.USD;
+  if (!usd) return null;
+  const out: Record<string, number> = {};
+  for (const [c, v] of Object.entries(r)) if (c !== "USD") out[c] = v / usd;
+  return out;
+};
+
+export async function fx() {
+  const xml = await getText("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml", "application/xml, text/xml");
+  const days = ecbDays(xml);
+  if (!days.length) throw new Error("ECB file shape");
+  const latest = days[days.length - 1];
+  const series: Record<string, [string, number][]> = {};
+  for (const c of FX_TRACK) {
+    series[c] = days
+      .map((d) => [d.date, perUsd(d.rates)?.[c]] as [string, number | undefined])
+      .filter((p): p is [string, number] => p[1] != null);
+  }
+  return { base: "USD", source: "European Central Bank", updated: latest.date, rates: perUsd(latest.rates) ?? {}, series };
+}
+
+/* ============================================================= world bank */
+
+interface WbRow {
+  countryiso3code: string;
+  date: string;
+  value: number | null;
+}
+interface WbCountry {
+  id: string;
+  iso2Code: string;
+  name: string;
+  region: { id: string; value: string };
+  incomeLevel: { value: string };
+  capitalCity: string;
+}
+
+let countryCache: { at: number; list: WbCountry[] } | null = null;
+
+async function wbCountries(): Promise<WbCountry[]> {
+  if (countryCache && Date.now() - countryCache.at < 86_400_000) return countryCache.list;
+  const [, list] = await getJson<[unknown, WbCountry[]]>("https://api.worldbank.org/v2/country?format=json&per_page=400");
+  const real = list.filter((c) => c.region?.value && c.region.value !== "Aggregates");
+  countryCache = { at: Date.now(), list: real };
+  return real;
+}
+
+async function wbIndicator(code: string): Promise<Map<string, { v: number; y: string }>> {
+  const [, rows] = await getJson<[unknown, WbRow[] | null]>(
+    `https://api.worldbank.org/v2/country/all/indicator/${code}?format=json&mrnev=1&per_page=20000`,
+  );
+  const out = new Map<string, { v: number; y: string }>();
+  for (const r of rows ?? []) if (r.value != null && r.countryiso3code) out.set(r.countryiso3code, { v: r.value, y: r.date });
+  return out;
+}
+
+async function wbTable(indicators: Record<string, string>) {
+  const keys = Object.keys(indicators);
+  const [countries, ...maps] = await Promise.all([
+    wbCountries(),
+    ...keys.map((k) => wbIndicator(indicators[k]).catch(() => new Map<string, { v: number; y: string }>())),
+  ]);
+  return countries.map((c) => {
+    const row: Record<string, unknown> = {
+      iso3: c.id,
+      iso2: c.iso2Code,
+      name: c.name,
+      region: c.region.value.trim(),
+      income: c.incomeLevel?.value ?? "",
+      capital: c.capitalCity,
+    };
+    keys.forEach((k, i) => {
+      const hit = maps[i].get(c.id);
+      row[k] = hit ? hit.v : null;
+      if (hit) row[`${k}Year`] = hit.y;
+    });
+    return row;
+  });
+}
+
+export const macro = () =>
+  wbTable({
+    gdp: "NY.GDP.MKTP.CD",
+    growth: "NY.GDP.MKTP.KD.ZG",
+    perCapita: "NY.GDP.PCAP.CD",
+    inflation: "FP.CPI.TOTL.ZG",
+    unemployment: "SL.UEM.TOTL.ZS",
+    debt: "GC.DOD.TOTL.GD.ZS",
+    population: "SP.POP.TOTL",
+    trade: "NE.TRD.GNFS.ZS",
+  });
+
+export const tech = () =>
+  wbTable({
+    rnd: "GB.XPD.RSDV.GD.ZS",
+    researchers: "SP.POP.SCIE.RD.P6",
+    hightech: "TX.VAL.TECH.MF.ZS",
+    internet: "IT.NET.USER.ZS",
+    patents: "IP.PAT.RESD",
+    articles: "IP.JRN.ARTC.SC",
+  });
+
+async function bisPolicyRates() {
+  const text = await getText(
+    "https://stats.bis.org/api/v1/data/BIS,WS_CBPOL,1.0/M.?lastNObservations=13&detail=dataonly",
+    "application/vnd.sdmx.data+csv;version=1.0.0",
+  );
+  const lines = text.trim().split(/\r?\n/);
+  const head = lines[0].split(",").map((h) => h.replace(/"/g, "").trim());
+  const ia = head.indexOf("REF_AREA");
+  const it = head.indexOf("TIME_PERIOD");
+  const iv = head.indexOf("OBS_VALUE");
+  if (ia < 0 || it < 0 || iv < 0) throw new Error("bis shape");
+  const by = new Map<string, [string, number][]>();
+  for (const line of lines.slice(1)) {
+    const cells = line.split(",").map((c) => c.replace(/"/g, "").trim());
+    const v = Number(cells[iv]);
+    if (!cells[ia] || !Number.isFinite(v)) continue;
+    if (!by.has(cells[ia])) by.set(cells[ia], []);
+    by.get(cells[ia])!.push([cells[it], v]);
+  }
+  return [...by.entries()].map(([area, obs]) => {
+    obs.sort((a, b) => a[0].localeCompare(b[0]));
+    return { area, latest: obs[obs.length - 1][1], period: obs[obs.length - 1][0], yearAgo: obs[0][1], series: obs.map((o) => o[1]) };
+  });
+}
+
+export async function banks() {
+  const [table, policy] = await Promise.all([
+    wbTable({
+      capital: "FB.BNK.CAPA.ZS",
+      npl: "FB.AST.NPER.ZS",
+      lending: "FR.INR.LEND",
+      realRate: "FR.INR.RINR",
+      reserves: "FI.RES.TOTL.CD",
+      credit: "FS.AST.PRVT.GD.ZS",
+      broadMoney: "FM.LBL.BMNY.GD.ZS",
+    }),
+    bisPolicyRates().catch(() => []),
+  ]);
+  return { table, policy };
+}

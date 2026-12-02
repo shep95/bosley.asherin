@@ -11,19 +11,22 @@ const promises = [
   ["no tracking", "no cookies, no analytics, no ads, nothing following you."],
 ];
 ---
-<Base path="/">
+<Base path="/" bodyClass="home">
   <section class="hero wrap">
     <p class="eyebrow reveal">bosley · est. 2024</p>
-    <h1 class="hero-line reveal" data-i="1">a quiet room<br /><em>on the internet.</em></h1>
+    <h1 class="hero-line">
+      <span class="words"><span>a</span> <span>quiet</span> <span>room</span></span><br />
+      <span class="words words--2"><em class="shimmer">on</em> <span>the</span> <span>internet.</span></span>
+    </h1>
     <p class="lede reveal" data-i="2">writing, and a place to answer it. leave when you want.</p>
-    <dl class="promises reveal" data-i="3">
+    <dl class="promises glass reveal" data-i="3">
       {promises.map(([k, v]) => (
         <div><dt class="eyebrow">{k}</dt><dd>{v}</dd></div>
       ))}
     </dl>
   </section>
 
-  <section class="feed wrap" aria-labelledby="feed-h">
+  <section class="feed wrap glass" aria-labelledby="feed-h">
     <div class="feed-head">
       <h2 id="feed-h" class="eyebrow">the writing</h2>
       <div class="tabs" role="radiogroup" aria-label="order the writing" hidden={posts.length < 2}>
@@ -53,13 +56,26 @@ const promises = [
 <style>
   .hero { padding: clamp(var(--s-8), 12vw, 10rem) 0 var(--s-8); }
   .hero h1 { margin-top: var(--s-6); }
+  /* the words arrive one by one; "on" catches the light */
+  .words > * { display: inline-block; animation: word-rise 900ms var(--ease) both; animation-delay: calc(var(--w, 0) * 70ms + 350ms); }
+  .words > :nth-child(2) { --w: 1; } .words > :nth-child(3) { --w: 2; }
+  .words--2 > * { animation-delay: calc(var(--w, 0) * 70ms + 620ms); }
+  @keyframes word-rise { from { opacity: 0; transform: translateY(0.45em) rotate(1.5deg); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+  .shimmer {
+    padding-right: 0.06em;
+    background: linear-gradient(100deg, #e1b363 0%, #fff7e0 18%, #f9d183 30%, #e1b363 50%, #f9d183 100%);
+    background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+    filter: drop-shadow(0 2px 8px rgb(10 7 3 / 0.55));
+    animation: word-rise 900ms var(--ease) both, shimmer 6s ease-in-out 1.6s infinite;
+  }
+  @keyframes shimmer { 0%, 60% { background-position: 100% 0; } 100% { background-position: -120% 0; } }
   .lede { margin-top: var(--s-6); max-width: 30rem; }
-  .promises { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) var(--s-5); max-width: 34rem; margin-top: var(--s-7); }
+  .promises { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) var(--s-5); max-width: 34rem; margin-top: var(--s-7); padding: var(--s-5); border-radius: var(--r-surface); }
   .promises div { border-top: 1px solid var(--hairline-strong); padding-top: var(--s-3); }
   .promises dd { margin-top: var(--s-1); font-size: var(--t-sm); font-weight: 300; color: var(--ink-2); line-height: 1.5; }
   @media (min-width: 52rem) { .promises { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; } }
 
-  .feed { padding-top: var(--s-7); }
+  .feed { margin-top: var(--s-7); padding: var(--s-6) clamp(var(--s-4), 3vw, var(--s-7)) var(--s-6); border-radius: calc(var(--r-surface) + 4px); }
   .feed-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding-bottom: var(--s-3); }
   .tabs { display: flex; gap: var(--s-5); }
   .foryou-note { padding-bottom: var(--s-4); }

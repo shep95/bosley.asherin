@@ -1,0 +1,27 @@
+---
+import Base from "../layouts/Base.astro";
+import { DESKS } from "../desk/desks";
+
+interface Props { path: string }
+const { path } = Astro.props;
+const desk = DESKS.find((d) => d.to === path) ?? DESKS[0]!;
+---
+<Base path={path} title={`${desk.title} · global desk`} description={desk.blurb} bodyClass="desk">
+  <noscript>
+    <section class="wrap noscript">
+      <p class="eyebrow">global desk</p>
+      <h1 class="serif">{desk.title}</h1>
+      <p class="lede">{desk.blurb}</p>
+      <p class="meta">the desk is live data, so it needs javascript. everything else on bosley works without it.</p>
+    </section>
+  </noscript>
+  <div id="desk" data-path={path}></div>
+</Base>
+<script>
+  import { mount } from "../desk/mount";
+  mount();
+</script>
+<style>
+  .noscript { padding: var(--s-8) 0; display: grid; gap: var(--s-4); }
+  .noscript h1 { font-size: var(--t-xl); }
+</style>

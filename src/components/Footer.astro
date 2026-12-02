@@ -3,6 +3,7 @@ import Brand from "./Brand.astro";
 const year = new Date().getUTCFullYear();
 const cols = [
   { title: "read", links: [["writing", "/"], ["topics", "/tags"]] },
+  { title: "global desk", links: [["overview", "/global"], ["countries", "/global/countries"], ["banks", "/global/banks"], ["crypto", "/global/crypto"], ["world news", "/global/news"], ["technology", "/global/technology"], ["founders", "/global/founders"], ["agencies", "/global/agencies"]] },
   { title: "the room", links: [["about", "/about"], ["rules", "/rules"]] },
   { title: "trust", links: [["privacy", "/privacy"], ["security", "/.well-known/security.txt"]] },
 ];
@@ -31,7 +32,7 @@ const promises = ["no accounts", "no ads", "no tracking", "no database"];
 </footer>
 
 <style>
-  .site-footer { margin-top: var(--s-9); background: var(--scrim-solid); border-top: 1px solid var(--hairline); }
+  .site-footer { margin-top: var(--s-9); background: var(--scrim-solid); border-top: 1px solid var(--glass-rim); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
   .top { display: grid; gap: var(--s-7); padding: var(--s-8) 0 var(--s-7); }
   @media (min-width: 52rem) { .top { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-8); } }
 
@@ -42,7 +43,8 @@ const promises = ["no accounts", "no ads", "no tracking", "no database"];
     border: 1px solid var(--hairline-strong);
   }
 
-  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); }
+  @media (min-width: 40rem) { .cols { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (max-width: 30rem) { .cols { gap: var(--s-4); } }
   .cols ul { list-style: none; padding: 0; margin-top: var(--s-4); display: grid; gap: var(--s-3); }
   .cols a { font-size: var(--t-sm); font-weight: 350; color: var(--ink-3); transition: color var(--d-fast) var(--ease); }

@@ -1,0 +1,98 @@
+import type { APIRoute } from "astro";
+import { WIRES, banks, chain, crypto, defi, fx, macro, search, tech, wire } from "../../desk/server/feed-sources";
+import { fail, json } from "../../lib/server/http";
+
+/**
+ * GET /api/feed?src=<source>[&wire=…][&q=…][&sc=…][&w=1d]
+ *
+ * The Global Desk's relay to first-party sources (see lib/server/feed-sources.ts):
+ * publishers' and institutions' own feeds, the ECB, the World Bank, the BIS,
+ * Coinbase Exchange, public Bitcoin and Ethereum nodes, and the GDELT index.
+ * No API keys. Browsers can't read most of those directly (no CORS), so this
+ * fetches them unchanged and normalises the shape.
+ *
+ * Caching: never in vercel's shared cache (server routes behind the middleware
+ * must not be shared-cached; see the "never shared-cache server routes" fix).
+ * Each function instance keeps answers in memory for the source's window, and
+ * the visitor's own browser may keep them for a minute.
+ */
+export const prerender = false;
+
+const TTL: Record<string, number> = {
+  news: 300,
+  crypto: 60,
+  chain: 30,
+  defi: 600,
+  fx: 3600,
+  macro: 43_200,
+  tech: 43_200,
+  banks: 21_600,
+};
+const WINDOWS = new Set(["1h", "12h", "1d", "2d", "7d"]);
+const memo = new Map<string, { at: number; body: unknown }>();
+const inflight = new Map<string, Promise<unknown>>();
+
+async function cached(key: string, ttl: number, load: () => Promise<unknown>) {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < ttl * 1000) return hit.body;
+  const running = inflight.get(key);
+  if (running) return running;
+  const p = load()
+    .then((body) => {
+      memo.set(key, { at: Date.now(), body });
+      if (memo.size > 400) memo.delete(memo.keys().next().value!);
+      return body;
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p;
+}
+
+export const GET: APIRoute = async ({ url }) => {
+  const src = url.searchParams.get("src") ?? "";
+  const ttl = TTL[src];
+  if (!ttl) return fail(400, "unknown source");
+
+  let key = src;
+  let load: () => Promise<unknown>;
+  switch (src) {
+    case "news": {
+      const w = url.searchParams.get("wire");
+      if (w) {
+        if (!WIRES[w]) return fail(400, "unknown wire");
+        key = `news:wire:${w}`;
+        load = () => wire(w);
+        break;
+      }
+      const q = (url.searchParams.get("q") ?? "")
+        .replace(/[^\p{L}\p{N}\s"'().,&:\-–]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 400);
+      const sc = (url.searchParams.get("sc") ?? "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 40);
+      if (q.length < 3 && !sc) return fail(400, "query");
+      const win = url.searchParams.get("w") ?? "2d";
+      const span = WINDOWS.has(win) ? win : "2d";
+      key = `news:q:${q}:${sc}:${span}`;
+      load = () => search(q, sc, span);
+      break;
+    }
+    case "crypto": load = crypto; break;
+    case "chain": load = chain; break;
+    case "defi": load = defi; break;
+    case "fx": load = fx; break;
+    case "macro": load = macro; break;
+    case "tech": load = tech; break;
+    case "banks": load = banks; break;
+    default: return fail(400, "unknown source");
+  }
+
+  try {
+    const data = await cached(key, ttl, load);
+    return json({ ok: true, at: new Date(memo.get(key)?.at ?? Date.now()).toISOString(), data }, 200, {
+      "cache-control": `private, max-age=${Math.min(ttl, 60)}`,
+    });
+  } catch (e) {
+    return json({ ok: false, error: e instanceof Error ? e.message : "upstream" }, 502);
+  }
+};

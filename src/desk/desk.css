@@ -1,0 +1,90 @@
+/* The Global Desk island: Tailwind utilities (no preflight), the analytics
+   vocabulary (srf.css) and the few shared primitives the desks use. */
+@import "./srf.css";
+@tailwind utilities;
+
+.desk-root {
+  --foreground: 40 45% 96%;
+  --background: 30 20% 2%;
+  --gold-hi: 40 91% 75%;
+  --gold-mid: 38 68% 64%;
+  --gold-lo: 35 45% 40%;
+  --font-sans: var(--font-body);
+  --clear-glass:
+    linear-gradient(135deg, hsl(45 100% 97% / 0.10) 0%, hsl(42 90% 92% / 0.03) 30%, transparent 55%),
+    hsl(30 35% 5% / 0.5);
+  --clear-glass-filter: blur(22px) saturate(150%) brightness(0.8);
+  --clear-glass-rim: 1px solid hsl(42 85% 90% / 0.2);
+  --clear-glass-shadow:
+    inset 0 1px 0 hsl(45 100% 97% / 0.3),
+    inset 1px 0 0 hsl(45 100% 97% / 0.08),
+    inset 0 -1px 0 hsl(30 40% 4% / 0.3),
+    0 22px 46px -24px hsl(30 50% 2% / 0.85);
+  min-height: auto;
+  color: hsl(var(--foreground));
+  font-weight: 400;
+  line-height: 1.5;
+}
+/* resets at zero specificity (:where), so every component class still wins */
+:where(.desk-root) :where(p, h1, h2, h3, dl, dd, ol, ul) { margin: 0; }
+:where(.desk-root) :where(ol, ul) { list-style: none; padding: 0; }
+:where(.desk-root) :where(button) { background: none; border: 0; padding: 0; }
+:where(.desk-root) :where(a) { color: inherit; text-decoration: none; }
+
+.desk-root .eyebrow { font-size: 10.5px; letter-spacing: 0.28em; text-transform: uppercase; color: hsl(var(--foreground) / 0.86); }
+.desk-root .font-display { font-family: var(--font-display); font-weight: 380; letter-spacing: -0.022em; }
+.desk-root .font-mono { font-family: var(--font-mono); font-feature-settings: "tnum", "zero"; }
+.desk-root .text-gold {
+  background: linear-gradient(180deg, hsl(44 100% 95%), hsl(40 91% 75%) 55%, hsl(38 68% 64%));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* secondary ivory steps, lifted so they stay legible over the gold */
+.desk-root .text-foreground\/30 { color: hsl(var(--foreground) / 0.62); }
+.desk-root .text-foreground\/35 { color: hsl(var(--foreground) / 0.66); }
+.desk-root .text-foreground\/40 { color: hsl(var(--foreground) / 0.7); }
+.desk-root .text-foreground\/45 { color: hsl(var(--foreground) / 0.74); }
+.desk-root .text-foreground\/50 { color: hsl(var(--foreground) / 0.78); }
+.desk-root .text-foreground\/55 { color: hsl(var(--foreground) / 0.8); }
+.desk-root .text-foreground\/60 { color: hsl(var(--foreground) / 0.84); }
+.desk-root .text-foreground\/65 { color: hsl(var(--foreground) / 0.86); }
+.desk-root .text-foreground\/70 { color: hsl(var(--foreground) / 0.88); }
+
+.live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: hsl(40 91% 75%); animation: live-pulse 2s ease-out infinite; }
+@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 hsl(38 68% 64% / 0.65); } 70% { box-shadow: 0 0 0 7px hsl(38 68% 64% / 0); } 100% { box-shadow: 0 0 0 0 hsl(38 68% 64% / 0); } }
+
+@keyframes route-in { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.route-enter { animation: route-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.stagger > * { animation: fade-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(40ms * var(--i, 0)); }
+
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker-track { display: flex; width: max-content; animation: ticker var(--ticker-dur, 80s) linear infinite; }
+.ticker:hover .ticker-track { animation-play-state: paused; }
+
+.pane {
+  --mx: 50%; --my: -20%;
+  position: relative; isolation: isolate; border-radius: 20px;
+  background: radial-gradient(420px circle at var(--mx) var(--my), hsl(45 100% 96% / 0.10), transparent 60%), var(--clear-glass);
+  border: var(--clear-glass-rim); box-shadow: var(--clear-glass-shadow);
+  backdrop-filter: var(--clear-glass-filter); -webkit-backdrop-filter: var(--clear-glass-filter);
+  transition: border-color 200ms, transform 420ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms;
+}
+@media (hover: hover) {
+  a.pane:hover, button.pane:hover { border-color: hsl(42 90% 88% / 0.45); transform: translateY(-2px); }
+}
+.pane::after, .srf-card::after, .srf-kpi::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, hsl(45 100% 96% / 0.16) 48%, hsl(45 100% 96% / 0.04) 54%, transparent 62%);
+  background-size: 260% 100%; background-position: 130% 0; opacity: 0; transition: opacity 300ms;
+}
+@media (hover: hover) {
+  a.pane:hover::after, button.pane:hover::after, .srf-kpi:hover::after, .srf-card:hover::after { opacity: 1; animation: sheen 1.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+@keyframes sheen { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+
+.desk-root select option { background: #140e07; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track, .live-dot, .route-enter, .stagger > * { animation: none; }
+}

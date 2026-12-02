@@ -1,55 +1,69 @@
 /*
  * bosley — the room.
  *
- * the wallpaper (black, gold light streaks) is the atmosphere. everything on
- * top of it is flat: dark scrims, 1px hairlines, ivory words. one accent,
- * champagne gold, used only where a person commits or where something is
- * theirs. no gradients, no glows, no grain, no shadows. depth comes from
- * opacity, never from hue or light effects.
+ * the wallpaper is light falling into darkness: gold #f9d183, amber #e1b363,
+ * bronze #926d38, umber #624c2d, and the near-black it falls into. that
+ * photograph is the whole palette. it is shown as it is, alive (it breathes,
+ * light rays drift along its streaks, gold dust rises; see Ambient.astro),
+ * and the page follows it downward: at the top you stand in the gold, and as
+ * you read deeper the photograph's own black rises behind the words.
  *
- * motion is mechanical: one easing, hard deceleration, nothing bounces,
- * floats or loops. every movement has a cause.
+ * surfaces are smoked clear glass: you see the light blur through them, but
+ * they carry the photograph's umber so they read as a pane in front of the
+ * light (figure on ground). type is ivory. every text token is held to wcag
+ * against the brightest streak by tests/contrast.test.ts.
+ *
+ * motion has a cause: the page arriving, the pointer, the scroll. nothing
+ * moves under prefers-reduced-motion except the veil that keeps words legible.
  */
-@import "@fontsource-variable/inter/index.css";
-@import "@fontsource/instrument-serif/400.css";
-@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/geist/index.css";
+@import "@fontsource-variable/geist-mono/index.css";
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "@fontsource-variable/fraunces/opsz-italic.css";
 
 :root {
   color-scheme: dark;
 
-  /* cold layered blacks: one absence at different densities */
-  --bg: #060709;
-  --veil: rgb(6 7 9 / 0.68);            /* flat, over the wallpaper */
-  --veil-reading: rgb(6 7 9 / 0.84);    /* long-form pages: words before atmosphere */
-  --surface: rgb(11 12 14);             /* panels that must be opaque (composer) */
-  --scrim: rgb(11 12 14 / 0.78);        /* reading surfaces */
-  --scrim-solid: rgb(11 12 14 / 0.94);  /* the header pieces, the footer — same black as --surface */
-  --dim: rgb(6 7 9 / 0.78);             /* behind a modal: the page, dimmed in its own black */
-  --field: rgb(4 5 6 / 0.7);
-  --tint: rgb(255 255 255 / 0.05);      /* resting fill for chips and hover */
+  /* warm blacks: the bottom of the photograph at different densities */
+  --bg: #050403;
+  --veil: rgb(10 7 3 / 0.6);            /* the least shade under any word that sits on the wallpaper */
+  --veil-reading: rgb(8 6 3 / 0.84);    /* long-form pages: words before atmosphere */
+  --surface: rgb(14 10 6);              /* panels that must be opaque (composer) */
+  --scrim: rgb(14 10 6 / 0.62);         /* smoked glass: reading surfaces */
+  --scrim-solid: rgb(12 9 5 / 0.86);    /* the footer */
+  --dim: rgb(5 4 3 / 0.8);              /* behind a modal */
+  --field: rgb(6 4 2 / 0.6);
+  --tint: rgb(255 244 220 / 0.06);      /* resting fill for chips and hover */
 
-  --hairline: rgb(255 255 255 / 0.07);
-  --hairline-strong: rgb(255 255 255 / 0.14);
-  --hairline-hover: rgb(255 255 255 / 0.24);
+  --glass: rgb(14 10 6 / 0.5);
+  --glass-rim: rgb(255 236 200 / 0.2);
+  --glass-edge: inset 0 1px 0 rgb(255 248 230 / 0.3), inset 0 -1px 0 rgb(10 7 3 / 0.3);
+  --glass-blur: blur(22px) saturate(150%) brightness(0.8);
+  --glass-shadow: 0 22px 46px -24px rgb(5 4 3 / 0.85);
+
+  --hairline: rgb(255 236 200 / 0.12);
+  --hairline-strong: rgb(255 236 200 / 0.22);
+  --hairline-hover: rgb(255 236 200 / 0.36);
 
   /* ivory at fixed opacities: the hierarchy is how much of the word is there */
-  --ink: #f3f4f6;
-  --ink-2: rgb(243 244 246 / 0.78);     /* body */
-  --ink-3: rgb(243 244 246 / 0.58);     /* secondary, ≥ 4.5:1 */
-  --ink-4: rgb(243 244 246 / 0.45);     /* meta, eyebrows */
+  --ink: #f9f4e9;
+  --ink-2: rgb(249 244 233 / 0.86);     /* body */
+  --ink-3: rgb(249 244 233 / 0.72);     /* secondary */
+  --ink-4: rgb(249 244 233 / 0.6);      /* meta, eyebrows */
 
-  /* the signal: champagne gold, flat */
-  --gold: #d5b27a;
-  --gold-hi: #cba670;                   /* hover: one flat step deeper, never lighter or shifting */
+  /* the signal: the photograph's amber, lit from above */
+  --gold: #e1b363;
+  --gold-hi: #f9d183;                   /* the brightest streak */
+  --gold-lo: #926d38;
   --gold-ink: #17110a;                  /* words on gold */
-  --gold-line: rgb(213 178 122 / 0.55);
+  --gold-line: rgb(249 209 131 / 0.55);
 
-  --danger: #e08a7a;
-  --ok: #a9c7a0;
+  --danger: #ffab9a;
+  --ok: #b9e3b0;
 
-  --font-display: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
-  --font-body: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-display: "Fraunces Variable", "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
+  --font-body: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --t-xs: 0.75rem;     /* 12 eyebrows */
   --t-sm: 0.875rem;    /* 14 meta, controls */
@@ -57,7 +71,7 @@
   --t-md: 1.25rem;     /* 20 lede */
   --t-lg: 1.75rem;     /* 28 row titles */
   --t-xl: 2.5rem;      /* 40 section */
-  --t-hero: clamp(2.9rem, 7.4vw, 6rem);
+  --t-hero: clamp(3rem, 8vw, 7rem);
 
   --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;
   --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem; --s-9: 7rem;
@@ -66,8 +80,8 @@
   --page: 72rem;
   --gutter: clamp(1.25rem, 4vw, 2rem);
 
-  --r-control: 8px;   /* buttons, fields, chips, pills — every control */
-  --r-surface: 12px;  /* panels, header pieces, images */
+  --r-control: 10px;  /* buttons, fields, chips, pills — every control */
+  --r-surface: 18px;  /* panels, header pieces, images */
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --d-fast: 120ms;
@@ -91,9 +105,13 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   font-size: var(--t-base);
-  font-weight: 350;
+  font-weight: 380;
   line-height: 1.65;
-  font-feature-settings: "cv11", "ss01", "calt";
+  font-feature-settings: "ss01", "ss02", "calt";
+  letter-spacing: -0.006em;
+  /* type floats on glass over a bright photograph: a soft warm shadow keeps
+     every weight crisp on the gold without looking embossed */
+  text-shadow: 0 1px 1px rgb(10 7 3 / 0.3), 0 0 14px rgb(10 7 3 / 0.14);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -106,18 +124,25 @@ button { cursor: pointer; }
 h1, h2, h3 { font-weight: 400; text-wrap: balance; overflow-wrap: break-word; }
 p, li { text-wrap: pretty; overflow-wrap: break-word; }
 
-/* the room: wallpaper fixed under everything, one flat veil */
-.wallpaper, .veil { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-.wallpaper { width: 100%; height: 100%; object-fit: cover; object-position: 60% 40%; user-select: none; }
-.veil { background: var(--veil); }
-.reading .veil { background: var(--veil-reading); }
-
-/* scrollbars: a hairline thumb that firms up under the hand */
-::-webkit-scrollbar { width: 8px; height: 8px; }
+/* scrollbars: a thin glass rail with a gold thread that brightens under the hand */
+html { scrollbar-color: rgb(225 179 99 / 0.45) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: var(--r-control); }
-::-webkit-scrollbar-thumb:hover { background: var(--gold-line); }
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent; border-radius: 999px;
+  background: linear-gradient(180deg, rgb(249 209 131 / 0.6), rgb(225 179 99 / 0.45) 50%, rgb(146 109 56 / 0.6)) padding-box;
+}
+::-webkit-scrollbar-thumb:hover { border-width: 2px; background: linear-gradient(180deg, #f9d183, #e1b363 50%, #926d38) padding-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
+
+/* smoked clear glass: one recipe for every surface */
+.glass {
+  background: linear-gradient(135deg, rgb(255 250 235 / 0.1), rgb(255 244 220 / 0.03) 30%, transparent 55%), var(--glass);
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
 
 ::selection { background: rgb(213 178 122 / 0.3); color: var(--ink); }
 :root { accent-color: var(--gold); caret-color: var(--gold); }
@@ -138,9 +163,9 @@ p, li { text-wrap: pretty; overflow-wrap: break-word; }
 .skip-link:focus-visible { transform: none; }
 
 /* type roles */
-.hero-line { font-weight: 200; font-size: var(--t-hero); line-height: 0.92; letter-spacing: -0.045em; color: var(--ink); }
-.hero-line em { font-family: var(--font-display); font-style: italic; font-weight: 400; letter-spacing: -0.02em; font-size: 1.08em; color: var(--ink-2); }
-.serif { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.012em; font-feature-settings: "liga", "kern"; }
+.hero-line { font-family: var(--font-display); font-weight: 360; font-size: var(--t-hero); line-height: 0.92; letter-spacing: -0.05em; color: var(--ink); }
+.hero-line em { font-style: italic; font-weight: 300; letter-spacing: -0.03em; }
+.serif { font-family: var(--font-display); font-weight: 380; letter-spacing: -0.022em; font-optical-sizing: auto; font-feature-settings: "liga", "kern"; }
 .eyebrow { font-size: var(--t-xs); font-weight: 450; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-4); }
 .lede { font-size: var(--t-md); font-weight: 300; line-height: 1.55; color: var(--ink-3); }
 .meta { font-size: var(--t-sm); font-weight: 300; color: var(--ink-4); font-variant-numeric: tabular-nums; }
@@ -177,8 +202,20 @@ a { color: inherit; text-decoration: none; }
 .btn:active { transform: scale(0.98); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; transform: none; }
 /* the signal: flat champagne gold, only where a person commits */
-.btn--signal { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); font-weight: 500; }
-.btn--signal:hover { background: var(--gold-hi); border-color: var(--gold-hi); }
+.btn--signal {
+  position: relative; overflow: hidden; isolation: isolate;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 50%, #c4924a);
+  border-color: rgb(255 236 200 / 0.5); color: var(--gold-ink); font-weight: 550; text-shadow: none;
+  box-shadow: inset 0 1px 0 rgb(255 250 235 / 0.7), inset 0 -1px 0 rgb(80 50 15 / 0.45), 0 10px 30px -12px rgb(225 179 99 / 0.6);
+}
+.btn--signal::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 250 235 / 0.55) 48%, transparent 66%);
+  transform: translateX(-120%); transition: transform 900ms var(--ease);
+}
+.btn--signal:hover { filter: brightness(1.04); border-color: rgb(255 236 200 / 0.7); }
+.btn--signal:hover::after { transform: translateX(120%); }
+.btn:not(.btn--signal) { background: rgb(14 10 6 / 0.35); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 
 .field {
   width: 100%; padding: var(--s-3) var(--s-4); border-radius: var(--r-control);
@@ -213,6 +250,6 @@ a.tag:hover { color: var(--ink); }
 
 @media print {
   :root { --ink: #111; --ink-2: #222; --ink-3: #444; --ink-4: #666; }
-  .wallpaper, .veil, .site-header, .site-footer, .comments, .progress { display: none !important; }
+  .ambient, .site-header, .site-footer, .comments, .progress { display: none !important; }
   body { background: #fff; }
 }

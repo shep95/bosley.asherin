@@ -31,7 +31,7 @@ const lum = (c: RGB) => {
 const ratio = (a: RGB, b: RGB) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
 
 const bg = over(token("bg"), [0, 0, 0]);
-const streak: RGB = over(token("veil"), [214, 172, 96]); // brightest wallpaper streak, under the veil
+const streak: RGB = over(token("veil"), [249, 209, 131]); // brightest streak of the wallpaper (#f9d183), under the least shade words ever sit on
 const scrim = over(token("scrim"), streak);
 
 describe("contrast (wcag 2.2)", () => {

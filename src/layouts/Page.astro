@@ -4,14 +4,14 @@ interface Props { path: string; title: string; description: string; eyebrow: str
 const { eyebrow, ...rest } = Astro.props;
 ---
 <Base {...rest}>
-  <article class="col page">
+  <article class="col page glass">
     <p class="eyebrow reveal">{eyebrow}</p>
     <h1 class="serif reveal" data-i="1">{rest.title}</h1>
     <div class="body reveal" data-i="2"><slot /></div>
   </article>
 </Base>
 <style>
-  .page { padding-top: clamp(var(--s-8), 10vw, 9rem); }
+  .page { margin-top: clamp(var(--s-7), 8vw, 7rem); padding: clamp(var(--s-5), 5vw, var(--s-7)); border-radius: calc(var(--r-surface) + 4px); }
   h1 { font-size: clamp(2.4rem, 5vw, 3.75rem); line-height: 1.02; letter-spacing: -0.02em; margin: var(--s-5) 0 var(--s-7); color: var(--ink); }
   .body { border-top: 1px solid var(--hairline); padding-top: var(--s-6); color: var(--ink-2); }
   .body :global(> * + *) { margin-top: 1.15em; }
