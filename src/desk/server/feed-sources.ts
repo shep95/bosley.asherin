@@ -1,4 +1,5 @@
 import { OUTLETS } from "../outlets";
+import { keywords, overlap } from "../sides";
 /**
  * Upstream sources for the Global Desk — straight from the origin wherever
  * one exists, the nearest public record where it does not. No API keys, no
@@ -651,6 +652,45 @@ export async function outlets(country: string, ids: string[], place: string, cou
 }
 
 const strip = ({ summary: _s, ...rest }: NewsItem) => rest;
+
+/* ============================================================ other side */
+
+const pressMemo = new Map<string, { at: number; items: NewsItem[] }>();
+
+/** Every story a nation's own newsrooms carry right now, summaries included (kept 2 minutes). */
+async function press(country: string): Promise<NewsItem[]> {
+  const hit = pressMemo.get(country);
+  if (hit && Date.now() - hit.at < 120_000) return hit.items;
+  const list = OUTLETS[country] ?? [];
+  const res = await Promise.allSettled(list.map((x) => getText(x.url).then((xml) => parseFeed(xml, x.name))));
+  const items = res.flatMap((r) => (r.status === "fulfilled" ? r.value.slice(0, 60) : []));
+  pressMemo.set(country, { at: Date.now(), items });
+  return items;
+}
+
+/**
+ * The same story as another nation's own press tells it: that country's
+ * newsrooms, ranked by how many meaning words they share with the headline.
+ * Two shared words at least, so an unrelated story is never passed off as
+ * the other side; when nothing qualifies the answer says so.
+ */
+export async function counter(country: string, q: string) {
+  const want = keywords(q);
+  const items = await press(country);
+  const seen = new Set<string>();
+  const ranked = items
+    .filter((i) => (seen.has(i.url) ? false : (seen.add(i.url), true)))
+    .map((i) => {
+      const inTitle = overlap(want, keywords(i.title));
+      const inBody = overlap(want, keywords(`${i.title} ${i.summary ?? ""}`));
+      return { i, shared: inBody.shared, score: inTitle.score * 1.5 + inBody.score };
+    })
+    .filter((x) => x.shared >= 2)
+    .sort((a, b) => b.score - a.score || (b.i.published ?? "").localeCompare(a.i.published ?? ""))
+    .slice(0, 3)
+    .map(({ i }) => ({ ...strip(i), summary: (i.summary ?? "").slice(0, 280) || null }));
+  return { items: ranked, via: (OUTLETS[country] ?? []).map((x) => x.name).join(" · "), read: items.length };
+}
 
 /** Health of every catalogued outlet feed (and the wires): which answer, with how many stories. */
 export async function pubcheck() {

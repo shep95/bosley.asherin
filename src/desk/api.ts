@@ -6,10 +6,11 @@ import { useQuery } from "@tanstack/react-query";
  * means polled: markets every minute, the Bitcoin network every 30 s, news
  * every five minutes; the CDN in front of the function absorbs the load.
  */
-export type Source = "news" | "outlets" | "crypto" | "chain" | "defi" | "fx" | "macro" | "tech" | "banks" | "wealth" | "living";
+export type Source = "news" | "outlets" | "counter" | "crypto" | "chain" | "defi" | "fx" | "macro" | "tech" | "banks" | "wealth" | "living";
 
 export const POLL: Record<Source, number> = {
   outlets: 2 * 60_000,
+  counter: 0,
   news: 2 * 60_000,
   crypto: 30_000,
   chain: 10_000,

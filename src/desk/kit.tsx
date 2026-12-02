@@ -1,7 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, RefreshCw, Search } from "lucide-react";
-import type { NewsItem } from "./api";
+import { useFeed, type NewsItem } from "./api";
+import { sidesFor, type Side } from "./sides";
+import { flag } from "./format";
 import { ago, since } from "./format";
 import { useSecond } from "./live";
 
@@ -899,8 +901,88 @@ export function NewsList({
             <span className="text-[11px] font-mono text-foreground/35 whitespace-nowrap pt-0.5">{ago(n.published)}</span>
             <span className="col-span-2 mt-1 text-[11.5px] uppercase tracking-[0.14em] text-foreground/70 truncate">{n.source}</span>
           </a>
+          <OtherSides item={n} />
         </li>
       ))}
     </ol>
+  );
+}
+
+interface CounterData {
+  items: (NewsItem & { summary: string | null })[];
+  via: string;
+  read: number;
+}
+
+/**
+ * "The other side": under a story that involves other nations, one quiet
+ * line offering what each of those nations' own press says. A tap opens it
+ * in place: their closest matching story, its opening lines and a read-more
+ * link to the original. Nothing loads until it is asked for.
+ */
+function OtherSides({ item }: { item: NewsItem }) {
+  const sides = useMemo(() => sidesFor(item.title, item.source), [item.title, item.source]);
+  const [open, setOpen] = useState<string | null>(null);
+  if (!sides.length) return null;
+  const side = sides.find((s) => s.iso2 === open);
+  return (
+    <div className="sides pb-3 -mt-1">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] uppercase tracking-[0.14em] text-foreground/60 mr-1">the other side</span>
+        {sides.map((s) => (
+          <button
+            key={s.iso2}
+            type="button"
+            className="side-chip !text-[12px] !h-[26px]"
+            aria-expanded={open === s.iso2}
+            onClick={() => setOpen(open === s.iso2 ? null : s.iso2)}
+          >
+            <span aria-hidden="true">{flag(s.iso2)}</span> {possessive(s.name)} press
+          </button>
+        ))}
+      </div>
+      {side && <OtherSide side={side} q={item.title} />}
+    </div>
+  );
+}
+
+const possessive = (name: string) => (name === "United States" ? "US" : name === "United Kingdom" ? "UK" : `${name}${name.endsWith("s") ? "’" : "’s"}`);
+
+function OtherSide({ side, q }: { side: Side; q: string }) {
+  const feed = useFeed<CounterData>("counter", { country: side.iso2, q });
+  const items = feed.data?.data.items;
+  return (
+    <div className="side-pane mt-2.5" role="region" aria-label={`${side.name}: their own press`}>
+      {feed.isLoading ? (
+        <Skeleton rows={2} className="py-1" />
+      ) : feed.error ? (
+        <Unavailable error={feed.error} onRetry={feed.refetch} />
+      ) : !items?.length ? (
+        <p className="text-[13px] text-foreground/70">
+          {side.name}’s own newsrooms ({feed.data?.data.via}) have nothing on this story right now.
+        </p>
+      ) : (
+        <>
+          <p className="text-[11px] uppercase tracking-[0.14em] text-[hsl(40_91%_75%)] mb-2">
+            {flag(side.iso2)} what {possessive(side.name)} own press says
+          </p>
+          <ul className="grid gap-3">
+            {items.map((x) => (
+              <li key={x.url}>
+                <p className="text-[14.5px] leading-snug text-foreground/90">{x.title}</p>
+                {x.summary && <p className="mt-1 text-[13px] leading-relaxed text-foreground/70 line-clamp-2">{x.summary}</p>}
+                <p className="mt-1.5 flex items-center gap-3 text-[11.5px]">
+                  <span className="uppercase tracking-[0.14em] text-foreground/65">{x.source}</span>
+                  <span className="font-mono text-foreground/50">{ago(x.published)}</span>
+                  <a className="side-more" href={x.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
+                    read more <ArrowUpRight className="inline w-3 h-3" />
+                  </a>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }

@@ -22,6 +22,7 @@ const partners = ["Aureon", "House of Asher", "Asherin Empire", "Adam", "Zophiel
   <div class="wrap panel glass">
     <div class="about">
       <Brand />
+      <p class="eyebrow est">bosley · est. 2026</p>
       <p class="line">a quiet room on the internet, and a live desk for the whole world. read, say something, leave when you want.</p>
       <ul class="promises">{promises.map((p) => <li>{p}</li>)}</ul>
     </div>
@@ -72,7 +73,8 @@ const partners = ["Aureon", "House of Asher", "Asherin Empire", "Adam", "Zophiel
 
   .panel { display: grid; gap: var(--s-7); padding: clamp(var(--s-5), 4vw, var(--s-7)); border-radius: calc(var(--r-surface) + 6px); }
   @media (min-width: 52rem) { .panel { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--s-8); } }
-  .line { margin-top: var(--s-4); max-width: 34ch; font-size: var(--t-sm); font-weight: 350; line-height: 1.6; color: var(--ink-3); }
+  .est { margin-top: var(--s-4); }
+  .line { margin-top: var(--s-3); max-width: 34ch; font-size: var(--t-sm); font-weight: 350; line-height: 1.6; color: var(--ink-3); }
   .promises { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; padding: 0; margin-top: var(--s-5); }
   .promises li { font-size: var(--t-xs); letter-spacing: 0.04em; color: var(--ink-3); border: 1px solid var(--hairline-strong); border-radius: 999px; padding: 0.25rem 0.7rem; }
 

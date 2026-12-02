@@ -6,7 +6,7 @@ export const SITE = {
   description:
     "bosley is a quiet blog with anonymous, text-only conversation. no sign-ups, no ads, no tracking, no database. read, say something, leave when you want.",
   author: { name: "Asher Newton", url: "https://bosley.asherin.com/about" },
-  org: { name: "Bosley", legalName: "Zorak Corp", email: "asher@bosley.app", founded: "2024-09-05" },
+  org: { name: "Bosley", legalName: "Zorak Corp", email: "asher@bosley.app", founded: "2026" },
   locale: "en_US",
   lang: "en",
   ogImage: "/og-image.jpg",

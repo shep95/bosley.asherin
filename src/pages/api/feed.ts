@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { WIRES, banks, chain, crypto, defi, fx, living, macro, outlets, pubcheck, search, tech, wealth, wire } from "../../desk/server/feed-sources";
+import { WIRES, banks, chain, crypto, defi, fx, counter, living, macro, outlets, pubcheck, search, tech, wealth, wire } from "../../desk/server/feed-sources";
 import { OUTLETS } from "../../desk/outlets";
 import { fail, json } from "../../lib/server/http";
 
@@ -22,6 +22,7 @@ export const prerender = false;
 const TTL: Record<string, number> = {
   news: 120,
   outlets: 120,
+  counter: 300,
   pubcheck: 3600,
   crypto: 60,
   chain: 10,
@@ -91,6 +92,15 @@ export const GET: APIRoute = async ({ url }) => {
       const name = (url.searchParams.get("name") ?? "").replace(/[^\p{L}\s.,'’\-]/gu, "").trim().slice(0, 60);
       key = `outlets:${country}:${ids.join(",")}:${place.toLowerCase()}`;
       load = () => outlets(country, ids, place, name);
+      break;
+    }
+    case "counter": {
+      const country = (url.searchParams.get("country") ?? "").toUpperCase();
+      if (!OUTLETS[country]?.length) return fail(400, "country");
+      const q = (url.searchParams.get("q") ?? "").replace(/[^\p{L}\p{N}\s"'’().,&:\-–]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+      if (q.length < 8) return fail(400, "query");
+      key = `counter:${country}:${q.toLowerCase()}`;
+      load = () => counter(country, q);
       break;
     }
     case "pubcheck": load = pubcheck; break;

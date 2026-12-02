@@ -775,3 +775,21 @@ button.srf-kpi:hover { border-color: var(--srf-line-strong); transform: translat
   .srf-reveal, .srf-slim { animation: none; }
   .srf-t-fill, .srf-t-mark, .srf-g-bar, .srf-sel.glide, .srf-sel-svg.glide, .srf-handle.glide { transition: none; }
 }
+
+/* "the other side": a quiet offer under a story, opening in place */
+.side-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
+  border-radius: 999px; border: 1px solid var(--srf-line); background: hsl(42 90% 92% / 0.03);
+  font-size: 12px; color: var(--srf-ink-2); cursor: pointer; transition: all 200ms var(--srf-ease);
+}
+.side-chip:hover { border-color: var(--srf-line-strong); color: var(--srf-ink); }
+.side-chip[aria-expanded="true"] { color: var(--srf-ink); border-color: hsl(var(--gold-mid) / 0.5); background: hsl(var(--gold-mid) / 0.12); }
+.side-pane {
+  padding: 12px 14px; border-radius: 14px; border: 1px solid hsl(var(--gold-mid) / 0.22);
+  border-left: 2px solid hsl(var(--gold-mid) / 0.7); background: hsl(30 40% 6% / 0.45);
+  animation: side-in 320ms var(--srf-ease) both;
+}
+.side-more { margin-left: auto; color: hsl(var(--gold-hi)); font-weight: 500; white-space: nowrap; }
+.side-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+@keyframes side-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .side-pane { animation: none; } }
