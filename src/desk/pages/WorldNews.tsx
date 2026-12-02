@@ -89,7 +89,7 @@ export default function WorldNews() {
 
   return (
     <div className="grid gap-[18px] lg:grid-cols-[300px_1fr] items-start">
-      <Panel i={1} className="lg:sticky lg:top-36 lg:max-h-[calc(100vh-10rem)] flex flex-col">
+      <Panel i={1} className="order-2 lg:order-none lg:sticky lg:top-36 lg:max-h-[calc(100vh-10rem)] flex flex-col">
         <p className="srf-flabel">1 · where?</p>
         <label className="srf-search w-full mb-3">
           <Search />
@@ -103,7 +103,7 @@ export default function WorldNews() {
             </button>
           ))}
         </div>
-        <ul className="overflow-y-auto -mx-2 pr-1 min-h-0 flex-1 max-h-[50vh] lg:max-h-none">
+        <ul className="overflow-y-auto -mx-2 pr-1 min-h-0 flex-1 max-h-[42vh] lg:max-h-none">
           {list.map((c) => {
             const n = OUTLETS[c.iso2]?.length ?? 0;
             return (
@@ -130,7 +130,7 @@ export default function WorldNews() {
         </ul>
       </Panel>
 
-      <div className="flex flex-col gap-[18px] min-w-0">
+      <div className="order-1 lg:order-none flex flex-col gap-[18px] min-w-0">
         <Panel
           i={2}
           title={

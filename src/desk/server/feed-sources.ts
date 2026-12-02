@@ -811,32 +811,48 @@ async function onAir(handle: string): Promise<LiveStream | null> {
     redirect: "follow",
   });
   if (!res.ok) return null;
-  const html = await res.text();
+  return readLive(handle, await res.text());
+}
+
+const unjson = (raw: string) => {
+  try {
+    return JSON.parse(`"${raw}"`) as string;
+  } catch {
+    return raw;
+  }
+};
+
+/**
+ * Read a watch page for the stream it is showing, if that stream is live.
+ * YouTube serves two shapes: the classic one (the stream's canonical link and
+ * "isLiveNow":true) and the newer one, where the primary video's view counter
+ * says "isLive":true and its entity key carries the video id.
+ */
+export function readLive(handle: string, html: string): LiveStream | null {
+  const at = html.indexOf('"videoPrimaryInfoRenderer"');
+  if (at > -1) {
+    const block = html.slice(at, at + 6000);
+    const counter = block.indexOf('"videoViewCountRenderer"');
+    const tail = counter > -1 ? block.slice(counter, counter + 1500) : "";
+    if (/"isLive":true/.test(tail)) {
+      const key = tail.match(/"entityKey":"([A-Za-z0-9_%=-]+)"/)?.[1];
+      let id: string | undefined;
+      if (key) {
+        const bytes = Buffer.from(decodeURIComponent(key).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("latin1");
+        id = bytes.match(/[A-Za-z0-9_-]{11}/)?.[0];
+      }
+      const title = unjson(block.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/)?.[1] ?? "");
+      const viewers = Number(tail.match(/"originalViewCount":"(\d+)"/)?.[1] ?? NaN);
+      if (id) return { handle, id, title: title.replace(/^🔴\s*/u, ""), viewers: Number.isFinite(viewers) ? viewers : null, since: null };
+    }
+  }
   if (!/"isLiveNow":true/.test(html)) return null;
   const id = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})"/)?.[1];
   if (!id) return null;
   const title = decode(html.match(/<meta name="title" content="([^"]*)"/)?.[1] ?? html.match(/<title>([^<]*)<\/title>/)?.[1]?.replace(/ - YouTube$/, "") ?? "");
-  const viewers = Number(html.match(/"concurrentViewers":"(\d+)"/)?.[1] ?? NaN);
+  const viewers = Number(html.match(/"originalViewCount":"(\d+)"/)?.[1] ?? html.match(/"concurrentViewers":"(\d+)"/)?.[1] ?? NaN);
   const since = html.match(/"startTimestamp":"([^"]+)"/)?.[1] ?? null;
   return { handle, id, title, viewers: Number.isFinite(viewers) ? viewers : null, since: since && Number.isFinite(Date.parse(since)) ? new Date(since).toISOString() : null };
-}
-
-/** Temporary: what YouTube serves this server for a few known 24/7 channels. */
-export async function streamcheck() {
-  const out = [];
-  for (const h of ["aljazeeraenglish", "dwnews"]) {
-    try {
-      const res = await fetch(`https://www.youtube.com/@${h}/live`, { headers: { "user-agent": BROWSER, "accept-language": "en-US,en;q=0.8", accept: "text/html", cookie: "SOCS=CAI" }, signal: AbortSignal.timeout(8000) });
-      const html = await res.text();
-      const at = html.indexOf('"isLive":true');
-      const styles = [...new Set([...html.matchAll(/"style":"([A-Z_]+)"/g)].map((m) => m[1]))].slice(0, 30);
-      const ids = [...new Set([...html.matchAll(/"videoId":"([A-Za-z0-9_-]{11})"/g)].map((m) => m[1]))].slice(0, 12);
-      const live = html.indexOf('"style":"LIVE"');
-      out.push({ h, around: html.slice(Math.max(0, at - 700), at + 300), nearLive: live > 0 ? html.slice(Math.max(0, live - 1500), live + 100) : null, styles, ids, watching: (html.match(/"text":"[^"]*watching[^"]*"/g) ?? []).slice(0, 5) });
-      out.push({ h, status: res.status, url: res.url, len: html.length, liveNow: /"isLiveNow":true/.test(html), isLive: /"isLive":true/.test(html), liveContent: /"isLiveContent":true/.test(html), canonical: html.match(/<link rel="canonical" href="([^"]+)"/)?.[1] ?? null, consent: /consent\.youtube|before you continue/i.test(html), title: html.match(/<title>([^<]*)/)?.[1] ?? null, badge: /BADGE_STYLE_TYPE_LIVE_NOW/.test(html) });
-    } catch (e) { out.push({ h, error: String(e).slice(0, 120) }); }
-  }
-  return out;
 }
 
 /** Every catalogued newsroom that is on air now, checked 24 at a time. */
