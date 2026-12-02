@@ -20,6 +20,7 @@ const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = {
   "/global/banks": lazy(() => import("./pages/Banks")),
   "/global/crypto": lazy(() => import("./pages/Crypto")),
   "/global/news": lazy(() => import("./pages/WorldNews")),
+  "/global/charts": lazy(() => import("./pages/Charts")),
   "/global/live": lazy(() => import("./pages/Live")),
   "/global/technology": lazy(() => import("./pages/Technology")),
   "/global/founders": lazy(() => import("./pages/Founders")),

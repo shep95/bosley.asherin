@@ -217,6 +217,10 @@ export async function chartcheck() {
     }
   };
   await Promise.all(Array.from({ length: 10 }, worker));
+  // one-off: alternates for symbols that did not answer
+  const TRY = "^SPIPSA ^SPCLXIPSA SPBLPGPT.LM M.BA ^WIG WIG.WA ^BUX BET.RO PX.PR FPXAA.PR RTSI.ME DFMGI.AE FADGI.FGI ^TASI DSM.QA ^GNRI.QA ^BKA.KW ^EGX30.CA EGX30.CA ^NASI MASI.CS ^MASI.CS ^CSEALL ^KSE100 KSE100.KA ^PSI ^PSEi ^VNI ^SET ^SETI ^OMXI15 ^OMXIGI ICOLCAP.CL ^XU100 ^TA125 ^JN0U.JO ^NGSE30 ^DSE30 ^CASE ^TUNINDEX ^BLSI ^AMGNRLX ^BSEX ^MSM30 ^KZKAK ^UX ^BELEX15 ^CRBEX ^SBITOP ^SOFIX ^MSE ^NSEI ^HNX30 ^STOXX ^SP500-10 ^AORD ^KLCI ^JKLQ45".split(" ");
+  const alternates: string[] = [];
+  await Promise.all(TRY.map(async (sym) => { try { const s = await yahoo(sym); if ((Date.now() - Date.parse(`${s.bars.at(-1)!.t}T00:00:00Z`)) / 86_400_000 < 10) alternates.push(`${sym}:${s.bars.length}`); } catch { /* not there */ } }));
   const cur = await currencies().then((m) => m.size).catch((e) => `error: ${String(e).slice(0, 60)}`);
-  return { ok, total: all.length, failing, currencies: cur };
+  return { ok, total: all.length, failing, currencies: cur, alternates };
 }
