@@ -815,14 +815,30 @@ export async function pubcheck(part = 0) {
  */
 export async function probe() {
   const WIKI = { "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" };
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const dmy = (n: number) => day(n).split("-").reverse().join(".");
+  const sparql = (q: string) => `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`;
+  const J = { accept: "application/json" };
   const targets: [string, string, Record<string, string>?][] = [
-    ["forbes-rtb", "https://www.forbes.com/forbesapi/person/rtb/0/position/true.json?limit=3"],
-    ["forbes-rtb-fields", "https://www.forbes.com/forbesapi/person/rtb/0/position/true.json?limit=2&fields=personName,finalWorth,privateAssetsWorth,financialAssets,squareImage,source,countryOfCitizenship,rank"],
-    ["wiki-elections-2026", "https://en.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&formatversion=2&page=2026_national_electoral_calendar", WIKI],
-    ["wiki-elections-2027", "https://en.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&formatversion=2&page=2027_national_electoral_calendar", WIKI],
-    ["wiki-pageimage", "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=pageimages&piprop=thumbnail&pithumbsize=240&titles=Jensen_Huang|Elon_Musk", WIKI],
-    ["wikimedia-img", "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Jensen_Huang_20231109_%28cropped2%29.jpg/240px-Jensen_Huang_20231109_%28cropped2%29.jpg", WIKI],
-    ["bloomberg-bbi", "https://www.bloomberg.com/billionaires/"],
+    ["ryanair-fares", `https://www.ryanair.com/api/farfnd/v4/oneWayFares?departureAirportIataCode=DUB&outboundDepartureDateFrom=${day(7)}&outboundDepartureDateTo=${day(37)}&currency=EUR&limit=5`, J],
+    ["ryanair-airports", "https://www.ryanair.com/api/views/locate/5/airports/en/active", J],
+    ["easyjet-fares", "https://www.easyjet.com/api/routepricing/v3/searchfares/GetLowestDailyFares?departureAirport=LGW&arrivalAirport=AMS&currency=GBP", J],
+    ["wizz-meta", "https://wizzair.com/buildnumber", J],
+    ["airasia", `https://k.airasia.com/shopprice-pwa/0/0/KUL/SIN/${day(14)}/1/0/0`, J],
+    ["flix-cities", "https://global.api.flixbus.com/search/autocomplete/cities?q=berlin&lang=en&country=de&flixbus_cities_only=false", J],
+    ["flix-search", `https://global.api.flixbus.com/search/service/v4/search?from_city_id=40d8f682-8646-11e6-9066-549f350fcb0c&to_city_id=40d91e53-8646-11e6-9066-549f350fcb0c&departure_date=${dmy(7)}&products=%7B%22adult%22%3A1%7D&currency=EUR&locale=en&search_by=cities&include_after_midnight_rides=1`, J],
+    ["flix-network", "https://global.api.flixbus.com/cms/cities?language=en&country=DE&limit=5", J],
+    ["carnival", "https://www.carnival.com/cruisesearch/api/search?pageNumber=1&numadults=2&pagesize=4&sort=fromprice&showBest=true&async=true&currency=USD&locality=1", J],
+    ["ncl", "https://www.ncl.com/api/v2/vacations/search?pageSize=4", J],
+    ["msc", "https://www.msccruises.com/api/sitecore/Search/GetCruises?pageSize=4", J],
+    ["hurtigruten", "https://www.hurtigruten.com/api/voyages?limit=4", J],
+    ["royal", "https://www.royalcaribbean.com/ajax/cruises/searchbody?currentPage=0&action=update", J],
+    ["cruisemapper", "https://www.cruisemapper.com/ports", {}],
+    ["opensky", "https://opensky-network.org/api/states/all?lamin=45&lomin=5&lamax=47&lomax=7", J],
+    ["wd-owner", sparql('SELECT ?site ?itemLabel ?ownerLabel WHERE { VALUES ?site { <https://www.bbc.com/> <https://www.lemonde.fr/> <https://www.nytimes.com/> <https://www.aljazeera.com/> <https://www.rt.com/> } ?item wdt:P856 ?site. OPTIONAL { ?item wdt:P127 ?owner } SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 30'), WIKI],
+    ["wd-flag-carriers", sparql('SELECT ?aLabel ?iso ?site ?iata WHERE { ?a wdt:P31/wdt:P279* wd:Q46970; wdt:P17 ?c; wdt:P856 ?site; wdt:P229 ?iata. ?c wdt:P297 ?iso. FILTER NOT EXISTS { ?a wdt:P576 ?end } } LIMIT 5'), WIKI],
+    ["wd-cruise", sparql('SELECT ?aLabel ?iso ?site WHERE { ?a wdt:P31 wd:Q1057911; wdt:P856 ?site. OPTIONAL { ?a wdt:P17 ?c. ?c wdt:P297 ?iso } FILTER NOT EXISTS { ?a wdt:P576 ?end } SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 5'), WIKI],
+    ["wd-bus", sparql('SELECT ?aLabel ?iso ?site WHERE { ?a wdt:P31 wd:Q1341478; wdt:P856 ?site; wdt:P17 ?c. ?c wdt:P297 ?iso. FILTER NOT EXISTS { ?a wdt:P576 ?end } SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 5'), WIKI],
   ];
   const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
   return Promise.all(
@@ -830,7 +846,7 @@ export async function probe() {
       try {
         const res = await fetch(url, { headers: { "user-agent": BROWSER_UA, accept: "*/*", ...headers }, signal: AbortSignal.timeout(12000) });
         const text = (res.headers.get("content-type") ?? "").match(/sheet|excel|octet/) ? "[binary]" : await res.text();
-        return { id, status: res.status, type: res.headers.get("content-type"), bytes: text.length, head: text.slice(0, id.startsWith("wiki-elections") ? 2600 : 900) };
+        return { id, status: res.status, type: res.headers.get("content-type"), bytes: text.length, head: text.slice(0, 700) };
       } catch (e) {
         return { id, error: String((e as Error)?.message ?? e).slice(0, 80) };
       }
