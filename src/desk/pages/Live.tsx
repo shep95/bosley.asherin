@@ -32,6 +32,8 @@ export default function Live() {
   const [scope, setScope] = useState<Scope | "all">("all");
   const [country, setCountry] = useState("all");
   const [find, setFind] = useState("");
+  // the wall: up to four streams to watch side by side
+  const [wall, setWall] = useState<string[]>([]);
 
   const live = useMemo(
     () =>
@@ -105,7 +107,16 @@ export default function Live() {
               const where = s.ch.place ? `${s.ch.place}, ${countryName(s.ch.iso2)}` : countryName(s.ch.iso2);
               const href = `/watch?${new URLSearchParams({ v: s.id, n: s.ch.name, t: s.title, p: where })}`;
               return (
-                <li key={s.id}>
+                <li key={s.id} className="relative">
+                  <button
+                    type="button"
+                    className="stream-add"
+                    aria-pressed={wall.includes(s.id)}
+                    disabled={!wall.includes(s.id) && wall.length >= 4}
+                    onClick={() => setWall((w) => (w.includes(s.id) ? w.filter((x) => x !== s.id) : [...w, s.id]))}
+                  >
+                    {wall.includes(s.id) ? "✓ on the wall" : "+ wall"}
+                  </button>
                   <a href={href} className="stream group">
                     <span className="stream-shot">
                       <img src={`/api/thumb?v=${s.id}`} alt="" loading="lazy" decoding="async" width={320} height={180} />
@@ -130,8 +141,21 @@ export default function Live() {
             })}
           </ul>
         )}
+        {wall.length > 0 && (
+          <div className="wall-bar" role="status">
+            <span>
+              {wall.length} of 4 on the wall: {wall.map((id) => live.find((x) => x.id === id)?.ch.name).filter(Boolean).join(" · ")}
+            </span>
+            <span className="flex gap-3 items-center">
+              <button type="button" className="srf-clear !text-[12.5px]" onClick={() => setWall([])}>clear</button>
+              <a className="wall-go" href={`/watch?${new URLSearchParams({ v: wall.join(","), n: wall.map((id) => live.find((x) => x.id === id)?.ch.name ?? "").join("|") })}`}>
+                watch {wall.length > 1 ? "them together" : "it"} →
+              </a>
+            </span>
+          </div>
+        )}
         <p className="srf-hint mt-5">
-          Each newsroom's own official channel, checked every five minutes. {exact(feed.data.data.checked - live.length)} more in the catalogue are off air right now and appear here as soon as they go live.
+          Add up to four to the wall to watch the same moment from different countries. Each newsroom's own official channel, checked every five minutes. {exact(feed.data.data.checked - live.length)} more in the catalogue are off air right now and appear here as soon as they go live.
         </p>
       </Panel>
     </>

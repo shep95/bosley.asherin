@@ -6,6 +6,7 @@ import { DESKS } from "./desks";
 import { Skeleton } from "./kit";
 import MarketTicker from "./MarketTicker";
 import { Search } from "./Search";
+import { importPinsFromLink } from "./pins";
 import "./desk.css";
 
 /**
@@ -85,6 +86,8 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
     window.addEventListener("popstate", on);
     return () => window.removeEventListener("popstate", on);
   }, [embedded]);
+
+  useEffect(() => importPinsFromLink(), []);
 
   const choose = (to: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;

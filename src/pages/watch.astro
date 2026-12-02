@@ -8,7 +8,7 @@ import Base from "../layouts/Base.astro";
  */
 ---
 <Base path="/watch" title="Watch live news" description="A news livestream from the global desk." noindex>
-  <section class="wrap watch">
+  <section class="watch">
     <a class="back" href="/global/live">← every live newsroom</a>
     <div class="screen glass" data-screen>
       <p class="hint" data-hint>choose a stream on the global desk's livestreams tab.</p>
@@ -22,38 +22,62 @@ import Base from "../layouts/Base.astro";
 </Base>
 
 <script>
+  // one stream, or a wall of up to four (?v=id,id,id): the first plays with sound, the rest muted
   const q = new URLSearchParams(location.search);
-  const id = q.get("v") ?? "";
-  if (/^[A-Za-z0-9_-]{11}$/.test(id)) {
+  const ids = (q.get("v") ?? "").split(",").filter((id) => /^[A-Za-z0-9_-]{11}$/.test(id)).slice(0, 4);
+  if (ids.length) {
     const screen = document.querySelector<HTMLElement>("[data-screen]")!;
-    const frame = document.createElement("iframe");
-    frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;
-    frame.title = "live news stream";
-    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-    frame.allowFullscreen = true;
-    // youtube's player refuses to start without knowing which site embeds it
-    frame.referrerPolicy = "strict-origin-when-cross-origin";
-    screen.replaceChildren(frame);
-    const name = (q.get("n") ?? "").slice(0, 80);
+    const names = (q.get("n") ?? "").split("|").map((x) => x.slice(0, 80));
+    const frames = ids.map((id, i) => {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      const frame = document.createElement("iframe");
+      frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1${i > 0 ? "&mute=1" : ""}`;
+      frame.title = names[i] ? `${names[i]}, live` : "live news stream";
+      frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      frame.allowFullscreen = true;
+      // youtube's player refuses to start without knowing which site embeds it
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      cell.append(frame);
+      if (ids.length > 1 && names[i]) {
+        const tag = document.createElement("p");
+        tag.className = "tag";
+        tag.textContent = names[i]! + (i === 0 ? " · sound on" : " · muted");
+        cell.append(tag);
+      }
+      return cell;
+    });
+    screen.replaceChildren(...frames);
+    screen.dataset.count = String(ids.length);
     const title = (q.get("t") ?? "").slice(0, 200);
     const place = (q.get("p") ?? "").slice(0, 80);
-    if (name) {
-      document.querySelector("[data-title]")!.textContent = name;
-      document.title = `${name} · live · bosley`;
+    const head = ids.length > 1 ? `${ids.length} newsrooms, side by side` : names[0];
+    if (head) {
+      document.querySelector("[data-title]")!.textContent = head;
+      document.title = `${head} · live · bosley`;
     }
-    document.querySelector("[data-sub]")!.textContent = [title, place].filter(Boolean).join(" · ");
-    const yt = document.querySelector<HTMLAnchorElement>("[data-yt]")!;
-    yt.href = `https://www.youtube.com/watch?v=${id}`;
-    yt.hidden = false;
+    document.querySelector("[data-sub]")!.textContent = ids.length > 1 ? "The first stream has sound; unmute any other in its own player." : [title, place].filter(Boolean).join(" · ");
+    if (ids.length === 1) {
+      const yt = document.querySelector<HTMLAnchorElement>("[data-yt]")!;
+      yt.href = `https://www.youtube.com/watch?v=${ids[0]}`;
+      yt.hidden = false;
+    }
   }
 </script>
 
 <style>
-  .watch { margin-top: var(--s-6); }
+  .watch { margin: var(--s-6) auto 0; width: min(100% - 2 * var(--gutter), 1320px); }
   .back { font-size: var(--t-sm); color: var(--ink-2); }
   .back:hover { color: var(--gold-hi); }
   .screen { margin-top: var(--s-4); aspect-ratio: 16 / 9; border-radius: calc(var(--r-surface) + 4px); overflow: hidden; display: grid; place-items: center; }
   .screen :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
+  .screen :global(.cell) { position: relative; width: 100%; height: 100%; min-height: 0; }
+  .screen[data-count="1"] :global(.cell) { grid-area: 1 / 1; }
+  /* a wall: two side by side, three or four in a square */
+  .screen:is([data-count="2"], [data-count="3"], [data-count="4"]) { aspect-ratio: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 6px; place-items: stretch; }
+  .screen:is([data-count="2"], [data-count="3"], [data-count="4"]) :global(.cell) { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; }
+  .screen :global(.tag) { position: absolute; left: 8px; bottom: 8px; margin: 0; padding: 3px 9px; border-radius: 999px; font-size: 11px; color: #1a1206; background: linear-gradient(180deg, #f9d183, #e1b363); pointer-events: none; }
+  @media (max-width: 40rem) { .screen:is([data-count="2"], [data-count="3"], [data-count="4"]) { grid-template-columns: minmax(0, 1fr); } }
   .hint { color: var(--ink-3); font-size: var(--t-sm); }
   .meta { margin-top: var(--s-5); display: grid; gap: var(--s-2); }
   h1 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); }

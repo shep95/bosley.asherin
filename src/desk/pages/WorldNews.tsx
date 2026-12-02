@@ -5,6 +5,7 @@ import { COUNTRIES, countryByIso, REGIONS, type Region } from "../catalog";
 import { flag } from "../format";
 import { LiveBadge, NewsList, Panel } from "../kit";
 import { useSearchParams } from "../nav";
+import { PinButton } from "../pins";
 import { OUTLETS, SUBDIVISIONS } from "../outlets";
 
 interface OutletsData extends NewsData {
@@ -137,6 +138,7 @@ export default function WorldNews() {
             <span className="flex items-center gap-3 flex-wrap">
               <span className="text-[30px] leading-none">{flag(country.iso2)}</span>
               {country.name}
+              <PinButton iso={country.iso2} />
               {place && <span className="text-foreground/70 font-sans text-[15px] tracking-normal">· {place}</span>}
             </span>
           }

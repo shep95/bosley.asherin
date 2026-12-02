@@ -253,7 +253,7 @@ export async function dayRecord(date: string, iso: string) {
   const names = [country, ...(iso === "US" ? ["United States", "U.S.", "American"] : iso === "GB" ? ["United Kingdom", "British", "UK"] : [])].filter(Boolean);
   const days = [date, new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)];
   const pageOf = (d: string) => `Portal:Current_events/${d.slice(0, 4)}_${MONTHS[Number(d.slice(5, 7)) - 1]}_${Number(d.slice(8, 10))}`;
-  const out: { text: string; url: string; source: string; day: string; score: number }[] = [];
+  const out: { text: string; url: string; source: string; day: string; score: number; why: string }[] = [];
   const read: { day: string; status: number }[] = [];
   for (const d of days) {
     const page = pageOf(d);
@@ -274,13 +274,13 @@ export async function dayRecord(date: string, iso: string) {
       }
       if (!/^\*+/.test(line) || !line.includes("[http")) continue; // an entry is a bullet that cites its source
       const link = line.match(/\[(https?:\/\/[^\s\]]+)/)?.[1];
-      const source = line.match(/\[https?:\/\/\S+\s+\(?([^\])]+)\)?\]/)?.[1]?.trim() ?? "";
+      const source = unwiki(line.match(/\[https?:\/\/\S+\s+\(?([^\]]+?)\)?\]/)?.[1] ?? "").replace(/[()]/g, "").trim();
       const body = unwiki(line.replace(/^\*+\s*/, ""));
       if (body.length < 30) continue;
       const business = /business|econom/i.test(section);
       const named = names.some((n) => body.includes(n));
       const score = (business ? 2 : 0) + (named ? 3 : 0) + (MARKET_WORDS.test(body) ? 1 : 0) + (d === date ? 0.5 : 0);
-      if (score >= 2) out.push({ text: body, url: link ?? `https://en.wikipedia.org/wiki/${page}`, source: source || "Wikipedia Current Events", day: d, score });
+      if (named || (business && MARKET_WORDS.test(body))) out.push({ text: body, url: link ?? `https://en.wikipedia.org/wiki/${page}`, source: source || "Wikipedia Current Events", day: d, score, why: named ? `names ${country}` : "world business that day" });
     }
   }
   out.sort((a, b) => b.score - a.score);

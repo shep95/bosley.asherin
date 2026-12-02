@@ -1,3 +1,4 @@
+import { MyDesk } from "../pins";
 import { useMemo } from "react";
 import { Link } from "../nav";
 import { ArrowUpRight } from "lucide-react";
@@ -57,6 +58,7 @@ export default function Overview() {
 
   return (
     <>
+      <MyDesk />
       <section aria-label="key figures" className="srf-kpis six">
         <Kpi
           i={1}

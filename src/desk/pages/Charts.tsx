@@ -7,6 +7,7 @@ import { LiveBadge, Panel, Skeleton } from "../kit";
 import { GLOBAL, INDEXES } from "../markets";
 import { MoveChart, type ChartMove } from "../MoveChart";
 import { useSearchParams } from "../nav";
+import { PinButton } from "../pins";
 import { SunBand } from "../SunBand";
 
 interface MarkedMove extends ChartMove {
@@ -51,7 +52,7 @@ function sessionState(s: ChartData["session"]) {
 }
 
 interface RecordData {
-  items: { text: string; url: string; source: string; day: string }[];
+  items: { text: string; url: string; source: string; day: string; why: string }[];
   source: string;
   page: string;
 }
@@ -84,6 +85,7 @@ function DayRecord({ date, country }: { date: string; country: string }) {
             <p className="mt-1 flex items-center gap-3 text-[11.5px]">
               <span className="uppercase tracking-[0.14em] text-foreground/65">{s.source}</span>
               <span className="font-mono text-foreground/50">{s.day}</span>
+              <span className="text-foreground/60">{s.why}</span>
               <a className="side-more" href={s.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">read more <ArrowUpRight className="inline w-3 h-3" /></a>
             </p>
           </li>
@@ -284,7 +286,7 @@ export default function Charts() {
 
           <div className="order-1 lg:order-none flex flex-col gap-[18px] min-w-0">
             <h2 className="flex items-center gap-3 font-display text-[26px] tracking-[-0.02em] text-foreground">
-              <span className="text-[30px] leading-none">{flag(country.iso2)}</span> {country.name}
+              <span className="text-[30px] leading-none">{flag(country.iso2)}</span> {country.name} <PinButton iso={country.iso2} />
             </h2>
             {INDEXES[country.iso2] ? (
               <ChartPanel key={`i${country.iso2}`} i={3} params={{ country: country.iso2, kind: "index" }} />
