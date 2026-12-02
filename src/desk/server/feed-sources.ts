@@ -970,7 +970,7 @@ export function readLive(handle: string, html: string): LiveStream | null {
 }
 
 /**
- * Every catalogued newsroom that is on air now. Twelve channels are read at a
+ * Every catalogued newsroom that is on air now. Twenty channels are read at a
  * time, and the whole sweep stops at 22 seconds so the function always
  * answers inside its limit; `checked` says how many were actually read.
  */
@@ -987,7 +987,7 @@ export async function streams() {
       if (live) out.push(live);
     }
   };
-  await Promise.all(Array.from({ length: 12 }, worker));
+  await Promise.all(Array.from({ length: 20 }, worker));
   const order = new Map(CHANNELS.map((c, i) => [c.handle, i]));
   out.sort((a, b) => (order.get(a.handle) ?? 0) - (order.get(b.handle) ?? 0));
   return { live: out, checked, total: CHANNELS.length };
