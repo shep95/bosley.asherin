@@ -119,7 +119,7 @@ const SHOTS = [
     // nothing may scroll sideways
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (overflow > 1) issues.push(`page is ${overflow}px wider than the screen`);
-    await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+    await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: !!process.env.FULL });
     console.log(issues.length ? `✗ ${name}\n    ${issues.slice(0, 4).join("\n    ")}` : `✓ ${name}`);
     if (issues.length) failed++;
     await ctx.close();

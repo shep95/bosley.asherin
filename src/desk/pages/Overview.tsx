@@ -1,7 +1,7 @@
 import { MyDesk } from "../pins";
 import { Pulse } from "../Pulse";
 import { Stories } from "../Stories";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { Link } from "../nav";
 import { ArrowUpRight } from "lucide-react";
 import { useFeed, type ChainData, type CryptoData, type DefiData, type FxData, type NewsData } from "../api";
@@ -9,6 +9,8 @@ import { compactUsd, exact, exactUsd, int, num, signed, usd } from "../format";
 import { useLiveTicks } from "../live";
 import { AreaChart, Delta, Kpi, LiveBadge, LiveFlow, LiveNumber, NewsList, Panel, TweenNumber, Unavailable, Skeleton, usePointerGlow } from "../kit";
 import { DESKS } from "../desks";
+
+const WorldMap = lazy(() => import("../WorldMap"));
 
 function DeskCard({ to, label, blurb, i }: { to: string; label: string; blurb: string; i: number }) {
   const ref = usePointerGlow<HTMLAnchorElement>();
@@ -61,6 +63,9 @@ export default function Overview() {
   return (
     <>
       <MyDesk />
+      <Suspense fallback={<Skeleton rows={8} className="srf-card srf-pad" />}>
+        <WorldMap />
+      </Suspense>
       <section aria-label="key figures" className="srf-kpis six">
         <Kpi
           i={1}

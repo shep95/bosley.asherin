@@ -953,3 +953,12 @@ button.srf-kpi:hover { border-color: var(--srf-line-strong); transform: translat
 .story-ago { color: var(--srf-ink-2); }
 .story-line { font-size: 13.5px; line-height: 1.35; color: var(--srf-ink); opacity: 0.88; }
 .story-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 4px; }
+
+/* the world map */
+.wmap svg { display: block; width: 100%; height: auto; }
+.wmap path { fill: hsl(40 30% 82% / 0.13); stroke: hsl(40 60% 85% / 0.28); stroke-width: 0.5; vector-effect: non-scaling-stroke; transition: fill 180ms var(--srf-ease); }
+.wmap path.wmap-hot { fill: hsl(40 91% 66%); }
+.wmap a:hover path, .wmap a:focus-visible path { fill: hsl(44 100% 88%); fill-opacity: 1; stroke: hsl(44 100% 92%); }
+.wmap a { outline: none; cursor: pointer; }
+.wmap-tip { min-height: 2.8em; margin-top: 10px; font-size: 13px; line-height: 1.4; color: var(--srf-ink-2); }
+.wmap-tip strong { color: var(--srf-ink); font-weight: 500; }
