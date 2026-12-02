@@ -5,6 +5,8 @@
  * These are names only. Everything quantitative on the desk is fetched live.
  */
 
+import { CYBER, INTELLIGENCE } from "./agencies-intel";
+
 export type Region = "Africa" | "Americas" | "Asia" | "Europe" | "Middle East" | "Oceania";
 export const REGIONS: Region[] = ["Americas", "Europe", "Asia", "Middle East", "Africa", "Oceania"];
 
@@ -169,7 +171,7 @@ export interface Agency {
   name: string;
   short?: string;
   country: string;
-  kind: "Space" | "Science funding" | "Research institute" | "Defence R&D" | "Health" | "Energy" | "Standards & digital" | "Central government";
+  kind: "Space" | "Science funding" | "Research institute" | "Defence R&D" | "Health" | "Energy" | "Standards & digital" | "Central government" | "Intelligence" | "Cyber security";
 }
 
 const A = (country: string, kind: Agency["kind"], name: string, short?: string): Agency => ({ country, kind, name, short });
@@ -295,6 +297,10 @@ export const AGENCIES: Agency[] = [
   A("XX", "Standards & digital", "International Telecommunication Union", "ITU"),
   A("XX", "Research institute", "World Meteorological Organization", "WMO"),
 ];
+
+// every nation's intelligence services and national cyber agencies (see agencies-intel.ts)
+AGENCIES.push(...INTELLIGENCE.map(([country, name, short]) => A(country, "Intelligence", name, short)), ...CYBER.map(([country, name, short]) => A(country, "Cyber security", name, short)));
+
 
 export const AGENCY_KINDS = [...new Set(AGENCIES.map((a) => a.kind))];
 

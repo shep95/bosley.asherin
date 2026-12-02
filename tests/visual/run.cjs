@@ -52,12 +52,14 @@ const answer = (u) => {
   if (s === "chart") return fx.chart(u.searchParams.get("kind"));
   if (s === "living") return fx.living();
   if (s === "pulse") return fx.pulse();
+  if (s === "founders") return fx.founders();
+  if (s === "elections") return fx.elections();
   if (s === "dayrecord") return fx.dayrecord();
   if (s === "health") return { ok: 2, total: 2, checks: [{ group: "News feeds", name: "BBC world feed", ok: true, ms: 212, note: null }, { group: "Markets", name: "Coinbase Exchange", ok: true, ms: 96, note: null }] };
   return fx.FEEDS[s];
 };
 
-const DESK = ["", "news?country=JP", "live", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "founders", "agencies"];
+const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "founders", "agencies"];
 const SHOTS = [
   ["home", "/", 1440, 900, 0],
   ["home-foot", "/", 1440, 900, "end"],

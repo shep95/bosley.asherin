@@ -3,6 +3,7 @@ import { WIRES, banks, chain, crypto, defi, fx, counter, living, streams, macro,
 import { OUTLETS } from "../../desk/outlets";
 import { chartcheck, countryChart, dayRecord, globalChart, health, pulse } from "../../desk/server/markets";
 import { GLOBAL, INDEXES } from "../../desk/markets";
+import { elections, founders } from "../../desk/server/people";
 import { countryByIso } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
 import { fail, json } from "../../lib/server/http";
@@ -125,6 +126,8 @@ export const GET: APIRoute = async ({ url }) => {
     case "probe": load = probe; break;
     case "chartcheck": load = chartcheck; break;
     case "pulse": load = pulse; break;
+    case "founders": load = founders; break;
+    case "elections": load = elections; break;
     case "health": load = health; break;
     case "dayrecord": {
       const date = url.searchParams.get("date") ?? "";

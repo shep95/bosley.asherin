@@ -1,31 +1,59 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { useFeed, type NewsData } from "../api";
-import { FOUNDERS, FOUNDER_SECTORS, type Founder } from "../catalog";
-import { flag } from "../format";
-import { LiveBadge, NewsList, Panel, usePointerGlow } from "../kit";
+import { exactUsd, flag } from "../format";
+import { LiveBadge, NewsList, Panel, Skeleton, Unavailable, usePointerGlow } from "../kit";
+
+interface Founder {
+  id: string;
+  name: string;
+  company: string;
+  iso2: string | null;
+  sector: string;
+  worth: number;
+  equity: number | null;
+  other: number | null;
+  liquid: null;
+  holdings: { company: string; ticker: string; value: number }[];
+  rank: number;
+  basis: "forbes" | "stated";
+  photo: boolean;
+  credit: string | null;
+}
+interface FoundersData {
+  people: Founder[];
+  source: string;
+}
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("");
+/** $32.2 billion, $1.4 trillion: the size at a glance; the exact figure sits beside it. */
+const short = (v: number) => (v >= 1e12 ? `$${(v / 1e12).toFixed(2)} trillion` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)} billion` : `$${(v / 1e6).toFixed(0)} million`);
 
-/** A deterministic gold-to-ink monogram so every founder has a face without third-party images. */
-function Monogram({ name, size = 44 }: { name: string; size?: number }) {
+/** The person's photograph in a rounded square; their initials on gold when there is none. */
+function Face({ f, size = 52 }: { f: Founder; size?: number }) {
+  const [failed, setFailed] = useState(false);
   let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  for (const ch of f.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const hue = 30 + (h % 30);
+  const box = { width: size, height: size, borderRadius: Math.round(size * 0.28) };
+  if (f.photo && !failed) {
+    return <img className="face" src={`/api/face?p=${f.id}`} alt="" width={size} height={size} loading="lazy" decoding="async" style={box} onError={() => setFailed(true)} />;
+  }
   return (
     <span
       aria-hidden="true"
-      className="grid place-items-center rounded-full font-display shrink-0"
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.38,
-        color: `hsl(${hue} 70% 86%)`,
-        background: `radial-gradient(circle at 30% 25%, hsl(${hue} 60% 40% / 0.9), hsl(${hue} 40% 12%) 70%)`,
-        boxShadow: `inset 0 1px 0 hsl(${hue} 80% 80% / 0.35), 0 0 0 1px hsl(${hue} 60% 50% / 0.25)`,
-      }}
+      className="face grid place-items-center font-display shrink-0"
+      style={{ ...box, fontSize: size * 0.36, color: `hsl(${hue} 70% 86%)`, background: `radial-gradient(circle at 30% 25%, hsl(${hue} 60% 40% / 0.9), hsl(${hue} 40% 12%) 70%)` }}
     >
-      {initials(name)}
+      {initials(f.name)}
+    </span>
+  );
+}
+
+function Worth({ f }: { f: Founder }) {
+  return (
+    <span className="block text-[11.5px] text-foreground/70 mt-1 font-mono">
+      equity {f.equity != null ? short(f.equity) : "not listed"} <span className="text-foreground/40">/</span> liquid n/a
     </span>
   );
 }
@@ -41,31 +69,48 @@ function FounderCard({ f, active, onPick, i }: { f: Founder; active: boolean; on
       className={`pane p-3.5 text-left flex items-center gap-3 srf-reveal ${active ? "!border-[hsl(var(--gold-mid)/0.55)]" : ""}`}
       style={{ "--i": Math.min(i, 16) } as React.CSSProperties}
     >
-      <Monogram name={f.name} />
-      <span className="min-w-0">
-        <span className="block text-[14px] text-foreground truncate">{f.name}</span>
-        <span className="block text-[12px] text-foreground/45 truncate">
-          {flag(f.country)} {f.company}
+      <Face f={f} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className="text-[14px] text-foreground truncate">{f.name}</span>
+          <span className="ml-auto text-[10.5px] font-mono text-[hsl(40_91%_75%)]">{f.rank}</span>
         </span>
+        <span className="block text-[12px] text-foreground/60 truncate">
+          {f.iso2 ? `${flag(f.iso2)} ` : ""}
+          {f.company}
+        </span>
+        <Worth f={f} />
       </span>
     </button>
   );
 }
 
+/**
+ * One hundred founders: who they are, what their shares are worth, and the
+ * news on each. Worth comes from Forbes' own real-time record; photographs
+ * from Wikimedia Commons. What anyone holds in cash is published nowhere,
+ * so "liquid" says so.
+ */
 export default function Founders() {
-  const [sector, setSector] = useState<Founder["sector"] | "all">("all");
+  const feed = useFeed<FoundersData>("founders");
+  const [sector, setSector] = useState("all");
   const [find, setFind] = useState("");
-  const [who, setWho] = useState<Founder | null>(null);
+  const [whoId, setWhoId] = useState<string | null>(null);
+  const people = feed.data?.data.people ?? [];
+  const who = people.find((p) => p.id === whoId) ?? null;
+  const sectors = useMemo(() => [...new Set(people.map((p) => p.sector))].sort(), [people]);
 
   const list = useMemo(() => {
     const n = find.trim().toLowerCase();
-    return FOUNDERS.filter((f) => (sector === "all" || f.sector === sector) && (!n || `${f.name} ${f.company}`.toLowerCase().includes(n)));
-  }, [sector, find]);
+    return people.filter((f) => (sector === "all" || f.sector === sector) && (!n || `${f.name} ${f.company}`.toLowerCase().includes(n)));
+  }, [people, sector, find]);
 
-  // The combined wire tracks the first twenty in view (one query, CDN-cached).
   const wireNames = list.slice(0, 20).map((f) => `"${f.name}"`).join(" OR ");
-  const wire = useFeed<NewsData>("news", { q: wireNames || '"Elon Musk"', w: "1d" }, !who);
+  const wire = useFeed<NewsData>("news", { q: wireNames, w: "1d" }, !who && wireNames.length > 0);
   const person = useFeed<NewsData>("news", { q: who ? `"${who.name}"` : "", w: "7d" }, !!who);
+
+  if (feed.isLoading) return <Skeleton rows={12} className="srf-card srf-pad" />;
+  if (feed.error || !people.length) return <Panel><Unavailable error={feed.error} onRetry={feed.refetch} /></Panel>;
 
   return (
     <div className="grid gap-[18px] lg:grid-cols-[1fr_1.05fr] items-start">
@@ -77,22 +122,25 @@ export default function Founders() {
               <span className="srf-sr">Find a founder</span>
               <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a founder or company" />
             </label>
-            <span className="text-[12px] font-mono text-foreground/40">{list.length} / 100</span>
+            <span className="text-[12px] font-mono text-foreground/60">{list.length} / {people.length}</span>
           </div>
           <div className="srf-chips mt-3">
             <button type="button" className="srf-chip !h-7 !text-[12px]" aria-pressed={sector === "all"} onClick={() => setSector("all")}>
               All sectors
             </button>
-            {FOUNDER_SECTORS.map((s) => (
+            {sectors.map((s) => (
               <button key={s} type="button" className="srf-chip !h-7 !text-[12px]" aria-pressed={sector === s} onClick={() => setSector(s)}>
                 {s}
               </button>
             ))}
           </div>
+          <p className="srf-hint mt-3">
+            Equity is the listed shares each person holds, valued share by share. Liquid means cash in hand: no public record gives it for anyone, so it reads n/a for all. {feed.data?.data.source}.
+          </p>
         </Panel>
         <div className="grid gap-2.5 sm:grid-cols-2">
           {list.map((f, i) => (
-            <FounderCard key={f.name} f={f} i={i} active={who?.name === f.name} onPick={() => setWho(who?.name === f.name ? null : f)} />
+            <FounderCard key={f.id} f={f} i={i} active={who?.id === f.id} onPick={() => setWhoId(who?.id === f.id ? null : f.id)} />
           ))}
         </div>
       </div>
@@ -102,26 +150,62 @@ export default function Founders() {
           <Panel
             i={2}
             title={
-              <span className="flex items-center gap-3">
-                <Monogram name={who.name} size={52} />
+              <span className="flex items-center gap-4">
+                <Face f={who} size={72} />
                 <span>
                   {who.name}
-                  <span className="block text-[13px] font-sans text-foreground/45 tracking-normal mt-0.5">
-                    {flag(who.country)} {who.company} · {who.sector}
+                  <span className="block text-[13px] font-sans text-foreground/65 tracking-normal mt-0.5">
+                    {who.iso2 ? `${flag(who.iso2)} ` : ""}
+                    {who.company} · {who.sector}
                   </span>
                 </span>
               </span>
             }
             actions={
-              <span className="flex items-center gap-3">
-                <LiveBadge at={person.data?.at} fetching={person.isFetching} />
-                <button className="srf-clear" onClick={() => setWho(null)}>
-                  all founders
-                </button>
-              </span>
+              <button className="srf-clear" onClick={() => setWhoId(null)}>
+                all founders
+              </button>
             }
           >
-            <NewsList items={person.data?.data.items} loading={person.isLoading} error={person.error} onRetry={person.refetch} limit={14} lead />
+            <dl className="worth">
+              <div>
+                <dt>Equity</dt>
+                <dd>{who.equity != null ? <>{short(who.equity)} <span>{exactUsd(Math.round(who.equity))}</span></> : "no listed shares on the record"}</dd>
+              </div>
+              <div>
+                <dt>Liquid</dt>
+                <dd>n/a <span>cash in hand is published by no one</span></dd>
+              </div>
+              {who.basis === "forbes" && (
+                <div>
+                  <dt>Net worth</dt>
+                  <dd>{short(who.worth)} <span>Forbes' estimate, all assets</span></dd>
+                </div>
+              )}
+              {who.other != null && who.other > 0 && (
+                <div>
+                  <dt>Other assets</dt>
+                  <dd>{short(who.other)} <span>private companies, cash and property together</span></dd>
+                </div>
+              )}
+            </dl>
+            {who.holdings.length > 0 && (
+              <p className="srf-hint">Listed shares: {who.holdings.map((h) => `${h.company}${h.ticker ? ` (${h.ticker})` : ""} ${short(h.value)}`).join(" · ")}.</p>
+            )}
+            <p className="srf-hint">
+              {who.basis === "stated" ? "This figure is stated by Aureon. It is not from the Forbes record, and has not been checked against one." : "Figures from Forbes' real-time record."}
+              {who.credit && (
+                <>
+                  {" "}
+                  <a className="side-more !ml-0" href={who.credit} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">photograph: Wikimedia Commons ↗</a>
+                </>
+              )}
+            </p>
+            <div className="flex items-center justify-between mt-4 mb-1">
+              <p className="srf-flabel !mb-0">In the news, last seven days</p>
+              <LiveBadge at={person.data?.at} fetching={person.isFetching} />
+            </div>
+            <NewsList items={person.data?.data.items} loading={person.isLoading} error={person.error} onRetry={person.refetch} limit={12} />
           </Panel>
         ) : (
           <Panel i={2} title="The founders' wire" sub="Every story mentioning the founders in view, last 24 hours. Choose a person for their own file." actions={<LiveBadge at={wire.data?.at} fetching={wire.isFetching} />}>

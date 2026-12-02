@@ -28,6 +28,7 @@ const INDEX: (Hit & { hay: string })[] = [
   ...Object.entries(INDEXES).map(([iso, x]) => ({ group: "Benchmarks", title: x.name, sub: `${x.venue} stock index`, href: `/global/charts?country=${iso}` })),
   ...Object.entries(OUTLETS).flatMap(([iso, list]) => list.map((o) => ({ group: "Newsrooms", title: o.name, sub: `${flag(iso)} ${o.indie ? "independent / local" : "national"}`, href: `/global/news?country=${iso}` }))),
   ...CHANNELS.map((c) => ({ group: "Live channels", title: c.name, sub: `${flag(c.iso2)} ${c.place ?? c.scope}`, href: "/global/live" })),
+  { group: "Founders", title: "Asher Newton", sub: "Aureon", href: "/global/founders" },
   ...FOUNDERS.map((f) => ({ group: "Founders", title: f.name, sub: f.company, href: "/global/founders" })),
   ...AGENCIES.map((a) => ({ group: "Agencies", title: a.short ? `${a.short} · ${a.name}` : a.name, sub: a.kind, href: "/global/agencies" })),
 ].map((h) => ({ ...h, hay: `${h.title} ${h.sub ?? ""}`.toLowerCase() }));

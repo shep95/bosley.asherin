@@ -3,6 +3,7 @@ export const DESKS = [
   { to: "/global", label: "Overview", end: true, title: "The world, live", blurb: "Markets, money, chains and headlines from every desk, on one glass page." },
   { to: "/global/news", label: "World news", title: "Every country's news", blurb: "Any nation, straight from its own newsrooms. Choose the outlets you trust, then narrow to any state or city." },
   { to: "/global/live", label: "Livestreams", title: "Live news, everywhere", blurb: "Every newsroom broadcasting this minute, from worldwide networks to city stations. Watch any of them here." },
+  { to: "/global/elections", label: "Elections", title: "Every nation's vote", blurb: "National elections and referendums around the world: voting today, coming up, just held, each with its date and its record." },
   { to: "/global/charts", label: "Charts", title: "Every market, marked", blurb: "Each country's stock index and currency over a year, with every jump and dump marked and what its own press was reporting that day." },
   { to: "/global/country", label: "Country file", title: "One country, everything", blurb: "Any country's figures, markets and press in one place. Add a second country to see them side by side." },
   { to: "/global/countries", label: "Economies", title: "Every economy", blurb: "GDP, growth, inflation, debt and jobs for every country the World Bank reports, with each nation's live headlines." },
@@ -11,6 +12,6 @@ export const DESKS = [
   { to: "/global/banks", label: "Banks", title: "Central banks & money", blurb: "Policy rates from the BIS, banking-system health from the World Bank, and the dollar against the world." },
   { to: "/global/crypto", label: "Crypto", title: "Blockchains, live", blurb: "The top 100 assets, Bitcoin's network in real time, DeFi value locked by chain and the stablecoin supply." },
   { to: "/global/technology", label: "Technology", title: "Technology by nation", blurb: "What every country is building — AI, chips, space, quantum, biotech — and how much it spends on research." },
-  { to: "/global/founders", label: "Founders", title: "The founders' wire", blurb: "News on one hundred of the world's most consequential entrepreneurs, person by person." },
-  { to: "/global/agencies", label: "Agencies", title: "Agencies & laboratories", blurb: "Space agencies, science funders, national labs and defence research from every continent." },
+  { to: "/global/founders", label: "Founders", title: "The founders' wire", blurb: "One hundred founders, each with a photograph, what their shares are worth, and the news on them, person by person." },
+  { to: "/global/agencies", label: "Agencies", title: "Agencies & laboratories", blurb: "Space agencies, science funders, national labs, and every nation\'s intelligence services and cyber agencies on the public record." },
 ];

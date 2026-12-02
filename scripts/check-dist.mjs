@@ -17,10 +17,10 @@ if (!/\[hidden\]\{display:none!important\}/.test(css.replace(/\s/g, ""))) fails.
 // on-demand routes run behind edge middleware: a shared cache (s-maxage) there
 // once served one api's answer for another. server responses are never shared-cached.
 const walk = async (d) => (await Promise.all((await readdir(d, { withFileTypes: true })).map((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]))).flat();
-// the one exception is the global desk's read-only data relay, whose answers are
-// identical for every reader; it was verified not to leak into the writing routes.
+// the exceptions are the global desk's read-only relays (data and photographs), whose
+// answers are identical for every reader; verified not to leak into the writing routes.
 for (const f of await walk("src/pages")) {
-  if (f.replaceAll("\\", "/").endsWith("src/pages/api/feed.ts")) continue;
+  if (/src\/pages\/api\/(feed|face)\.ts$/.test(f.replaceAll("\\", "/"))) continue;
   if (/s-maxage|stale-while-revalidate|cdn-cache-control/i.test(await readFile(f, "utf8"))) fails.push(`${f} sets a shared cache on a server route`);
 }
 if (fails.length) { console.error("dist check failed:\n- " + fails.join("\n- ")); process.exit(1); }
