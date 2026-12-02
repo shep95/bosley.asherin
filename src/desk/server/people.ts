@@ -91,7 +91,8 @@ export async function founders() {
       })
       .filter((h) => h.value > 0 && h.company);
     // equity in dollars is Forbes' own arithmetic: net worth less everything that is not a listed holding
-    const other = typeof r.privateAssetsWorth === "number" ? r.privateAssetsWorth * 1e6 : null;
+    // Forbes nets debts into this figure, so it can dip below zero; equity is never shown above net worth
+    const other = typeof r.privateAssetsWorth === "number" ? Math.max(0, r.privateAssetsWorth * 1e6) : null;
     const equity = holdings.length && other != null ? Math.max(0, r.finalWorth! * 1e6 - other) : 0;
     return {
       id: r.uri ?? r.personName!.toLowerCase().replace(/[^a-z]+/g, "-"),
