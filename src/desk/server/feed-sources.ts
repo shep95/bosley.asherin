@@ -688,6 +688,8 @@ const strip = ({ summary: _s, ...rest }: NewsItem) => rest;
 /* ============================================================ other side */
 
 /** Every story a nation's own newsrooms carry right now, summaries included. */
+export const pressOf = (country: string) => press(country);
+
 async function press(country: string): Promise<NewsItem[]> {
   const res = await Promise.allSettled((OUTLETS[country] ?? []).map((x) => readFeed(x.url, x.name)));
   return res.flatMap((r) => (r.status === "fulfilled" ? r.value.slice(0, 60) : []));

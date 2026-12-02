@@ -1,6 +1,9 @@
 import type { APIRoute } from "astro";
 import { WIRES, banks, chain, crypto, defi, fx, counter, living, streams, macro, outlets, pubcheck, probe, search, tech, wealth, wire } from "../../desk/server/feed-sources";
 import { OUTLETS } from "../../desk/outlets";
+import { chartcheck, countryChart, globalChart } from "../../desk/server/markets";
+import { GLOBAL, INDEXES } from "../../desk/markets";
+import { countryByIso } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
 import { fail, json } from "../../lib/server/http";
 
@@ -112,6 +115,23 @@ export const GET: APIRoute = async ({ url }) => {
       break;
     }
     case "probe": load = probe; break;
+    case "chartcheck": load = chartcheck; break;
+    case "chart": {
+      const id = (url.searchParams.get("id") ?? "").toLowerCase();
+      if (id) {
+        if (!Object.hasOwn(GLOBAL, id)) return fail(400, "benchmark");
+        key = `chart:g:${id}`;
+        load = () => globalChart(id);
+        break;
+      }
+      const country = (url.searchParams.get("country") ?? "").toUpperCase();
+      const kind = url.searchParams.get("kind") === "fx" ? "fx" : "index";
+      if (!countryByIso.has(country) && country !== "HK") return fail(400, "country");
+      if (kind === "index" && !Object.hasOwn(INDEXES, country)) return fail(404, "no public stock index for this country");
+      key = `chart:${kind}:${country}`;
+      load = () => countryChart(country, kind);
+      break;
+    }
     case "crypto": load = crypto; break;
     case "chain": load = chain; break;
     case "defi": load = defi; break;

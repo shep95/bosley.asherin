@@ -18,10 +18,11 @@ export const SOURCES = {
   banks: { ttl: 21_600, poll: 0 },
   wealth: { ttl: 21_600, poll: 0 },
   living: { ttl: 21_600, poll: 0 },
+  chart: { ttl: 300, poll: 300 },
 } as const;
 
 export type Source = keyof typeof SOURCES;
 export const isSource = (s: string): s is Source => Object.hasOwn(SOURCES, s);
 
 /** Server-only upkeep sources: not polled by any desk. */
-export const UPKEEP = { pubcheck: { ttl: 600 }, probe: { ttl: 60 } } as const;
+export const UPKEEP = { pubcheck: { ttl: 600 }, probe: { ttl: 60 }, chartcheck: { ttl: 300 } } as const;

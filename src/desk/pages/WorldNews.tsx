@@ -152,26 +152,43 @@ export default function WorldNews() {
               <p className="srf-flabel">
                 2 · which outlets? <span className="normal-case tracking-normal text-foreground/60">tap to include or leave out · remembered on this device</span>
               </p>
-              <div className="srf-chips">
-                {outlets.map((x) => {
-                  const on = chosen.includes(x.id);
-                  const h = health.get(x.id);
-                  return (
-                    <button
-                      key={x.id}
-                      type="button"
-                      className="srf-chip"
-                      aria-pressed={on}
-                      onClick={() => toggle(x.id)}
-                      title={h && !h.ok ? "not answering right now" : x.lang ? `in ${x.lang}` : undefined}
-                    >
-                      {on ? <Check /> : null}
-                      {x.name}
-                      {x.lang && <span className="srf-chip-n uppercase">{x.lang}</span>}
-                      {h && on && <span className={`w-1.5 h-1.5 rounded-full ${h.ok ? "bg-[hsl(140_70%_72%)]" : "bg-[hsl(8_100%_78%)]"}`} aria-hidden="true" />}
-                    </button>
-                  );
-                })}
+              {[
+                { label: "well known", list: outlets.filter((x) => !x.indie) },
+                { label: "lesser-known · independent and local", list: outlets.filter((x) => x.indie) },
+              ]
+                .filter((g) => g.list.length > 0)
+                .map((g) => (
+                  <div key={g.label} className="mb-2.5">
+                    <p className="text-[11px] tracking-[0.04em] text-foreground/60 mb-1.5">{g.label}</p>
+                    <div className="srf-chips">
+                      {g.list.map((x) => {
+                        const on = chosen.includes(x.id);
+                        const h = health.get(x.id);
+                        return (
+                          <button
+                            key={x.id}
+                            type="button"
+                            className="srf-chip"
+                            aria-pressed={on}
+                            onClick={() => toggle(x.id)}
+                            title={h && !h.ok ? "not answering right now" : x.lang ? `in ${x.lang}` : undefined}
+                          >
+                            {on ? <Check /> : null}
+                            {x.name}
+                            {x.lang && <span className="srf-chip-n uppercase">{x.lang}</span>}
+                            {h && on && <span className={`w-1.5 h-1.5 rounded-full ${h.ok ? "bg-[hsl(140_70%_72%)]" : "bg-[hsl(8_100%_78%)]"}`} aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              <div className="flex flex-wrap gap-3 mt-1">
+                {outlets.some((x) => x.indie) && outlets.some((x) => !x.indie) && (
+                  <button type="button" className="srf-clear !text-[12.5px]" onClick={() => save(outlets.filter((x) => x.indie).map((x) => x.id))}>
+                    only the lesser-known
+                  </button>
+                )}
                 {chosen.length !== all.length && (
                   <button type="button" className="srf-clear !text-[12.5px]" onClick={() => save(all)}>
                     all of them
