@@ -135,7 +135,7 @@ export default function Founders() {
             ))}
           </div>
           <p className="srf-hint mt-3">
-            Equity is the listed shares each person holds, valued share by share. Liquid means cash in hand: no public record gives it for anyone, so it reads n/a for all. {feed.data?.data.source}.
+            Equity is the dollar value of the listed shares each person holds. Liquid means cash in hand: no public record gives it for anyone, so it reads n/a for all. {feed.data?.data.source}.
           </p>
         </Panel>
         <div className="grid gap-2.5 sm:grid-cols-2">
@@ -190,7 +190,7 @@ export default function Founders() {
               )}
             </dl>
             {who.holdings.length > 0 && (
-              <p className="srf-hint">Listed shares: {who.holdings.map((h) => `${h.company}${h.ticker ? ` (${h.ticker})` : ""} ${short(h.value)}`).join(" · ")}.</p>
+              <p className="srf-hint">Listed holdings, largest first: {who.holdings.map((h) => `${h.company}${h.ticker ? ` (${h.ticker})` : ""}`).join(" · ")}.</p>
             )}
             <p className="srf-hint">
               {who.basis === "stated" ? "This figure is stated by Aureon. It is not from the Forbes record, and has not been checked against one." : "Figures from Forbes' real-time record."}

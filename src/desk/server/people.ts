@@ -5,8 +5,9 @@ import { COUNTRIES } from "../catalog";
  *
  *  founders   Forbes' real-time list (its public feed): each person's
  *             estimated net worth, and their listed shareholdings share by
- *             share, which is the "equity" figure here (shares × the price
- *             Forbes last recorded). What they hold in cash is published by
+ *             share. "Equity" here is the dollar value of those listed
+ *             holdings by Forbes' own arithmetic (net worth less everything
+ *             that is not a listed holding). What they hold in cash is published by
  *             no one, so "liquid" is shown as not published, never guessed.
  *  photos     Wikipedia's lead photograph of each person (Wikimedia Commons,
  *             freely licensed), relayed by /api/face so a reader's browser
@@ -81,14 +82,17 @@ export async function founders() {
   const made = rows.filter((r) => r.selfMade && r.personName && typeof r.finalWorth === "number").slice(0, 99);
   if (made.length < 20) throw new Error("forbes shape");
   const list: FounderRow[] = made.map((r) => {
+    // what they hold, by name; sized in each stock's own currency, so only the order is used
     const holdings = (r.financialAssets ?? [])
       .map((a) => {
         const price = a.currentPrice ?? a.sharePrice ?? 0;
         const each = a.exerciseOptionPrice != null ? Math.max(0, price - a.exerciseOptionPrice) : price;
-        return { company: a.companyName ?? "", ticker: (a.ticker ?? "").replace(/-[A-Z]{2}$/, ""), value: (a.numberOfShares ?? 0) * each * (a.exchangeRate ?? 1) };
+        return { company: a.companyName ?? "", ticker: (a.ticker ?? "").replace(/-[A-Z]{2}$/, ""), value: (a.numberOfShares ?? 0) * each };
       })
-      .filter((h) => h.value > 0);
-    const equity = holdings.reduce((s, h) => s + h.value, 0);
+      .filter((h) => h.value > 0 && h.company);
+    // equity in dollars is Forbes' own arithmetic: net worth less everything that is not a listed holding
+    const other = typeof r.privateAssetsWorth === "number" ? r.privateAssetsWorth * 1e6 : null;
+    const equity = holdings.length && other != null ? Math.max(0, r.finalWorth! * 1e6 - other) : 0;
     return {
       id: r.uri ?? r.personName!.toLowerCase().replace(/[^a-z]+/g, "-"),
       name: r.personName!.replace(/\s*&\s*family$/i, ""),
@@ -96,10 +100,10 @@ export async function founders() {
       iso2: isoOf(r.countryOfCitizenship),
       sector: r.industries?.[0] ?? "Other",
       worth: r.finalWorth! * 1e6,
-      equity: holdings.length ? equity : null,
-      other: typeof r.privateAssetsWorth === "number" ? r.privateAssetsWorth * 1e6 : null,
+      equity: holdings.length && other != null ? equity : null,
+      other,
       liquid: null,
-      holdings: holdings.sort((a, b) => b.value - a.value).slice(0, 4),
+      holdings: [...new Map(holdings.sort((a, b) => b.value - a.value).map((h) => [h.company, h])).values()].slice(0, 4),
       rank: r.rank ?? 0,
       basis: "forbes",
       photo: false,
