@@ -21,6 +21,7 @@ export const SOURCES = {
   chart: { ttl: 300, poll: 300 },
   dayrecord: { ttl: 43_200, poll: 0 },
   pulse: { ttl: 300, poll: 300 },
+  stories: { ttl: 300, poll: 300 },
   founders: { ttl: 900, poll: 900 },
   elections: { ttl: 21_600, poll: 0 },
 } as const;

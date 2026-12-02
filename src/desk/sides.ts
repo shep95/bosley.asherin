@@ -138,6 +138,9 @@ const US_SHORT = wordRe("US", "u");
 /** Which country a publisher belongs to, from the outlet catalogue. */
 const HOME = new Map<string, string>(Object.entries(OUTLETS).flatMap(([iso, xs]) => xs.map((x) => [x.name.toLowerCase(), iso] as [string, string])));
 
+/** The country a newsroom publishes from, when it is in the catalogue. */
+export const homeOf = (source: string): string | null => HOME.get(source.toLowerCase()) ?? null;
+
 /** Countries the headline names, in the order they appear. */
 export function named(title: string): string[] {
   const hits: [string, number][] = [];

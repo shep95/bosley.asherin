@@ -52,6 +52,7 @@ const answer = (u) => {
   if (s === "chart") return fx.chart(u.searchParams.get("kind"));
   if (s === "living") return fx.living();
   if (s === "pulse") return fx.pulse();
+  if (s === "stories") return fx.stories();
   if (s === "founders") return fx.founders();
   if (s === "elections") return fx.elections();
   if (s === "dayrecord") return fx.dayrecord();

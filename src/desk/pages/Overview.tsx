@@ -1,5 +1,6 @@
 import { MyDesk } from "../pins";
 import { Pulse } from "../Pulse";
+import { Stories } from "../Stories";
 import { useMemo } from "react";
 import { Link } from "../nav";
 import { ArrowUpRight } from "lucide-react";
@@ -87,6 +88,7 @@ export default function Overview() {
       </section>
 
       <Pulse />
+      <Stories />
 
       <div className="grid gap-[18px] lg:grid-cols-[1.35fr_1fr]">
         <Panel i={2} title="Top of the wire" sub={world.data ? `Straight from ${world.data.data.via}.` : "Straight from the newsrooms' own feeds."} actions={<LiveBadge at={world.data?.at} fetching={world.isFetching} />}>

@@ -1,5 +1,5 @@
 import { OUTLETS } from "../outlets";
-import { keywords, named, overlap } from "../sides";
+import { homeOf, keywords, named, overlap } from "../sides";
 import { CHANNELS } from "../streams";
 /**
  * Upstream sources for the Global Desk — straight from the origin wherever
@@ -745,6 +745,85 @@ export async function pulseCounts() {
   return { countries, read: pool.length, outlets: new Set(pool.map((i) => i.source)).size };
 }
 
+/* =============================================================== stories */
+
+export interface Story {
+  /** the headline most of the others share words with */
+  title: string;
+  /** countries the coverage names, most named first */
+  about: string[];
+  /** one telling per newsroom, newest first */
+  tellings: { title: string; url: string; source: string; published: string | null; iso2: string | null; region: string | null }[];
+  regions: number;
+}
+
+/**
+ * Groups headlines that report one event. Pure, so it can be tested: two
+ * headlines join when they share three meaning words, or two plus a named
+ * country, and a group is kept only when three newsrooms carry it.
+ */
+export function cluster(items: (NewsItem & { region?: string | null })[], minNewsrooms = 3): Story[] {
+  const rows = items.map((i) => ({ i, words: keywords(i.title), named: new Set(named(i.title)) }));
+  // rare words tell stories apart; a word in a tenth of all headlines tells nothing
+  const seenIn = new Map<string, number>();
+  for (const r of rows) for (const w of r.words) seenIn.set(w, (seenIn.get(w) ?? 0) + 1);
+  const common = new Set([...seenIn].filter(([, n]) => n > Math.max(8, rows.length / 10)).map(([w]) => w));
+  const groups: { rows: typeof rows; words: Map<string, number> }[] = [];
+  for (const r of rows) {
+    let best: (typeof groups)[number] | null = null;
+    let bestScore = 0;
+    for (const g of groups) {
+      let shared = 0;
+      // against the words at least a third of the group uses, so a group cannot drift
+      for (const w of r.words) if (!common.has(w) && (g.words.get(w) ?? 0) * 3 >= g.rows.length) shared++;
+      const sameCountry = g.rows.some((x) => [...x.named].some((c) => r.named.has(c)));
+      if ((shared >= 3 || (shared >= 2 && sameCountry)) && shared > bestScore) {
+        best = g;
+        bestScore = shared;
+      }
+    }
+    if (best) {
+      best.rows.push(r);
+      for (const w of r.words) best.words.set(w, (best.words.get(w) ?? 0) + 1);
+    } else groups.push({ rows: [r], words: new Map([...r.words].map((w) => [w, 1])) });
+  }
+  return groups
+    .map((g) => {
+      // one telling per newsroom: its newest
+      const per = new Map<string, (typeof rows)[number]>();
+      for (const r of [...g.rows].sort((a, b) => (b.i.published ?? "").localeCompare(a.i.published ?? ""))) if (!per.has(r.i.source)) per.set(r.i.source, r);
+      const kept = [...per.values()];
+      const lead = kept.reduce((a, b) => {
+        const score = (r: typeof a) => [...r.words].reduce((n, w) => n + (g.words.get(w) ?? 0), 0) / Math.sqrt(Math.max(1, r.words.size));
+        return score(b) > score(a) ? b : a;
+      });
+      const counts = new Map<string, number>();
+      for (const r of kept) for (const c of r.named) counts.set(c, (counts.get(c) ?? 0) + 1);
+      const tellings = kept.map((r) => ({ title: r.i.title, url: r.i.url, source: r.i.source, published: r.i.published, iso2: homeOf(r.i.source), region: r.i.region ?? null }));
+      return { title: lead.i.title, about: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c]) => c), tellings, regions: new Set(tellings.map((t) => t.region).filter(Boolean)).size };
+    })
+    .filter((s) => s.tellings.length >= minNewsrooms)
+    .sort((a, b) => b.regions - a.regions || b.tellings.length - a.tellings.length)
+    .slice(0, 12);
+}
+
+/** One event, every newsroom's telling: the world wire's last day and a half, grouped by event. */
+export async function stories() {
+  const feeds = WIRES.world!;
+  const results = await Promise.allSettled(feeds.map(([pub, url]) => readFeed(url, pub)));
+  const pool = results.flatMap((r, k) =>
+    r.status === "fulfilled"
+      ? [...r.value]
+          .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
+          .slice(0, 30)
+          .filter((i) => !i.published || Date.now() - Date.parse(i.published) < 36 * 3_600_000)
+          .map((i) => ({ ...strip(i), region: feeds[k]![2] ?? null }))
+      : [],
+  );
+  if (!pool.length) throw new Error("no feed answered");
+  return { stories: cluster(pool), read: pool.length, newsrooms: new Set(pool.map((i) => i.source)).size };
+}
+
 /* ============================================================ other side */
 
 /** Every story a nation's own newsrooms carry right now, summaries included. */
@@ -813,6 +892,16 @@ export async function pubcheck(part = 0) {
  * Upkeep: which keyless market-data sources answer this server. A fixed
  * list; nothing from the browser is ever fetched.
  */
+/** The shape of an answer: keys and one sample value each, so a parser can be written against it. */
+function skeleton(v: unknown, depth: number): unknown {
+  if (Array.isArray(v)) return v.length ? [skeleton(v[0], depth + 1), `×${v.length}`] : [];
+  if (v && typeof v === "object") {
+    if (depth > 5) return "{…}";
+    return Object.fromEntries(Object.entries(v).slice(0, 40).map(([k, x]) => [k, skeleton(x, depth + 1)]));
+  }
+  return typeof v === "string" ? v.slice(0, 60) : v;
+}
+
 export async function probe() {
   const WIKI = { "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" };
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
@@ -820,25 +909,16 @@ export async function probe() {
   const sparql = (q: string) => `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`;
   const J = { accept: "application/json" };
   const targets: [string, string, Record<string, string>?][] = [
-    ["ryanair-fares", `https://www.ryanair.com/api/farfnd/v4/oneWayFares?departureAirportIataCode=DUB&outboundDepartureDateFrom=${day(7)}&outboundDepartureDateTo=${day(37)}&currency=EUR&limit=5`, J],
-    ["ryanair-airports", "https://www.ryanair.com/api/views/locate/5/airports/en/active", J],
-    ["easyjet-fares", "https://www.easyjet.com/api/routepricing/v3/searchfares/GetLowestDailyFares?departureAirport=LGW&arrivalAirport=AMS&currency=GBP", J],
-    ["wizz-meta", "https://wizzair.com/buildnumber", J],
-    ["airasia", `https://k.airasia.com/shopprice-pwa/0/0/KUL/SIN/${day(14)}/1/0/0`, J],
-    ["flix-cities", "https://global.api.flixbus.com/search/autocomplete/cities?q=berlin&lang=en&country=de&flixbus_cities_only=false", J],
+    ["ryanair-fares", `https://www.ryanair.com/api/farfnd/v4/oneWayFares?departureAirportIataCode=DUB&outboundDepartureDateFrom=${day(7)}&outboundDepartureDateTo=${day(37)}&currency=EUR&limit=2`, J],
     ["flix-search", `https://global.api.flixbus.com/search/service/v4/search?from_city_id=40d8f682-8646-11e6-9066-549f350fcb0c&to_city_id=40d91e53-8646-11e6-9066-549f350fcb0c&departure_date=${dmy(7)}&products=%7B%22adult%22%3A1%7D&currency=EUR&locale=en&search_by=cities&include_after_midnight_rides=1`, J],
-    ["flix-network", "https://global.api.flixbus.com/cms/cities?language=en&country=DE&limit=5", J],
-    ["carnival", "https://www.carnival.com/cruisesearch/api/search?pageNumber=1&numadults=2&pagesize=4&sort=fromprice&showBest=true&async=true&currency=USD&locality=1", J],
-    ["ncl", "https://www.ncl.com/api/v2/vacations/search?pageSize=4", J],
-    ["msc", "https://www.msccruises.com/api/sitecore/Search/GetCruises?pageSize=4", J],
-    ["hurtigruten", "https://www.hurtigruten.com/api/voyages?limit=4", J],
-    ["royal", "https://www.royalcaribbean.com/ajax/cruises/searchbody?currentPage=0&action=update", J],
-    ["cruisemapper", "https://www.cruisemapper.com/ports", {}],
-    ["opensky", "https://opensky-network.org/api/states/all?lamin=45&lomin=5&lamax=47&lomax=7", J],
-    ["wd-owner", sparql('SELECT ?site ?itemLabel ?ownerLabel WHERE { VALUES ?site { <https://www.bbc.com/> <https://www.lemonde.fr/> <https://www.nytimes.com/> <https://www.aljazeera.com/> <https://www.rt.com/> } ?item wdt:P856 ?site. OPTIONAL { ?item wdt:P127 ?owner } SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 30'), WIKI],
-    ["wd-flag-carriers", sparql('SELECT ?aLabel ?iso ?site ?iata WHERE { ?a wdt:P31/wdt:P279* wd:Q46970; wdt:P17 ?c; wdt:P856 ?site; wdt:P229 ?iata. ?c wdt:P297 ?iso. FILTER NOT EXISTS { ?a wdt:P576 ?end } } LIMIT 5'), WIKI],
-    ["wd-cruise", sparql('SELECT ?aLabel ?iso ?site WHERE { ?a wdt:P31 wd:Q1057911; wdt:P856 ?site. OPTIONAL { ?a wdt:P17 ?c. ?c wdt:P297 ?iso } FILTER NOT EXISTS { ?a wdt:P576 ?end } SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 5'), WIKI],
-    ["wd-bus", sparql('SELECT ?aLabel ?iso ?site WHERE { ?a wdt:P31 wd:Q1341478; wdt:P856 ?site; wdt:P17 ?c. ?c wdt:P297 ?iso. FILTER NOT EXISTS { ?a wdt:P576 ?end } SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 5'), WIKI],
+    ["flix-cities-us", "https://global.api.flixbus.com/search/autocomplete/cities?q=new%20york&lang=en&flixbus_cities_only=false", J],
+    ["flix-reach", "https://global.api.flixbus.com/cms/cities/40d8f682-8646-11e6-9066-549f350fcb0c/reachable?language=en&limit=5", J],
+    ["carnival", "https://www.carnival.com/cruisesearch/api/search?pageNumber=1&numadults=2&pagesize=3&sort=fromprice&showBest=true&async=true&currency=USD&locality=1", J],
+    ["ncl", "https://www.ncl.com/api/v2/vacations/search?pageSize=3", J],
+    ["ncl-sorted", "https://www.ncl.com/api/v2/vacations/search?pageSize=3&sort=price_low_high&destinations=EUROPE", J],
+    ["wd-airlines-count", sparql('SELECT (COUNT(DISTINCT ?a) AS ?n) WHERE { ?a wdt:P31/wdt:P279* wd:Q46970; wdt:P17 ?c; wdt:P856 ?site; wdt:P229 ?iata. FILTER NOT EXISTS { ?a wdt:P576 ?end } }'), WIKI],
+    ["wd-bus", sparql('SELECT ?aLabel ?iso ?site WHERE { ?a wdt:P31 wd:Q1341478; wdt:P856 ?site; wdt:P17 ?c. ?c wdt:P297 ?iso. SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 5'), WIKI],
+    ["wd-cruise", sparql('SELECT ?aLabel ?site WHERE { ?a wdt:P31/wdt:P279* wd:Q1368629; wdt:P856 ?site. SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 5'), WIKI],
   ];
   const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
   return Promise.all(
@@ -846,7 +926,9 @@ export async function probe() {
       try {
         const res = await fetch(url, { headers: { "user-agent": BROWSER_UA, accept: "*/*", ...headers }, signal: AbortSignal.timeout(12000) });
         const text = (res.headers.get("content-type") ?? "").match(/sheet|excel|octet/) ? "[binary]" : await res.text();
-        return { id, status: res.status, type: res.headers.get("content-type"), bytes: text.length, head: text.slice(0, 700) };
+        let shape: unknown = null;
+        try { shape = skeleton(JSON.parse(text), 0); } catch { /* not json */ }
+        return { id, status: res.status, bytes: text.length, shape: shape ?? text.slice(0, 300) };
       } catch (e) {
         return { id, error: String((e as Error)?.message ?? e).slice(0, 80) };
       }

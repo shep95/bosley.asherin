@@ -9,6 +9,7 @@ import { INDEXES } from "../markets";
 import { useSearchParams } from "../nav";
 import { OUTLETS } from "../outlets";
 import { PinButton } from "../pins";
+import { ShareButton } from "../share";
 import { CHANNELS } from "../streams";
 import { ChartPanel } from "./Charts";
 
@@ -96,6 +97,7 @@ export default function Country() {
             <span className="text-[34px] leading-none">{flag(a.iso2)}</span> {a.name}
           </h2>
           <PinButton iso={a.iso2} />
+          <ShareButton title={b ? `${a.name} and ${b.name}, side by side` : `${a.name}: the country file`} />
           <span className="ml-auto flex flex-wrap items-center gap-2 text-[13px] text-foreground/70">
             {picker(a.iso2, (v) => go({ c: v }), "country")}
             <span>beside</span>

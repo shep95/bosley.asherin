@@ -7,6 +7,7 @@ import { flag } from "../format";
 import { LiveBadge, NewsList, Panel } from "../kit";
 import { useSearchParams } from "../nav";
 import { PinButton } from "../pins";
+import { ShareButton } from "../share";
 import { OUTLETS, SUBDIVISIONS } from "../outlets";
 
 interface OutletsData extends NewsData {
@@ -140,6 +141,7 @@ export default function WorldNews() {
               <span className="text-[30px] leading-none">{flag(country.iso2)}</span>
               {country.name}
               <PinButton iso={country.iso2} />
+              <ShareButton title={`${country.name}: news from its own newsrooms`} />
               {place && <span className="text-foreground/70 font-sans text-[15px] tracking-normal">· {place}</span>}
             </span>
           }

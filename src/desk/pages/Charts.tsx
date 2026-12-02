@@ -9,6 +9,7 @@ import { GLOBAL, INDEXES } from "../markets";
 import { MoveChart, type ChartMove } from "../MoveChart";
 import { useSearchParams } from "../nav";
 import { PinButton } from "../pins";
+import { ShareButton } from "../share";
 import { SunBand } from "../SunBand";
 
 interface MarkedMove extends ChartMove {
@@ -287,7 +288,7 @@ export default function Charts() {
 
           <div className="order-1 lg:order-none flex flex-col gap-[18px] min-w-0">
             <h2 className="flex items-center gap-3 font-display text-[26px] tracking-[-0.02em] text-foreground">
-              <span className="text-[30px] leading-none">{flag(country.iso2)}</span> {country.name} <PinButton iso={country.iso2} />
+              <span className="text-[30px] leading-none">{flag(country.iso2)}</span> {country.name} <PinButton iso={country.iso2} /> <ShareButton title={`${country.name}: markets, marked`} />
             </h2>
             {INDEXES[country.iso2] ? (
               <ChartPanel key={`i${country.iso2}`} i={3} params={{ country: country.iso2, kind: "index" }} />
