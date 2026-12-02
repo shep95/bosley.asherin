@@ -717,21 +717,75 @@ export async function counter(country: string, q: string) {
   return { items: ranked, via: (OUTLETS[country] ?? []).map((x) => x.name).join(" · "), read: items.length };
 }
 
-/** Health of every catalogued outlet feed (and the wires): which answer, with how many stories. */
-export async function pubcheck() {
+/**
+ * Health of every catalogued outlet feed (and the wires), 150 at a time so
+ * each sweep fits the function limit: which answer, with how many stories.
+ */
+export async function pubcheck(part = 0) {
   const list = Object.entries(OUTLETS).flatMap(([country, xs]) => xs.map((x) => ({ country, ...x })));
   const wires = Object.entries(WIRES).flatMap(([w, xs]) => xs.map(([name, url]) => ({ country: `wire:${w}`, id: name, name, url })));
-  const all = [...list, ...wires];
-  const out: { country: string; id: string; ok: boolean; count: number; error?: string }[] = [];
-  for (let i = 0; i < all.length; i += 16) {
-    const batch = all.slice(i, i + 16);
-    const res = await Promise.allSettled(batch.map((x) => getText(x.url).then((xml) => parseFeed(xml, x.name).length)));
-    batch.forEach((x, k) => {
-      const r = res[k]!;
-      out.push(r.status === "fulfilled" ? { country: x.country, id: x.id, ok: r.value > 0, count: r.value } : { country: x.country, id: x.id, ok: false, count: 0, error: String((r.reason as Error)?.message ?? r.reason).slice(0, 80) });
-    });
-  }
-  return { ok: out.filter((x) => x.ok).length, total: out.length, failing: out.filter((x) => !x.ok), all: out };
+  const every = [...list, ...wires];
+  const all = every.slice(part * 150, part * 150 + 150);
+  const failing: { country: string; id: string; error: string }[] = [];
+  let ok = 0;
+  let next = 0;
+  const worker = async () => {
+    while (next < all.length) {
+      const x = all[next++]!;
+      try {
+        const res = await fetch(x.url, { headers: { "user-agent": UA, accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*" }, signal: AbortSignal.timeout(7000) });
+        if (!res.ok) throw new Error(`http ${res.status}`);
+        const count = parseFeed(await res.text(), x.name).length;
+        if (count > 0) ok++;
+        else failing.push({ country: x.country, id: x.id, error: "no stories" });
+      } catch (e) {
+        failing.push({ country: x.country, id: x.id, error: String((e as Error)?.message ?? e).slice(0, 60) });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 50 }, worker));
+  return { part, parts: Math.ceil(every.length / 150), ok, total: all.length, failing };
+}
+
+/**
+ * Upkeep: which keyless market-data sources answer this server. A fixed
+ * list; nothing from the browser is ever fetched.
+ */
+export async function probe() {
+  const targets: [string, string, Record<string, string>?][] = [
+    ["yahoo-daily", "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=1mo&interval=1d"],
+    ["yahoo-intraday", "https://query2.finance.yahoo.com/v8/finance/chart/%5EN225?range=5d&interval=15m"],
+    ["yahoo-fx", "https://query1.finance.yahoo.com/v8/finance/chart/USDJPY%3DX?range=5d&interval=1d"],
+    ["stooq-daily", "https://stooq.com/q/d/l/?s=%5Espx&i=d"],
+    ["stooq-light", "https://stooq.com/q/l/?s=%5Edax&f=sd2t2ohlcv&h&e=csv"],
+    ["fred-sp500", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500&cosd=2026-10-01"],
+    ["fred-nikkei", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NIKKEI225&cosd=2026-10-01"],
+    ["fred-dgs10", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10&cosd=2026-10-01"],
+    ["fred-brent", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU&cosd=2026-10-01"],
+    ["bis-xru", "https://stats.bis.org/api/v1/data/BIS,WS_XRU,1.0/D.JP.JPY.A?lastNObservations=5&detail=dataonly", { accept: "application/vnd.sdmx.data+csv;version=1.0.0" }],
+    ["bis-xru-all", "https://stats.bis.org/api/v1/data/BIS,WS_XRU,1.0/D..?lastNObservations=1&detail=dataonly", { accept: "application/vnd.sdmx.data+csv;version=1.0.0" }],
+    ["lbma-gold", "https://prices.lbma.org.uk/json/gold_pm.json"],
+    ["ecb-exr", "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?lastNObservations=5&format=csvdata"],
+    ["ecb-yield", "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y?lastNObservations=5&format=csvdata"],
+    ["treasury", "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv"],
+    ["nasdaq", "https://api.nasdaq.com/api/quote/COMP/chart?assetclass=index"],
+    ["gdelt-dated", "https://api.gdeltproject.org/api/v2/doc/doc?query=nikkei%20sourcecountry:japan&mode=artlist&format=json&maxrecords=5&startdatetime=20261120000000&enddatetime=20261121000000"],
+    ["eia-none", "https://www.eia.gov/dnav/pet/hist_xls/RBRTEd.xls"],
+    ["oecd-shares", "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_FINMARK,/JPN.M.SHARE......?lastNObservations=3&format=csvfile"],
+    ["worldbank-pink", "https://thedocs.worldbank.org/en/doc/5d903e848db1d1b83e0ec8f744e55570-0350012021/related/CMO-Historical-Data-Monthly.xlsx"],
+  ];
+  const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+  return Promise.all(
+    targets.map(async ([id, url, headers]) => {
+      try {
+        const res = await fetch(url, { headers: { "user-agent": BROWSER_UA, accept: "*/*", ...headers }, signal: AbortSignal.timeout(12000) });
+        const text = (res.headers.get("content-type") ?? "").match(/sheet|excel|octet/) ? "[binary]" : await res.text();
+        return { id, status: res.status, type: res.headers.get("content-type"), bytes: text.length, head: text.slice(0, 260) };
+      } catch (e) {
+        return { id, error: String((e as Error)?.message ?? e).slice(0, 80) };
+      }
+    }),
+  );
 }
 
 /* ============================================================== wealth */

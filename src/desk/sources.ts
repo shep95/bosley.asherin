@@ -24,4 +24,4 @@ export type Source = keyof typeof SOURCES;
 export const isSource = (s: string): s is Source => Object.hasOwn(SOURCES, s);
 
 /** Server-only upkeep sources: not polled by any desk. */
-export const UPKEEP = { pubcheck: { ttl: 3600 } } as const;
+export const UPKEEP = { pubcheck: { ttl: 600 }, probe: { ttl: 60 } } as const;

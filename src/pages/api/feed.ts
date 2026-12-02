@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { WIRES, banks, chain, crypto, defi, fx, counter, living, streams, macro, outlets, pubcheck, search, tech, wealth, wire } from "../../desk/server/feed-sources";
+import { WIRES, banks, chain, crypto, defi, fx, counter, living, streams, macro, outlets, pubcheck, probe, search, tech, wealth, wire } from "../../desk/server/feed-sources";
 import { OUTLETS } from "../../desk/outlets";
 import { SOURCES, UPKEEP } from "../../desk/sources";
 import { fail, json } from "../../lib/server/http";
@@ -105,7 +105,13 @@ export const GET: APIRoute = async ({ url }) => {
       break;
     }
     case "streams": load = streams; break;
-    case "pubcheck": load = pubcheck; break;
+    case "pubcheck": {
+      const part = Math.max(0, Math.min(20, Number(url.searchParams.get("part") ?? 0) || 0));
+      key = `pubcheck:${part}`;
+      load = () => pubcheck(part);
+      break;
+    }
+    case "probe": load = probe; break;
     case "crypto": load = crypto; break;
     case "chain": load = chain; break;
     case "defi": load = defi; break;

@@ -6,16 +6,20 @@
  *
  * Feeds that stop answering are found by /api/feed?src=pubcheck and pruned.
  */
+import { MORE } from "./outlets-more";
+
 export interface Outlet {
   id: string;
   name: string;
   url: string;
   lang?: string; // when not English
+  /** independent, local or little-known: the newsrooms most readers have never heard of */
+  indie?: boolean;
 }
 
 const o = (id: string, name: string, url: string, lang?: string): Outlet => (lang ? { id, name, url, lang } : { id, name, url });
 
-export const OUTLETS: Record<string, Outlet[]> = {
+const KNOWN: Record<string, Outlet[]> = {
   US: [
     o("npr", "NPR", "https://feeds.npr.org/1001/rss.xml"),
     o("nyt", "The New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/US.xml"),
@@ -185,6 +189,16 @@ export const OUTLETS: Record<string, Outlet[]> = {
     o("observer", "Jamaica Observer", "https://www.jamaicaobserver.com/feed/"),
   ],
 };
+
+/** Every nation's newsrooms: the established ones first, then the lesser-known (see outlets-more.ts). */
+export const OUTLETS: Record<string, Outlet[]> = (() => {
+  const all: Record<string, Outlet[]> = {};
+  for (const iso of new Set([...Object.keys(KNOWN), ...Object.keys(MORE)])) {
+    const seen = new Set<string>();
+    all[iso] = [...(KNOWN[iso] ?? []), ...(MORE[iso] ?? [])].filter((x) => (seen.has(x.id) || seen.has(x.url) ? false : (seen.add(x.id), seen.add(x.url), true)));
+  }
+  return all;
+})();
 
 /** States, provinces and home nations, for the "narrow to a place" picker. Any city can be typed. */
 export const SUBDIVISIONS: Record<string, string[]> = {
