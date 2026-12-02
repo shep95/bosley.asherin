@@ -175,7 +175,8 @@ export async function cruises() {
 
 /** Every airline of a country on the public record, with its own website. */
 export async function airlines(iso2: string) {
-  const q = `SELECT DISTINCT ?aLabel ?site ?iata WHERE { ?c wdt:P297 "${iso2}". ?a wdt:P31/wdt:P279* wd:Q46970; wdt:P17 ?c; wdt:P856 ?site; wdt:P229 ?iata. FILTER NOT EXISTS { ?a wdt:P576 ?end } FILTER NOT EXISTS { ?a wdt:P3999 ?closed } SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 80`;
+  // an IATA airline designator is what makes a record an airline here: no class walk, so the query stays quick
+  const q = `SELECT DISTINCT ?aLabel ?site ?iata WHERE { ?c wdt:P297 "${iso2}". ?a wdt:P17 ?c; wdt:P229 ?iata; wdt:P856 ?site; rdfs:label ?aLabel. FILTER(LANG(?aLabel) = "en") FILTER NOT EXISTS { ?a wdt:P576 ?end } } LIMIT 80`;
   const d = await getJson<{ results?: { bindings?: { aLabel?: { value: string }; site?: { value: string }; iata?: { value: string } }[] } }>(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, { "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" }, 20_000);
   const seen = new Set<string>();
   const list = (d.results?.bindings ?? [])
