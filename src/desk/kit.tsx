@@ -365,7 +365,7 @@ export function Kpi({
       style={{ "--i": i } as CSSProperties}
     >
       <span className="srf-kpi-top">
-        <span className="srf-kpi-label">{label}</span>
+        <span className="srf-kpi-label" title={label}>{label}</span>
         {onClick && (
           <span aria-hidden="true" className={`srf-kpi-radio${on ? " on" : ""}`}>
             <span className="srf-kpi-radio-dot" />

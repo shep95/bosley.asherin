@@ -429,7 +429,11 @@ button.srf-kpi:hover { border-color: var(--srf-line-strong); transform: translat
   box-shadow: inset 0 1px 0 hsl(var(--gold-hi) / 0.18), 0 0 0 1px hsl(var(--gold-mid) / 0.12), 0 24px 44px -28px hsl(41 90% 40% / 0.5);
 }
 .srf-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.srf-kpi-label { font-size: 12px; letter-spacing: 0.06em; color: var(--srf-ink-3); text-transform: uppercase; }
+.srf-kpi-label { font-size: 12px; line-height: 1.45; letter-spacing: 0.06em; color: var(--srf-ink-3); text-transform: uppercase; }
+/* every value in a row sits on one line: phones reserve two lines for every
+   label (they wrap there); wider screens keep labels to one */
+@media (max-width: 639px) { .srf-kpi-label { min-height: 2.9em; } }
+@media (min-width: 640px) { .srf-kpi-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 .srf-kpi-radio {
   width: 14px;
   height: 14px;

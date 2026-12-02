@@ -91,7 +91,7 @@ export default function Banks() {
   return (
     <>
       <section className="srf-kpis six" aria-label="key figures">
-        <Kpi i={1} label="Central banks tracked" value={policy.length || "—"} foot="BIS policy-rate series" />
+        <Kpi i={1} label="Banks tracked" value={policy.length || "—"} foot="BIS policy-rate series" />
         <Kpi i={2} label="Median policy rate" value={pct(median(policy.map((p) => p.latest)), 2)} foot={policy.length ? `a year ago ${pct(median(policy.map((p) => p.yearAgo)), 2)}` : "—"} />
         <Kpi i={3} label="Cut in 12 months" value={cuts || (policy.length ? 0 : "—")} foot={<span className="srf-good">easing</span>} />
         <Kpi i={4} label="Raised in 12 months" value={hikes || (policy.length ? 0 : "—")} foot={<span className="srf-bad">tightening</span>} />

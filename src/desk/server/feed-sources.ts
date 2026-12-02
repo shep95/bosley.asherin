@@ -837,26 +837,26 @@ const unjson = (raw: string) => {
  * says "isLive":true and its entity key carries the video id.
  */
 export function readLive(handle: string, html: string): LiveStream | null {
-  const at = html.indexOf('"videoPrimaryInfoRenderer"');
-  if (at > -1) {
-    const block = html.slice(at, at + 6000);
-    const counter = block.indexOf('"videoViewCountRenderer"');
-    const tail = counter > -1 ? block.slice(counter, counter + 1500) : "";
-    if (/"isLive":true/.test(tail)) {
-      const key = tail.match(/"entityKey":"([A-Za-z0-9_%=-]+)"/)?.[1];
-      let id: string | undefined;
-      if (key) {
-        try {
-          const b64 = decodeURIComponent(key).replace(/-/g, "+").replace(/_/g, "/");
-          id = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)).match(/[A-Za-z0-9_-]{11}/)?.[0];
-        } catch {
-          id = undefined;
-        }
+  for (let at = html.indexOf('"videoViewCountRenderer"'); at > -1; at = html.indexOf('"videoViewCountRenderer"', at + 24)) {
+    const tail = html.slice(at, at + 1500);
+    if (!/^"videoViewCountRenderer":\{"viewCount":\{[^}]*\}[^]{0,400}?"isLive":true/.test(tail)) continue;
+    const key = tail.match(/"entityKey":"([A-Za-z0-9_%=-]+)"/)?.[1];
+    let id: string | undefined;
+    if (key) {
+      try {
+        const b64 = decodeURIComponent(key).replace(/-/g, "+").replace(/_/g, "/");
+        id = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)).match(/[A-Za-z0-9_-]{11}/)?.[0];
+      } catch {
+        id = undefined;
       }
-      const title = unjson(block.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/)?.[1] ?? "");
-      const viewers = Number(tail.match(/"originalViewCount":"(\d+)"/)?.[1] ?? NaN);
-      if (id) return { handle, id, title: title.replace(/^🔴\s*/u, ""), viewers: Number.isFinite(viewers) ? viewers : null, since: null };
     }
+    if (!id) continue;
+    // the stream's title is the last title run before its view counter
+    const head = html.slice(Math.max(0, at - 4000), at);
+    const titles = [...head.matchAll(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/g)];
+    const title = unjson(titles.at(-1)?.[1] ?? "");
+    const viewers = Number(tail.match(/"originalViewCount":"(\d+)"/)?.[1] ?? NaN);
+    return { handle, id, title: title.replace(/^🔴\s*/u, ""), viewers: Number.isFinite(viewers) ? viewers : null, since: null };
   }
   if (!/"isLiveNow":true/.test(html)) return null;
   const id = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})"/)?.[1];

@@ -31,8 +31,8 @@ const c = (handle: string, name: string, iso2: string, scope: Scope, place?: str
 export const CHANNELS: Channel[] = [
   // ---- networks that broadcast to the whole world
   c("aljazeeraenglish", "Al Jazeera English", "QA", "global"),
-  c("AljazeeraChannel", "Al Jazeera Arabic", "QA", "global", undefined, "ar"),
-  c("FRANCE24English", "France 24 English", "FR", "global"),
+  c("aljazeera", "Al Jazeera Arabic", "QA", "global", undefined, "ar"),
+  c("France24_en", "France 24 English", "FR", "global"),
   c("FRANCE24", "France 24 Français", "FR", "global", undefined, "fr"),
   c("France24_ar", "France 24 Arabic", "FR", "global", undefined, "ar"),
   c("dwnews", "DW News", "DE", "global"),
@@ -43,10 +43,10 @@ export const CHANNELS: Channel[] = [
   c("channelnewsasia", "CNA", "SG", "global"),
   c("NHKWORLDJAPAN", "NHK World-Japan", "JP", "global"),
   c("WION", "WION", "IN", "global"),
-  c("CGTNOfficial", "CGTN", "CN", "global"),
+  c("CGTN", "CGTN", "CN", "global"),
   c("africanews", "Africanews", "CG", "global"),
   c("i24NEWS_EN", "i24NEWS English", "IL", "global"),
-  c("ArirangCoKrArirang", "Arirang News", "KR", "global"),
+  c("arirangworld", "Arirang News", "KR", "global"),
   c("abcnewsaustralia", "ABC News Australia", "AU", "global"),
   c("TaiwanPlus", "TaiwanPlus News", "TW", "global"),
   c("presstv", "Press TV", "IR", "global"),
