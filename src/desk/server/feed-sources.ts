@@ -760,19 +760,29 @@ export async function wealth() {
 /**
  * Where life costs least, and where it is safest, measured the same way in
  * every country (World Bank):
- *  priceLevel — price level ratio of PPP conversion factor to market exchange
- *               rate (PA.NUS.PPPC.RF): what a dollar of goods costs locally,
- *               as a share of what it costs at market rates (1.0 = average;
- *               0.3 = everything ~70% cheaper)
+ *  priceLevel — the price level ratio: the PPP conversion factor (PA.NUS.PPP,
+ *               local currency per international dollar) divided by the
+ *               market exchange rate (PA.NUS.FCRF, local currency per US
+ *               dollar). What goods cost there next to the United States
+ *               (1.0 = US prices; 0.3 = about 70% cheaper). The bank's own
+ *               ready-made ratio (PA.NUS.PPPC.RF) no longer answers, so it
+ *               is computed from its two parts, only when both describe
+ *               years at most one apart.
  *  homicides  — intentional homicides per 100,000 people (VC.IHR.PSRC.P5),
  *               the one crime measure recorded comparably across nations
  *  plus income per person (GNI per capita, PPP) and inflation for context.
  */
-export const living = () =>
-  wbTable({
-    priceLevel: "PA.NUS.PPPC.RF",
+export async function living() {
+  const rows = await wbTable({
+    ppp: "PA.NUS.PPP",
+    fx: "PA.NUS.FCRF",
     homicides: "VC.IHR.PSRC.P5",
     incomePpp: "NY.GNP.PCAP.PP.CD",
     inflation: "FP.CPI.TOTL.ZG",
     population: "SP.POP.TOTL",
   });
+  return rows.map(({ ppp, fx, pppYear, fxYear, ...r }) => {
+    const ok = typeof ppp === "number" && typeof fx === "number" && fx > 0 && Math.abs(Number(pppYear) - Number(fxYear)) <= 1;
+    return { ...r, priceLevel: ok ? (ppp as number) / (fx as number) : null, priceLevelYear: ok ? pppYear : null };
+  });
+}
