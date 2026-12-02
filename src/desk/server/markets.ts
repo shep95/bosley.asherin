@@ -322,7 +322,7 @@ export async function health() {
     ["Chains", "mempool.space (Bitcoin)", "https://mempool.space/api/blocks/tip/height"],
     ["Chains", "DefiLlama", "https://api.llama.fi/v2/chains"],
     ["Economies", "World Bank", "https://api.worldbank.org/v2/country/WLD/indicator/SP.POP.TOTL?format=json&mrnev=1"],
-    ["Record", "Wikipedia", "https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json"],
+    ["Record", "Wikipedia", "https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json", { "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" }],
     ["Live video", "YouTube", "https://www.youtube.com/@aljazeeraenglish/live"],
   ];
   const checks = await Promise.all(
