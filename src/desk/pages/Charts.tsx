@@ -49,6 +49,50 @@ function sessionState(s: ChartData["session"]) {
   return `closed · last session ended ${at(close)} your time`;
 }
 
+interface RecordData {
+  items: { text: string; url: string; source: string; day: string }[];
+  source: string;
+  page: string;
+}
+
+/** A day too old for the outlets' feeds: what the public record says happened. */
+function DayRecord({ date, country }: { date: string; country: string }) {
+  const feed = useFeed<RecordData>("dayrecord", { date, country });
+  if (feed.isLoading) return <Skeleton rows={3} className="py-2" />;
+  const d = feed.data?.data;
+  if (!d || d.items.length === 0) {
+    return (
+      <p className="text-[13px] text-foreground/70 mt-2">
+        The outlets' feeds no longer carry that day, and the public record lists nothing on markets or this country for it.
+        {d?.page && (
+          <>
+            {" "}
+            <a className="side-more !ml-0" href={d.page} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">see the whole day <ArrowUpRight className="inline w-3 h-3" /></a>
+          </>
+        )}
+      </p>
+    );
+  }
+  return (
+    <>
+      <p className="srf-flabel mt-3">On the record for that day</p>
+      <ul className="grid gap-2.5">
+        {d.items.map((s) => (
+          <li key={s.url + s.text.slice(0, 24)}>
+            <p className="text-[13.5px] leading-snug text-foreground/90">{s.text}</p>
+            <p className="mt-1 flex items-center gap-3 text-[11.5px]">
+              <span className="uppercase tracking-[0.14em] text-foreground/65">{s.source}</span>
+              <span className="font-mono text-foreground/50">{s.day}</span>
+              <a className="side-more" href={s.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">read more <ArrowUpRight className="inline w-3 h-3" /></a>
+            </p>
+          </li>
+        ))}
+      </ul>
+      <p className="srf-hint mt-2">From {d.source}: the day itself and the evening before. Context, not proof of why the price moved.</p>
+    </>
+  );
+}
+
 /** One instrument: its year, its marked days, and what the press said on the day you pick. */
 function ChartPanel({ params, i, empty }: { params: Record<string, string>; i: number; empty?: string }) {
   const feed = useFeed<ChartData>("chart", params);
@@ -148,8 +192,10 @@ function ChartPanel({ params, i, empty }: { params: Record<string, string>; i: n
               </ul>
               <p className="srf-hint mt-2">Stories from that day are context. They are not proof of why the price moved.</p>
             </>
-          ) : (
+          ) : move.note ? (
             <p className="text-[13px] text-foreground/70 mt-2">{move.note}</p>
+          ) : (
+            <DayRecord date={move.t} country={params.country ?? ""} />
           )}
         </div>
       )}

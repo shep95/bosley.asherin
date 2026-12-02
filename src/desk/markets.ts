@@ -23,17 +23,17 @@ export interface Instrument {
 
 const i = (sym: string, name: string, venue: string): Instrument => ({ sym, name, venue });
 
-/** One benchmark index per country that has a stock exchange with a public index. */
+/**
+ * One benchmark index per country, where the public feed carries a full daily
+ * record. Twenty-five more exchanges were tried (Warsaw, Riyadh, Bangkok,
+ * Cairo, Lagos, Karachi and others) and dropped: the feed has no usable
+ * history for their indexes, and the exchanges publish none without a licence.
+ */
 export const INDEXES: Record<string, Instrument> = {
   US: i("^GSPC", "S&P 500", "New York"),
   CA: i("^GSPTSE", "S&P/TSX Composite", "Toronto"),
   MX: i("^MXX", "IPC", "Mexico City"),
   BR: i("^BVSP", "Ibovespa", "São Paulo"),
-  AR: i("^MERV", "MERVAL", "Buenos Aires"),
-  CL: i("^IPSA", "S&P IPSA", "Santiago"),
-  PE: i("^SPBLPGPT", "S&P/BVL Peru General", "Lima"),
-  CO: i("^COLCAP", "MSCI COLCAP", "Bogotá"),
-  JM: i("^JSEMI", "JSE Market Index", "Kingston"),
   GB: i("^FTSE", "FTSE 100", "London"),
   IE: i("^ISEQ", "ISEQ All Share", "Dublin"),
   DE: i("^GDAXI", "DAX", "Frankfurt"),
@@ -49,42 +49,22 @@ export const INDEXES: Record<string, Instrument> = {
   NO: i("OSEBX.OL", "Oslo Børs Benchmark", "Oslo"),
   DK: i("^OMXC25", "OMX Copenhagen 25", "Copenhagen"),
   FI: i("^OMXH25", "OMX Helsinki 25", "Helsinki"),
-  IS: i("^OMXIPI", "OMX Iceland All-Share", "Reykjavík"),
   EE: i("^OMXTGI", "OMX Tallinn", "Tallinn"),
   LV: i("^OMXRGI", "OMX Riga", "Riga"),
   LT: i("^OMXVGI", "OMX Vilnius", "Vilnius"),
-  PL: i("WIG20.WA", "WIG20", "Warsaw"),
-  CZ: i("^PX", "PX", "Prague"),
-  HU: i("^BUX.BD", "BUX", "Budapest"),
-  RO: i("^BETI", "BET", "Bucharest"),
   GR: i("GD.AT", "Athens General", "Athens"),
   TR: i("XU100.IS", "BIST 100", "Istanbul"),
-  RU: i("IMOEX.ME", "MOEX Russia", "Moscow"),
   IL: i("^TA125.TA", "TA-125", "Tel Aviv"),
-  SA: i("^TASI.SR", "Tadawul All Share", "Riyadh"),
-  AE: i("^DFMGI", "DFM General", "Dubai"),
-  QA: i("^QSI", "QE Index", "Doha"),
-  KW: i("^BKP.KW", "Boursa Kuwait Premier", "Kuwait City"),
-  EG: i("^CASE30", "EGX 30", "Cairo"),
   ZA: i("^J203.JO", "FTSE/JSE All Share", "Johannesburg"),
-  NG: i("^NGSEINDX", "NGX All Share", "Lagos"),
-  KE: i("^NSE20", "NSE 20", "Nairobi"),
-  MA: i("^MASI", "MASI", "Casablanca"),
   JP: i("^N225", "Nikkei 225", "Tokyo"),
   CN: i("000001.SS", "SSE Composite", "Shanghai"),
   HK: i("^HSI", "Hang Seng", "Hong Kong"),
   TW: i("^TWII", "TAIEX", "Taipei"),
   KR: i("^KS11", "KOSPI", "Seoul"),
   IN: i("^BSESN", "S&P BSE Sensex", "Mumbai"),
-  PK: i("^KSE", "KSE 100", "Karachi"),
-  LK: i("^CSE", "CSE All Share", "Colombo"),
-  BD: i("^DSEX", "DSEX", "Dhaka"),
   SG: i("^STI", "Straits Times", "Singapore"),
   MY: i("^KLSE", "FTSE Bursa Malaysia KLCI", "Kuala Lumpur"),
   ID: i("^JKSE", "IDX Composite", "Jakarta"),
-  TH: i("^SET.BK", "SET", "Bangkok"),
-  PH: i("PSEI.PS", "PSEi", "Manila"),
-  VN: i("^VNINDEX.VN", "VN-Index", "Ho Chi Minh City"),
   AU: i("^AXJO", "S&P/ASX 200", "Sydney"),
   NZ: i("^NZ50", "S&P/NZX 50", "Wellington"),
 };

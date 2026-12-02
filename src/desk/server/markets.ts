@@ -1,4 +1,5 @@
 import { countryByIso } from "../catalog";
+import { CURRENCY } from "../currencies";
 import { GLOBAL, INDEXES, type Instrument } from "../markets";
 import { findMoves, type Bar, type Move } from "../moves";
 import { OUTLETS } from "../outlets";
@@ -71,7 +72,6 @@ interface YahooResult {
 /* ---- currencies: which currency a country uses, and the BIS's own series ---- */
 
 const SDMX_CSV = "application/vnd.sdmx.data+csv;version=1.0.0";
-const EURO = new Set("AT BE HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES AD MC SM VA ME XK".split(" "));
 let currencyMap: { at: number; map: Map<string, string> } | null = null;
 
 async function bisCsv(path: string): Promise<Record<string, string>[]> {
@@ -99,13 +99,15 @@ async function bisFx(area: string, cur: string): Promise<Series> {
 }
 
 async function fxSeries(iso: string): Promise<Series & { code: string }> {
-  const area = EURO.has(iso) ? "XM" : iso;
-  if (iso === "US") throw new Error("the dollar is the yardstick: see the US dollar index");
-  const code = area === "XM" ? "EUR" : (await currencies()).get(area);
-  if (!code) throw new Error("no public daily rate for this currency");
+  const code = CURRENCY[iso];
+  if (!code) throw new Error("no currency on record for this country");
+  if (code === "USD") throw new Error(iso === "US" ? "the dollar is the yardstick: see the US dollar index" : "this country uses the US dollar");
   try {
     return { ...(await yahoo(`${code}=X`)), code };
   } catch {
+    // the official record, where the public feed has none: the BIS's own daily series
+    const area = code === "EUR" ? "XM" : [...(await currencies())].find(([, c]) => c === code)?.[0];
+    if (!area) throw new Error(`no public daily rate is published for ${code}`);
     return { ...(await bisFx(area, code)), code };
   }
 }
@@ -142,7 +144,7 @@ async function explain(moves: Move[], name: string, load: () => Promise<NewsItem
   const recent = moves.filter((m) => Date.now() - Date.parse(m.t) < 6 * 86_400_000);
   const items = recent.length ? await load().catch(() => [] as NewsItem[]) : [];
   return moves.map((m) => {
-    if (!recent.includes(m)) return { ...m, stories: [], note: `${whose} feeds no longer carry that day's stories.` };
+    if (!recent.includes(m)) return { ...m, stories: [], note: null };
     const stories = storiesFor(items, m.t, name);
     return { ...m, stories, note: stories.length ? null : `Nothing in ${whose} feeds that day reads as market news.` };
   });
@@ -162,7 +164,7 @@ function shape(inst: { name: string; venue: string; sym?: string }, s: Series, m
     last,
     lastAt: s.lastAt,
     // against the previous trading day's close
-    change: prev ? last / (Math.abs(bars.at(-1)!.c - last) < 1e-9 ? prev : bars.at(-1)!.c) - 1 : null,
+    change: prev ? last / (Math.abs(bars.at(-1)!.c / last - 1) < 1e-6 ? prev : bars.at(-1)!.c) - 1 : null,
     yearChange: last / bars[0]!.c - 1,
     session: s.session,
     timezone: s.timezone,
@@ -217,10 +219,64 @@ export async function chartcheck() {
     }
   };
   await Promise.all(Array.from({ length: 10 }, worker));
-  // one-off: alternates for symbols that did not answer
-  const TRY = "^SPIPSA ^SPCLXIPSA SPBLPGPT.LM M.BA ^WIG WIG.WA ^BUX BET.RO PX.PR FPXAA.PR RTSI.ME DFMGI.AE FADGI.FGI ^TASI DSM.QA ^GNRI.QA ^BKA.KW ^EGX30.CA EGX30.CA ^NASI MASI.CS ^MASI.CS ^CSEALL ^KSE100 KSE100.KA ^PSI ^PSEi ^VNI ^SET ^SETI ^OMXI15 ^OMXIGI ICOLCAP.CL ^XU100 ^TA125 ^JN0U.JO ^NGSE30 ^DSE30 ^CASE ^TUNINDEX ^BLSI ^AMGNRLX ^BSEX ^MSM30 ^KZKAK ^UX ^BELEX15 ^CRBEX ^SBITOP ^SOFIX ^MSE ^NSEI ^HNX30 ^STOXX ^SP500-10 ^AORD ^KLCI ^JKLQ45".split(" ");
-  const alternates: string[] = [];
-  await Promise.all(TRY.map(async (sym) => { try { const s = await yahoo(sym); if ((Date.now() - Date.parse(`${s.bars.at(-1)!.t}T00:00:00Z`)) / 86_400_000 < 10) alternates.push(`${sym}:${s.bars.length}`); } catch { /* not there */ } }));
   const cur = await currencies().then((m) => m.size).catch((e) => `error: ${String(e).slice(0, 60)}`);
-  return { ok, total: all.length, failing, currencies: cur, alternates };
+  return { ok, total: all.length, failing, currencies: cur };
+}
+
+/* ---- the public record of a past day ---- */
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+const unwiki = (t: string) =>
+  t
+    .replace(/<ref[^>]*>[\s\S]*?<\/ref>|<ref[^>]*\/>/g, "")
+    .replace(/\{\{[^{}]*\}\}/g, "")
+    .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
+    .replace(/\[https?:\/\/\S+\s+([^\]]*)\]/g, "")
+    .replace(/\[https?:\/\/\S+\]/g, "")
+    .replace(/'{2,}/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * What the world recorded on a day too old for the outlets' feeds:
+ * Wikipedia's Current Events page for that date (and the day before, which
+ * is what a market opens to), read through its public API. Entries from the
+ * business section, and any that name the country, come first.
+ */
+export async function dayRecord(date: string, iso: string) {
+  const country = countryByIso.get(iso)?.name ?? "";
+  const names = [country, ...(iso === "US" ? ["United States", "U.S.", "American"] : iso === "GB" ? ["United Kingdom", "British", "UK"] : [])].filter(Boolean);
+  const days = [date, new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)];
+  const pageOf = (d: string) => `Portal:Current_events/${d.slice(0, 4)}_${MONTHS[Number(d.slice(5, 7)) - 1]}_${Number(d.slice(8, 10))}`;
+  const out: { text: string; url: string; source: string; day: string; score: number }[] = [];
+  for (const d of days) {
+    const page = pageOf(d);
+    const res = await fetch(`https://en.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&formatversion=2&page=${encodeURIComponent(page)}`, {
+      headers: { "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)", accept: "application/json" },
+      signal: AbortSignal.timeout(9000),
+    }).catch(() => null);
+    if (!res?.ok) continue;
+    const text = ((await res.json()) as { parse?: { wikitext?: string } }).parse?.wikitext ?? "";
+    let section = "";
+    for (const line of text.split("\n")) {
+      // section headings are bold lines such as '''Business and economy'''
+      const head = line.match(/^;?\s*'''([A-Z][A-Za-z ,&]+)'''\s*$/) ?? line.match(/^;\s*([A-Z][A-Za-z ,&]+)\s*$/);
+      if (head) {
+        section = head[1]!.trim();
+        continue;
+      }
+      if (!/^\*{2,}/.test(line)) continue; // the entries themselves are second-level bullets
+      const link = line.match(/\[(https?:\/\/[^\s\]]+)/)?.[1];
+      const source = line.match(/\[https?:\/\/\S+\s+\(?([^\])]+)\)?\]/)?.[1]?.trim() ?? "";
+      const body = unwiki(line.replace(/^\*+\s*/, ""));
+      if (body.length < 30) continue;
+      const business = /business|econom/i.test(section);
+      const named = names.some((n) => body.includes(n));
+      const score = (business ? 2 : 0) + (named ? 3 : 0) + (MARKET_WORDS.test(body) ? 1 : 0) + (d === date ? 0.5 : 0);
+      if (score >= 2) out.push({ text: body, url: link ?? `https://en.wikipedia.org/wiki/${page}`, source: source || "Wikipedia Current Events", day: d, score });
+    }
+  }
+  out.sort((a, b) => b.score - a.score);
+  return { date, items: out.slice(0, 5).map(({ score: _s, ...rest }) => rest), source: "Wikipedia, Portal:Current events", page: `https://en.wikipedia.org/wiki/${pageOf(date)}` };
 }

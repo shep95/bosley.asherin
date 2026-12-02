@@ -19,6 +19,7 @@ export const SOURCES = {
   wealth: { ttl: 21_600, poll: 0 },
   living: { ttl: 21_600, poll: 0 },
   chart: { ttl: 300, poll: 300 },
+  dayrecord: { ttl: 43_200, poll: 0 },
 } as const;
 
 export type Source = keyof typeof SOURCES;

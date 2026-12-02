@@ -5,6 +5,7 @@ import { MARKETS } from "./catalog";
 import { DESKS } from "./desks";
 import { Skeleton } from "./kit";
 import MarketTicker from "./MarketTicker";
+import { Search } from "./Search";
 import "./desk.css";
 
 /**
@@ -115,7 +116,10 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
                   The world, <em>live</em>
                 </h2>
               </div>
-              <a href={desk.to} className="srf-clear !text-[14px]">open full desk →</a>
+              <div className="flex items-center gap-4">
+                <Search />
+                <a href={desk.to} className="srf-clear !text-[14px]">open full desk →</a>
+              </div>
             </div>
           ) : (
           <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -131,7 +135,8 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
               </h1>
               <p className="srf-lede">{desk.blurb}</p>
             </div>
-            <div className="lg:max-w-[560px] min-w-0">
+            <div className="lg:max-w-[560px] min-w-0 flex flex-col gap-3 lg:items-end">
+              <Search />
               <WorldClocks />
             </div>
           </div>
