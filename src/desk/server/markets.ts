@@ -324,7 +324,8 @@ export async function health() {
     ["Chains", "DefiLlama", "https://api.llama.fi/v2/chains"],
     ["Economies", "World Bank", "https://api.worldbank.org/v2/country/WLD/indicator/SP.POP.TOTL?format=json&mrnev=1"],
     ["Record", "Wikipedia", "https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json", { "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" }],
-    ["Live video", "YouTube", "https://www.youtube.com/@aljazeeraenglish/live"],
+    ["Live video", "DW English, the broadcaster's own stream", "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8"],
+    ["People", "Forbes real-time list", "https://www.forbes.com/forbesapi/person/rtb/0/position/true.json?limit=1&fields=rank", { accept: "application/json" }],
   ];
   const checks = await Promise.all(
     targets.map(async ([group, name, url, headers]) => {
