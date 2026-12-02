@@ -38,42 +38,85 @@ export function startAmbient() {
   let px = 0.5, py = 0.3, lx = 0.5, ly = 0.3;
   if (hover && !reduced) addEventListener("pointermove", (e) => { px = e.clientX / innerWidth; py = e.clientY / innerHeight; }, { passive: true });
 
+  // one soft mote, drawn once; each frame only stamps it (no gradients built per frame)
+  const sprite = document.createElement("canvas");
+  sprite.width = sprite.height = 32;
+  const sctx = sprite.getContext("2d");
+  if (sctx) {
+    const g = sctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, "rgba(255, 236, 190, 1)");
+    g.addColorStop(1, "rgba(249, 209, 131, 0)");
+    sctx.fillStyle = g;
+    sctx.fillRect(0, 0, 32, 32);
+  }
+
+  /*
+   * the governor: motion is a gift, never a tax. a device that cannot hold a
+   * smooth frame rate (or says it is short of memory, cores or data) gets the
+   * same wallpaper standing still: no breathing, rays or dust, so the glass
+   * above it is drawn once instead of sixty times a second. decided once per
+   * visit and remembered for the session.
+   */
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  const modest = (nav.deviceMemory ?? 8) <= 2 || (nav.hardwareConcurrency ?? 8) <= 2 || nav.connection?.saveData === true;
+  let calm = reduced || modest || sessionStorage.getItem("bosley:calm") === "1";
+  const settle = () => {
+    calm = true;
+    root.classList.add("calm");
+    try { sessionStorage.setItem("bosley:calm", "1"); } catch { /* private mode */ }
+    if (ctx && cv) ctx.clearRect(0, 0, cv.width, cv.height);
+  };
+  if (calm) root.classList.add("calm");
+  let slow = 0;
+  let judged = 0;
+  let prev = 0;
+
   let raf = 0;
   let last = -1;
+  let drawn = 0;
   const frame = (t: number) => {
     raf = 0;
-    if (document.hidden) return;
+    if (document.hidden) { prev = 0; return; }
+    // judge the first few seconds of real frames; skip the first second while the page settles
+    if (!calm && prev && judged < 240) {
+      const dt = t - prev;
+      if (performance.now() > 1500 && dt < 250) {
+        judged++;
+        if (dt > 24) slow++;
+        if (judged >= 90 && slow / judged > 0.4) settle();
+      }
+    }
+    prev = t;
     const y = scrollY;
     if (y !== last) {
       last = y;
       const h = innerHeight || 1;
       const depth = Math.min(1, Math.max(0, (y - h * 0.15) / (h * 1.1)));
-      el.style.setProperty("--depth", depth.toFixed(3));
-      el.style.setProperty("--parallax", `${Math.min(y * 0.06, 90).toFixed(1)}px`);
+      el.style.setProperty("--depth", depth.toFixed(calm ? 1 : 3));
+      if (!calm) el.style.setProperty("--parallax", `${Math.min(y * 0.06, 90).toFixed(1)}px`);
     }
-    if (hover && !reduced) {
+    if (calm) return; // standing still: the loop wakes only when the page scrolls
+    if (hover) {
       lx += (px - lx) * 0.06;
       ly += (py - ly) * 0.06;
       el.style.setProperty("--lx", `${(lx * 100).toFixed(2)}%`);
       el.style.setProperty("--ly", `${(ly * 100).toFixed(2)}%`);
     }
-    if (ctx && cv) {
+    // dust drifts slowly: thirty frames a second is all it needs
+    if (ctx && cv && t - drawn > 32) {
+      drawn = t;
       ctx.clearRect(0, 0, cv.width, cv.height);
       for (const m of motes) {
-        m.y -= m.v;
-        m.x += m.drift + Math.sin(t / 2400 + m.phase) * 0.12 * dpr;
+        m.y -= m.v * 2;
+        m.x += (m.drift + Math.sin(t / 2400 + m.phase) * 0.12 * dpr) * 2;
         if (m.y < -10) { m.y = cv.height + 10; m.x = Math.random() * cv.width; }
-        const a = 0.18 + 0.45 * (0.5 + 0.5 * Math.sin(t / (900 * m.tw) + m.phase));
-        const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 3);
-        g.addColorStop(0, `rgba(255, 236, 190, ${a})`);
-        g.addColorStop(1, "rgba(249, 209, 131, 0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r * 3, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = 0.18 + 0.45 * (0.5 + 0.5 * Math.sin(t / (900 * m.tw) + m.phase));
+        const d = m.r * 6;
+        ctx.drawImage(sprite, m.x - d / 2, m.y - d / 2, d, d);
       }
+      ctx.globalAlpha = 1;
     }
-    if (!reduced) raf = requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   addEventListener("scroll", kick, { passive: true });

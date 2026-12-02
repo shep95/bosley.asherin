@@ -69,6 +69,10 @@ import wallpaper from "../assets/wallpaper.webp";
   /* dawn: the first page of a visit opens from black into the gold */
   .ambient-dawn { position: absolute; inset: 0; background: var(--bg); animation: dawn 1.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both; }
   html.dawned .ambient-dawn { display: none; }
+  /* standing still (see the governor in scripts/ambient.ts): same picture, no motion */
+  html.calm .ambient-photo img, html.calm .ambient-rays span { animation: none; }
+  html.calm .ambient-dust { display: none; }
+  html.calm .ambient-photo { will-change: auto; }
   @keyframes dawn { to { opacity: 0; } }
 
   @media (prefers-reduced-motion: reduce) {
