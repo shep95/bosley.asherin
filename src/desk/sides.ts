@@ -12,7 +12,7 @@ import { OUTLETS } from "./outlets";
 
 /** Words that name a country in an English headline: name, people, capital, seat of power. */
 const NAMES: Record<string, string> = {
-  US: "united states|u\\.s\\.|us|usa|america|american|americans|washington|white house|pentagon|trump",
+  US: "united states|u\\.s\\.|usa|america|american|americans|washington|white house|pentagon|trump",
   GB: "united kingdom|uk|u\\.k\\.|britain|british|england|english|scotland|london|downing street",
   CA: "canada|canadian|canadians|ottawa",
   AU: "australia|australian|australians|canberra",
@@ -81,8 +81,10 @@ const PAIRS: [string, string][] = [
   ["GB", "AR"],
 ];
 
-const MATCHERS = Object.entries(NAMES).map(([iso, words]) => [iso, new RegExp(`(?:^|[^\\p{L}])(?:${words})(?=$|[^\\p{L}])`, "iu")] as const);
-const US_SHORT = /(?:^|[^\p{L}])US(?=$|[^\p{L}])/u; // "US" only in capitals, never "us"
+const wordRe = (words: string, flags: string) => new RegExp(`(?:^|[^\\p{L}])(?:${words})(?=$|[^\\p{L}])`, flags);
+const MATCHERS = Object.entries(NAMES).map(([iso, words]) => [iso, wordRe(words, "iu")] as const);
+/** "US" counts only in capitals, so "tell us" never reads as America. */
+const US_SHORT = wordRe("US", "u");
 
 /** Which country a publisher belongs to, from the outlet catalogue. */
 const HOME = new Map<string, string>(Object.entries(OUTLETS).flatMap(([iso, xs]) => xs.map((x) => [x.name.toLowerCase(), iso] as [string, string])));
@@ -91,12 +93,7 @@ const HOME = new Map<string, string>(Object.entries(OUTLETS).flatMap(([iso, xs])
 export function named(title: string): string[] {
   const hits: [string, number][] = [];
   for (const [iso, re] of MATCHERS) {
-    if (iso === "US") {
-      const m = title.match(/(?:^|[^\p{L}])(?:united states|u\.s\.|usa|america|american|americans|washington|white house|pentagon|trump)(?=$|[^\p{L}])/iu) ?? title.match(US_SHORT);
-      if (m) hits.push([iso, m.index ?? 0]);
-      continue;
-    }
-    const m = title.match(re);
+    const m = title.match(re) ?? (iso === "US" ? title.match(US_SHORT) : null);
     if (m) hits.push([iso, m.index ?? 0]);
   }
   return hits.sort((a, b) => a[1] - b[1]).map(([iso]) => iso);

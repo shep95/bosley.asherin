@@ -202,11 +202,11 @@ export default function WorldNews() {
                   ))}
                 </datalist>
               </label>
-              <button type="submit" className="srf-chip" aria-pressed="false">
+              <button type="submit" className="srf-chip">
                 show
               </button>
               {place && (
-                <button type="button" className="srf-chip" aria-pressed="false" onClick={() => applyPlace("")}>
+                <button type="button" className="srf-chip" onClick={() => applyPlace("")}>
                   <X /> whole country
                 </button>
               )}
@@ -214,7 +214,7 @@ export default function WorldNews() {
             {suggestions.length > 0 && !place && (
               <div className="srf-chips mt-2">
                 {suggestions.slice(0, 10).map((s) => (
-                  <button key={s} type="button" className="srf-chip !h-7 !text-[12px]" aria-pressed="false" onClick={() => applyPlace(s)}>
+                  <button key={s} type="button" className="srf-chip !h-7 !text-[12px]" onClick={() => applyPlace(s)}>
                     {s}
                   </button>
                 ))}

@@ -27,7 +27,6 @@ export const pct = (v: number | null | undefined, digits = 1) => (v == null || !
 export const signed = (v: number | null | undefined, digits = 2) =>
   v == null || !Number.isFinite(v) ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(digits)}%`;
 
-export const tone = (v: number | null | undefined) => (v == null || Math.abs(v) < 0.005 ? "srf-muted" : v > 0 ? "srf-good" : "srf-bad");
 
 export function ago(iso: string | number | null | undefined): string {
   if (iso == null || iso === "") return "";

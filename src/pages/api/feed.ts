@@ -1,12 +1,13 @@
 import type { APIRoute } from "astro";
 import { WIRES, banks, chain, crypto, defi, fx, counter, living, streams, macro, outlets, pubcheck, search, tech, wealth, wire } from "../../desk/server/feed-sources";
 import { OUTLETS } from "../../desk/outlets";
+import { SOURCES, UPKEEP } from "../../desk/sources";
 import { fail, json } from "../../lib/server/http";
 
 /**
  * GET /api/feed?src=<source>[&wire=…][&q=…][&sc=…][&w=1d]
  *
- * The Global Desk's relay to first-party sources (see lib/server/feed-sources.ts):
+ * The Global Desk's relay to first-party sources (see src/desk/server/feed-sources.ts):
  * publishers' and institutions' own feeds, the ECB, the World Bank, the BIS,
  * Coinbase Exchange, public Bitcoin and Ethereum nodes, and the GDELT index.
  * No API keys. Browsers can't read most of those directly (no CORS), so this
@@ -19,40 +20,39 @@ import { fail, json } from "../../lib/server/http";
  */
 export const prerender = false;
 
-const TTL: Record<string, number> = {
-  news: 120,
-  outlets: 120,
-  counter: 300,
-  streams: 300,
-  pubcheck: 3600,
-  crypto: 60,
-  chain: 10,
-  defi: 600,
-  fx: 3600,
-  macro: 43_200,
-  tech: 43_200,
-  banks: 21_600,
-  wealth: 21_600,
-  living: 21_600,
-};
+const TTL: Record<string, number> = Object.fromEntries(Object.entries({ ...SOURCES, ...UPKEEP }).map(([k, v]) => [k, v.ttl]));
 const WINDOWS = new Set(["1h", "12h", "1d", "2d", "7d"]);
 const memo = new Map<string, { at: number; body: unknown }>();
 const inflight = new Map<string, Promise<unknown>>();
 
-async function cached(key: string, ttl: number, load: () => Promise<unknown>) {
+/**
+ * One answer per key for its window, one upstream call however many readers
+ * ask at once. When an upstream fails, the last good answer is served for up
+ * to a day (marked with the time it was read) instead of an error.
+ */
+async function cached(key: string, ttl: number, load: () => Promise<unknown>): Promise<{ at: number; body: unknown }> {
   const hit = memo.get(key);
-  if (hit && Date.now() - hit.at < ttl * 1000) return hit.body;
-  const running = inflight.get(key);
-  if (running) return running;
-  const p = load()
-    .then((body) => {
-      memo.set(key, { at: Date.now(), body });
-      if (memo.size > 400) memo.delete(memo.keys().next().value!);
-      return body;
-    })
-    .finally(() => inflight.delete(key));
-  inflight.set(key, p);
-  return p;
+  if (hit && Date.now() - hit.at < ttl * 1000) return hit;
+  let running = inflight.get(key);
+  if (!running) {
+    running = load()
+      .then((body) => {
+        memo.delete(key);
+        memo.set(key, { at: Date.now(), body });
+        // forget the least recently written answer, never the one just stored
+        if (memo.size > 400) memo.delete(memo.keys().next().value!);
+        return body;
+      })
+      .finally(() => inflight.delete(key));
+    inflight.set(key, running);
+  }
+  try {
+    await running;
+    return memo.get(key)!;
+  } catch (e) {
+    if (hit && Date.now() - hit.at < 86_400_000) return hit;
+    throw e;
+  }
 }
 
 export const GET: APIRoute = async ({ url }) => {
@@ -119,8 +119,8 @@ export const GET: APIRoute = async ({ url }) => {
   }
 
   try {
-    const data = await cached(key, ttl, load);
-    return json({ ok: true, at: new Date(memo.get(key)?.at ?? Date.now()).toISOString(), data }, 200, {
+    const { at, body } = await cached(key, ttl, load);
+    return json({ ok: true, at: new Date(at).toISOString(), data: body }, 200, {
       "cache-control": `private, max-age=${Math.min(ttl, 60)}`,
     });
   } catch (e) {

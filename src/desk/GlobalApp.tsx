@@ -141,13 +141,11 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
         {/* the tabs' own layer spans the whole desk, so they stay pinned under the header all the way down */}
         <div className={`max-w-[1320px] mx-auto px-4 sm:px-8 mt-6 ${embedded ? "" : "sticky top-[64px] sm:top-[72px] z-30 max-sm:bg-[rgb(8_6_3/0.72)] max-sm:backdrop-blur-xl"}`}>
             <nav aria-label="desks" className="srf-xscroll -mx-4 px-4 sm:mx-0 sm:px-0 py-2">
-              <div className="srf-seg desk-tabs backdrop-blur-2xl !bg-[hsl(30_35%_4%/0.88)] shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]" role="tablist">
+              <div className="srf-seg desk-tabs backdrop-blur-2xl !bg-[hsl(30_35%_4%/0.88)] shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]">
                 {DESKS.map((d) => (
                   <a
                     key={d.to}
                     href={d.to}
-                    role="tab"
-                    aria-selected={d.to === desk.to}
                     aria-current={d.to === desk.to ? "page" : undefined}
                     onClick={choose(d.to)}
                   >
@@ -158,7 +156,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
             </nav>
         </div>
 
-        <div key={desk.to} className="srf-main route-enter !pt-6" role="tabpanel" aria-label={desk.label}>
+        <div key={desk.to} className="srf-main route-enter !pt-6" role="region" aria-label={desk.label}>
           <Suspense fallback={<Skeleton rows={10} className="srf-card srf-pad" />}>
             <View />
           </Suspense>

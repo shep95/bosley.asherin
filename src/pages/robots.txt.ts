@@ -21,6 +21,7 @@ export const GET: APIRoute = () =>
       "Allow: /",
       "Disallow: /api/",
       "Disallow: /styleguide",
+      "Disallow: /watch",
       "",
       `Sitemap: ${SITE.url}/sitemap-index.xml`,
       "",

@@ -1,28 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
+import { SOURCES, type Source } from "./sources";
 
 /**
- * Client for /api/feed (see api/feed.ts). Every desk reads through this one
- * hook so caching, polling cadence and error handling are uniform. "Live"
- * means polled: markets every minute, the Bitcoin network every 30 s, news
- * every five minutes; the CDN in front of the function absorbs the load.
+ * Client for /api/feed (see src/pages/api/feed.ts). Every desk reads through
+ * this one hook so caching, polling cadence and error handling are uniform.
+ * How often each source is asked again is set once, in ./sources.ts. Prices
+ * that move every second do not come through here: they stream (./live.ts).
  */
-export type Source = "news" | "outlets" | "counter" | "streams" | "crypto" | "chain" | "defi" | "fx" | "macro" | "tech" | "banks" | "wealth" | "living";
+export type { Source } from "./sources";
 
-export const POLL: Record<Source, number> = {
-  outlets: 2 * 60_000,
-  counter: 0,
-  streams: 5 * 60_000,
-  news: 2 * 60_000,
-  crypto: 30_000,
-  chain: 10_000,
-  defi: 10 * 60_000,
-  fx: 15 * 60_000,
-  macro: 0,
-  tech: 0,
-  banks: 0,
-  wealth: 0,
-  living: 0,
-};
+export const POLL = Object.fromEntries(Object.entries(SOURCES).map(([k, v]) => [k, v.poll * 1000])) as Record<Source, number>;
 
 export interface FeedEnvelope<T> {
   ok: boolean;
@@ -54,7 +41,7 @@ export function useFeed<T>(src: Source, params: Record<string, string> = {}, ena
   });
 }
 
-/* ---------- shapes returned by api/_lib/sources.ts ---------- */
+/* ---------- shapes returned by server/feed-sources.ts ---------- */
 
 export interface NewsItem {
   title: string;

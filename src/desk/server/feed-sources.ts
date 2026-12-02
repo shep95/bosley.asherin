@@ -112,6 +112,37 @@ function parseFeed(xml: string, publisher: string): NewsItem[] {
   return out;
 }
 
+/**
+ * One read of each publisher's feed per two minutes, shared by everything
+ * that needs it (the wires, a nation's outlets, a state or city filter, the
+ * other side). A reader changing filters never causes another request to a
+ * publisher, and many readers at once cause one.
+ */
+const FEED_TTL = 120_000;
+const feedMemo = new Map<string, { at: number; items: NewsItem[] }>();
+const feedFlight = new Map<string, Promise<NewsItem[]>>();
+
+function readFeed(url: string, publisher: string): Promise<NewsItem[]> {
+  const hit = feedMemo.get(url);
+  if (hit && Date.now() - hit.at < FEED_TTL) return Promise.resolve(hit.items);
+  const running = feedFlight.get(url);
+  if (running) return running;
+  const p = getText(url)
+    .then((xml) => {
+      const items = parseFeed(xml, publisher);
+      feedMemo.set(url, { at: Date.now(), items });
+      return items;
+    })
+    .catch((e) => {
+      // a publisher that stumbles keeps its last good read for an hour
+      if (hit && Date.now() - hit.at < 3_600_000) return hit.items;
+      throw e;
+    })
+    .finally(() => feedFlight.delete(url));
+  feedFlight.set(url, p);
+  return p;
+}
+
 /** Each wire is a set of first-party feeds: the publisher or institution itself. */
 export const WIRES: Record<string, [string, string][]> = {
   world: [
@@ -163,11 +194,11 @@ export const WIRES: Record<string, [string, string][]> = {
 export async function wire(name: string): Promise<{ items: NewsItem[]; via: string }> {
   const feeds = WIRES[name];
   if (!feeds) throw new Error("unknown wire");
-  const results = await Promise.allSettled(feeds.map(([pub, url]) => getText(url).then((x) => parseFeed(x, pub))));
+  const results = await Promise.allSettled(feeds.map(([pub, url]) => readFeed(url, pub)));
   const ok = feeds.filter((_, i) => results[i].status === "fulfilled").map(([p]) => p);
   // Interleave publishers so no single feed floods the top, then order by time.
   // at most ten from any one publisher, so a prolific feed can't flood the wire
-  const lists = results.map((r) => (r.status === "fulfilled" ? r.value.sort((a, b) => (b.published ?? "").localeCompare(a.published ?? "")).slice(0, 10) : []));
+  const lists = results.map((r) => (r.status === "fulfilled" ? [...r.value].sort((a, b) => (b.published ?? "").localeCompare(a.published ?? "")).slice(0, 10) : []));
   const seen = new Set<string>();
   const items = lists
     .flat()
@@ -637,7 +668,7 @@ export async function outlets(country: string, ids: string[], place: string, cou
     const items = fallback.items.filter(placeMatch(place));
     return { items: items.map(strip), via: "world outlets that name it", outlets: [] as { id: string; ok: boolean; count: number }[] };
   }
-  const results = await Promise.allSettled(chosen.map((x) => getText(x.url).then((xml) => parseFeed(xml, x.name))));
+  const results = await Promise.allSettled(chosen.map((x) => readFeed(x.url, x.name)));
   const status = chosen.map((x, i) => {
     const r = results[i]!;
     return { id: x.id, ok: r.status === "fulfilled" && r.value.length > 0, count: r.status === "fulfilled" ? r.value.length : 0 };
@@ -656,17 +687,10 @@ const strip = ({ summary: _s, ...rest }: NewsItem) => rest;
 
 /* ============================================================ other side */
 
-const pressMemo = new Map<string, { at: number; items: NewsItem[] }>();
-
-/** Every story a nation's own newsrooms carry right now, summaries included (kept 2 minutes). */
+/** Every story a nation's own newsrooms carry right now, summaries included. */
 async function press(country: string): Promise<NewsItem[]> {
-  const hit = pressMemo.get(country);
-  if (hit && Date.now() - hit.at < 120_000) return hit.items;
-  const list = OUTLETS[country] ?? [];
-  const res = await Promise.allSettled(list.map((x) => getText(x.url).then((xml) => parseFeed(xml, x.name))));
-  const items = res.flatMap((r) => (r.status === "fulfilled" ? r.value.slice(0, 60) : []));
-  pressMemo.set(country, { at: Date.now(), items });
-  return items;
+  const res = await Promise.allSettled((OUTLETS[country] ?? []).map((x) => readFeed(x.url, x.name)));
+  return res.flatMap((r) => (r.status === "fulfilled" ? r.value.slice(0, 60) : []));
 }
 
 /**
@@ -848,7 +872,7 @@ export function readLive(handle: string, html: string): LiveStream | null {
     const titles = [...head.matchAll(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/g)];
     const title = unjson(titles.at(-1)?.[1] ?? "");
     const viewers = Number(tail.match(/"originalViewCount":"(\d+)"/)?.[1] ?? NaN);
-    return { handle, id, title: title.replace(/^🔴\s*/u, ""), viewers: Number.isFinite(viewers) ? viewers : null, since: null };
+    return { handle, id, title: title.replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, ""), viewers: Number.isFinite(viewers) ? viewers : null, since: null };
   }
   if (!/"isLiveNow":true/.test(html)) return null;
   const id = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})"/)?.[1];
@@ -859,19 +883,28 @@ export function readLive(handle: string, html: string): LiveStream | null {
   return { handle, id, title, viewers: Number.isFinite(viewers) ? viewers : null, since: since && Number.isFinite(Date.parse(since)) ? new Date(since).toISOString() : null };
 }
 
-/** Every catalogued newsroom that is on air now, checked 24 at a time. */
+/**
+ * Every catalogued newsroom that is on air now. Twelve channels are read at a
+ * time, and the whole sweep stops at 22 seconds so the function always
+ * answers inside its limit; `checked` says how many were actually read.
+ */
 export async function streams() {
   const out: LiveStream[] = [];
+  const deadline = Date.now() + 22_000;
+  let next = 0;
   let checked = 0;
-  for (let i = 0; i < CHANNELS.length; i += 24) {
-    const batch = CHANNELS.slice(i, i + 24);
-    const res = await Promise.allSettled(batch.map((ch) => onAir(ch.handle)));
-    for (const r of res) {
+  const worker = async () => {
+    while (next < CHANNELS.length && Date.now() < deadline) {
+      const ch = CHANNELS[next++]!;
+      const live = await onAir(ch.handle).catch(() => null);
       checked++;
-      if (r.status === "fulfilled" && r.value) out.push(r.value);
+      if (live) out.push(live);
     }
-  }
-  return { live: out, checked };
+  };
+  await Promise.all(Array.from({ length: 12 }, worker));
+  const order = new Map(CHANNELS.map((c, i) => [c.handle, i]));
+  out.sort((a, b) => (order.get(a.handle) ?? 0) - (order.get(b.handle) ?? 0));
+  return { live: out, checked, total: CHANNELS.length };
 }
 
 /** A stream's preview frame, fetched here so a reader's browser never contacts YouTube until they press play. */
