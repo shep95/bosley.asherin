@@ -4,6 +4,7 @@ import { OUTLETS } from "../../desk/outlets";
 import { chartcheck, countryChart, dayRecord, globalChart, health, pulse } from "../../desk/server/markets";
 import { GLOBAL, INDEXES } from "../../desk/markets";
 import { elections, founders } from "../../desk/server/people";
+import { airlines, airports, coachCities, coaches, cruises, flights } from "../../desk/server/travel";
 import { countryByIso } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
 import { fail, json } from "../../lib/server/http";
@@ -129,6 +130,39 @@ export const GET: APIRoute = async ({ url }) => {
     case "stories": load = stories; break;
     case "founders": load = founders; break;
     case "elections": load = elections; break;
+    case "travel": {
+      const kind = url.searchParams.get("kind") ?? "";
+      const from = url.searchParams.get("from") ?? "";
+      if (kind === "airports") { key = "travel:airports"; load = airports; break; }
+      if (kind === "cruises") { key = "travel:cruises"; load = cruises; break; }
+      if (kind === "flights") {
+        if (!/^[A-Z]{3}$/.test(from)) return fail(400, "airport");
+        key = `travel:flights:${from}`;
+        load = () => flights(from);
+        break;
+      }
+      if (kind === "coaches") {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(from)) return fail(400, "city");
+        key = `travel:coaches:${from}`;
+        load = () => coaches(from);
+        break;
+      }
+      if (kind === "cities") {
+        const q = (url.searchParams.get("q") ?? "").replace(/[^\p{L}\s.'’\-]/gu, "").trim().toLowerCase().slice(0, 40);
+        if (q.length < 2) return fail(400, "query");
+        key = `travel:cities:${q}`;
+        load = () => coachCities(q);
+        break;
+      }
+      if (kind === "airlines") {
+        const country = (url.searchParams.get("country") ?? "").toUpperCase();
+        if (!countryByIso.has(country)) return fail(400, "country");
+        key = `travel:airlines:${country}`;
+        load = () => airlines(country);
+        break;
+      }
+      return fail(400, "kind");
+    }
     case "health": load = health; break;
     case "dayrecord": {
       const date = url.searchParams.get("date") ?? "";

@@ -53,6 +53,7 @@ const answer = (u) => {
   if (s === "living") return fx.living();
   if (s === "pulse") return fx.pulse();
   if (s === "stories") return fx.stories();
+  if (s === "travel") return fx.travel(u.searchParams.get("kind"));
   if (s === "founders") return fx.founders();
   if (s === "elections") return fx.elections();
   if (s === "dayrecord") return fx.dayrecord();
@@ -60,7 +61,8 @@ const answer = (u) => {
   return fx.FEEDS[s];
 };
 
-const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "founders", "agencies"];
+const nameOf = (d) => (d.split("?")[0] || "overview") + (/by=(\w+)/.test(d) ? `-${d.match(/by=(\w+)/)[1]}` : "");
+const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "travel?from=DUB", "travel?by=coaches&city=40d8f682-8646-11e6-9066-549f350fcb0c", "travel?by=cruises", "founders", "agencies"];
 const SHOTS = [
   ["home", "/", 1440, 900, 0],
   ["home-foot", "/", 1440, 900, "end"],
@@ -68,10 +70,10 @@ const SHOTS = [
   ["status", "/status", 1440, 900, 0],
   ["watch", "/watch?c=aje.0", 1440, 900, 0],
   ["watch-wall", "/watch?c=aje.0,dwen.0,nhk.0", 1440, 900, 0],
-  ...DESK.map((d) => [`desk-${d.split("?")[0] || "overview"}`, `/global${d ? `/${d}` : ""}`, 1440, 1000, 320]),
+  ...DESK.map((d) => [`desk-${nameOf(d)}`, `/global${d ? `/${d}` : ""}`, 1440, 1000, 320]),
   ["m-home", "/", 390, 844, 0],
   ["m-foot", "/", 390, 844, "end"],
-  ...DESK.map((d) => [`m-${d.split("?")[0] || "overview"}`, `/global${d ? `/${d}` : ""}`, 390, 844, 420]),
+  ...DESK.map((d) => [`m-${nameOf(d)}`, `/global${d ? `/${d}` : ""}`, 390, 844, 420]),
 ];
 
 (async () => {

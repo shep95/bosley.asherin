@@ -12,6 +12,7 @@ export const DESKS = [
   { to: "/global/banks", label: "Banks", title: "Central banks & money", blurb: "Policy rates from the BIS, banking-system health from the World Bank, and the dollar against the world." },
   { to: "/global/crypto", label: "Crypto", title: "Blockchains, live", blurb: "The top 100 assets, Bitcoin's network in real time, DeFi value locked by chain and the stablecoin supply." },
   { to: "/global/technology", label: "Technology", title: "Technology by nation", blurb: "What every country is building — AI, chips, space, quantum, biotech — and how much it spends on research." },
+  { to: "/global/travel", label: "Travel", title: "Fares, from the source", blurb: "What a flight, a coach or a cruise costs right now, quoted by the operators themselves, with every airline of every country a tap away." },
   { to: "/global/founders", label: "Founders", title: "The founders' wire", blurb: "One hundred founders, each with a photograph, what their shares are worth, and the news on them, person by person." },
   { to: "/global/agencies", label: "Agencies", title: "Agencies & laboratories", blurb: "Space agencies, science funders, national labs, and every nation\'s intelligence services and cyber agencies on the public record." },
 ];

@@ -962,3 +962,7 @@ button.srf-kpi:hover { border-color: var(--srf-line-strong); transform: translat
 .wmap a { outline: none; cursor: pointer; }
 .wmap-tip { min-height: 2.8em; margin-top: 10px; font-size: 13px; line-height: 1.4; color: var(--srf-ink-2); }
 .wmap-tip strong { color: var(--srf-ink); font-weight: 500; }
+
+/* travel */
+.fare-row { display: grid; grid-template-columns: 30px 1fr auto 16px; gap: 12px; align-items: center; padding: 9px 10px; border-radius: 12px; transition: background 200ms var(--srf-ease); }
+.fare-row:hover { background: hsl(42 90% 92% / 0.05); }
