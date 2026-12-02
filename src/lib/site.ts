@@ -9,5 +9,5 @@ export const SITE = {
   org: { name: "Bosley", legalName: "Zorak Corp", email: "asher@bosley.app", founded: "2026" },
   locale: "en_US",
   lang: "en",
-  ogImage: "/og-image.jpg",
+  ogImage: "/og-image.jpg?v=2026-12-02",
 } as const;
