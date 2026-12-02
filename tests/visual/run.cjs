@@ -1,0 +1,127 @@
+/**
+ * The visual check: serve the production build with the real headers from
+ * vercel.json (so the strict CSP applies), answer /api/feed with fixtures,
+ * open every page on a desktop and a phone, and fail on any console error,
+ * CSP violation or script error. Screenshots land in tests/visual/out.
+ *
+ *   npm run build && npm run visual            every page
+ *   npm run visual -- charts,m-news            only the shots whose name matches
+ */
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+const fx = require("./fixtures.cjs");
+
+const ROOT = path.resolve(__dirname, "../../.vercel/output/static");
+const OUT = path.join(__dirname, "out");
+const PORT = 4329;
+const vercel = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../vercel.json"), "utf8"));
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain", ".webmanifest": "application/manifest+json" };
+
+/** vercel.json header blocks, applied in order like the platform does. */
+function headersFor(url) {
+  const out = {};
+  for (const block of vercel.headers ?? []) {
+    const re = new RegExp(`^${block.source.replace(/\(\.\*\)/g, "(.*)")}$`);
+    if (re.test(url)) for (const h of block.headers) out[h.key] = h.value;
+  }
+  return out;
+}
+
+const server = http.createServer((req, res) => {
+  const p = decodeURIComponent(req.url.split("?")[0]);
+  let f = path.join(ROOT, p);
+  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
+  else if (!path.extname(f)) f += "/index.html";
+  if (!fs.existsSync(f)) {
+    f = path.join(ROOT, "404.html");
+    res.statusCode = 404;
+  }
+  for (const [k, v] of Object.entries(headersFor(p))) res.setHeader(k, v);
+  res.setHeader("content-type", TYPES[path.extname(f)] || "application/octet-stream");
+  fs.createReadStream(f).pipe(res);
+});
+
+const answer = (u) => {
+  const s = u.searchParams.get("src");
+  if (s === "news") return fx.news("x");
+  if (s === "outlets") return fx.outlets("x");
+  if (s === "counter") return fx.counter();
+  if (s === "streams") return fx.streams();
+  if (s === "chart") return fx.chart(u.searchParams.get("kind"));
+  if (s === "living") return fx.living();
+  if (s === "pulse") return fx.pulse();
+  if (s === "dayrecord") return fx.dayrecord();
+  if (s === "health") return { ok: 2, total: 2, checks: [{ group: "News feeds", name: "BBC world feed", ok: true, ms: 212, note: null }, { group: "Markets", name: "Coinbase Exchange", ok: true, ms: 96, note: null }] };
+  return fx.FEEDS[s];
+};
+
+const DESK = ["", "news?country=JP", "live", "charts?country=JP", "countries", "wealth", "living", "banks", "crypto", "technology", "founders", "agencies"];
+const SHOTS = [
+  ["home", "/", 1440, 900, 0],
+  ["home-foot", "/", 1440, 900, "end"],
+  ["about", "/about", 1440, 900, 0],
+  ["status", "/status", 1440, 900, 0],
+  ["watch", "/watch?v=gCNeDWCI0vo&n=Al%20Jazeera%20English", 1440, 900, 0],
+  ...DESK.map((d) => [`desk-${d.split("?")[0] || "overview"}`, `/global${d ? `/${d}` : ""}`, 1440, 1000, 320]),
+  ["m-home", "/", 390, 844, 0],
+  ["m-foot", "/", 390, 844, "end"],
+  ...DESK.map((d) => [`m-${d.split("?")[0] || "overview"}`, `/global${d ? `/${d}` : ""}`, 390, 844, 420]),
+];
+
+(async () => {
+  if (!fs.existsSync(ROOT)) {
+    console.error("no build found: run `npm run build` first");
+    process.exit(2);
+  }
+  const only = process.argv[2]?.split(",");
+  fs.mkdirSync(OUT, { recursive: true });
+  await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
+  const local = "/opt/pw-browsers/chromium";
+  const browser = await chromium.launch(process.env.CHROME_PATH || fs.existsSync(local) ? { executablePath: process.env.CHROME_PATH || local } : {});
+  let failed = 0;
+  for (const [name, p, w, h, y] of SHOTS.filter((s) => !only || only.some((o) => s[0].includes(o)))) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    const issues = [];
+    page.on("console", (m) => {
+      const t = m.text();
+      // the embedded player is blocked from loading its own page offline; everything else must be clean
+      if ((m.type() === "error" && !/404|youtube|net::ERR/.test(t)) || /Content Security Policy|Trusted/i.test(t)) issues.push(t.slice(0, 220));
+    });
+    page.on("pageerror", (e) => issues.push(`script error: ${e.message.slice(0, 220)}`));
+    await page.route("**/api/thumb?**", (r) => r.fulfill({ status: 200, contentType: "image/jpeg", body: fs.readFileSync(path.resolve(__dirname, "../../public/og-image.jpg")) }));
+    await page.route("**/api/feed?**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, at: new Date(Date.now() - 4000).toISOString(), data: answer(new URL(r.request().url())) }) }));
+    await page.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<body style='background:#000'></body>" }));
+    // a stand-in for the exchange: a trade every 250 ms on every subscribed book
+    await page.routeWebSocket("wss://ws-feed.exchange.coinbase.com/", (ws) => {
+      const px = { "BTC-USD": 59716.61, "ETH-USD": 1659.6 };
+      let ids = [];
+      ws.onMessage((m) => { try { ids = JSON.parse(m).product_ids; } catch { /* not a subscription */ } });
+      const id = setInterval(() => {
+        for (const pid of ids) {
+          px[pid] = (px[pid] ?? 1 + Math.random() * 50) * (1 + (Math.random() - 0.5) * 0.0012);
+          ws.send(JSON.stringify({ type: "ticker", product_id: pid, price: String(px[pid]), open_24h: String(px[pid] * 1.004), high_24h: "0", low_24h: "0", volume_24h: "1", best_bid: String(px[pid] - 0.01), best_ask: String(px[pid] + 0.01), side: "buy", time: new Date().toISOString() }));
+        }
+      }, 250);
+      id.unref();
+      ws.onClose(() => clearInterval(id));
+    });
+    await page.goto(`http://127.0.0.1:${PORT}${p}`, { waitUntil: "load", timeout: 30000 });
+    await page.waitForTimeout(2200);
+    await page.evaluate((y) => window.scrollTo(0, y === "end" ? document.body.scrollHeight : y), y);
+    await page.waitForTimeout(2200);
+    // nothing may scroll sideways
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (overflow > 1) issues.push(`page is ${overflow}px wider than the screen`);
+    await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+    console.log(issues.length ? `✗ ${name}\n    ${issues.slice(0, 4).join("\n    ")}` : `✓ ${name}`);
+    if (issues.length) failed++;
+    await ctx.close();
+  }
+  await browser.close();
+  server.close();
+  console.log(failed ? `\n${failed} page(s) with problems` : "\nevery page clean");
+  process.exit(failed ? 1 : 0);
+})();

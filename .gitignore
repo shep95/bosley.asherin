@@ -31,3 +31,6 @@ dist-ssr
 # astro / vercel build output
 .astro
 .vercel
+
+# screenshots from the visual check
+tests/visual/out

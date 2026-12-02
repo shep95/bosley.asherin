@@ -864,7 +864,8 @@ button.srf-kpi:hover { border-color: var(--srf-line-strong); transform: translat
 @media (prefers-reduced-motion: reduce) { .search-dialog[open] { animation: none; } }
 
 /* follow the sun: sessions on a 24-hour band */
-.sun-axis { position: relative; height: 16px; margin: 0 0 4px; font-family: var(--srf-mono); font-size: 10px; color: var(--srf-ink-3); }
+.sun-axis-row { display: grid; grid-template-columns: 150px 1fr 170px 150px; gap: 14px; padding: 0 8px; }
+.sun-axis { grid-column: 2; position: relative; height: 16px; margin: 0 0 4px; font-family: var(--srf-mono); font-size: 10px; color: var(--srf-ink-3); }
 .sun-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .sun-axis span:first-child { transform: none; } .sun-axis span:last-child { transform: translateX(-100%); }
 .sun-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -879,7 +880,7 @@ button.srf-kpi:hover { border-color: var(--srf-line-strong); transform: translat
 .sun-status { font-size: 12px; color: var(--srf-ink-3); white-space: nowrap; } .sun-status.live { color: hsl(140 70% 72%); }
 .sun-gap { font-family: var(--srf-mono); font-size: 12px; color: var(--srf-ink-3); white-space: nowrap; text-align: right; }
 .sun-gap.up { color: hsl(140 70% 72%); } .sun-gap.down { color: hsl(8 100% 78%); }
-@media (max-width: 760px) { .sun-row { grid-template-columns: 1fr auto; gap: 4px 10px; } .sun-track { grid-column: 1 / -1; order: 3; } .sun-gap { grid-column: 1 / -1; order: 4; text-align: left; } }
+@media (max-width: 760px) { .sun-axis-row { grid-template-columns: 1fr; } .sun-axis { grid-column: 1; } .sun-axis span:nth-child(even) { display: none; } .sun-row { grid-template-columns: 1fr auto; gap: 4px 10px; } .sun-track { grid-column: 1 / -1; order: 3; } .sun-gap { grid-column: 1 / -1; order: 4; text-align: left; } }
 
 /* the livestream wall */
 .stream-add { position: absolute; right: 10px; top: 10px; z-index: 2; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 550; color: var(--srf-ink); background: rgb(10 7 3 / 0.72); border: 1px solid hsl(42 90% 92% / 0.3); cursor: pointer; backdrop-filter: blur(8px); transition: all 200ms var(--srf-ease); }

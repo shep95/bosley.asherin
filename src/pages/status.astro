@@ -1,0 +1,57 @@
+---
+import Page from "../layouts/Page.astro";
+/**
+ * Is every source answering? The page asks the server to make one quick
+ * request to each upstream and shows the result. No reader data is involved
+ * and nothing is stored.
+ */
+---
+<Page path="/status" eyebrow="status" title="is every source answering?" description="A live check of every public source the global desk reads." noindex>
+  <p data-summary>checking each source now…</p>
+  <div data-groups></div>
+  <p class="fine">each source gets one request from our server when you open this page; results are kept for two minutes. the desk keeps serving the last good answer from a source that is down.</p>
+</Page>
+
+<script>
+  interface Check { group: string; name: string; ok: boolean; ms: number; note: string | null }
+  const summary = document.querySelector<HTMLElement>("[data-summary]")!;
+  const groups = document.querySelector<HTMLElement>("[data-groups]")!;
+  try {
+    const res = await fetch("/api/feed?src=health", { headers: { accept: "application/json" } });
+    const body = (await res.json()) as { ok: boolean; at: string; data: { checks: Check[]; ok: number; total: number } };
+    if (!body.ok) throw new Error("no answer");
+    const { checks, ok, total } = body.data;
+    summary.textContent = ok === total ? `all ${total} sources are answering. checked ${new Date(body.at).toLocaleTimeString()}.` : `${ok} of ${total} sources are answering. checked ${new Date(body.at).toLocaleTimeString()}.`;
+    for (const name of [...new Set(checks.map((c) => c.group))]) {
+      const h = document.createElement("h2");
+      h.textContent = name.toLowerCase();
+      const ul = document.createElement("ul");
+      ul.className = "checks";
+      for (const c of checks.filter((x) => x.group === name)) {
+        const li = document.createElement("li");
+        const dot = document.createElement("span");
+        dot.className = `dot ${c.ok ? "ok" : "down"}`;
+        const label = document.createElement("span");
+        label.textContent = c.name;
+        const note = document.createElement("span");
+        note.className = "note";
+        note.textContent = c.ok ? `answered in ${c.ms} ms` : c.note ?? "not answering";
+        li.append(dot, label, note);
+        ul.append(li);
+      }
+      groups.append(h, ul);
+    }
+  } catch {
+    summary.textContent = "the check itself could not run just now. try again in a minute.";
+  }
+</script>
+
+<style>
+  [data-groups] :global(.checks) { list-style: none; padding: 0; display: grid; gap: var(--s-2); }
+  [data-groups] :global(.checks li) { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-3); align-items: center; padding: var(--s-2) 0; border-bottom: 1px solid var(--hairline); }
+  [data-groups] :global(.dot) { width: 9px; height: 9px; border-radius: 99px; }
+  [data-groups] :global(.dot.ok) { background: #9ee8b2; box-shadow: 0 0 8px rgb(158 232 178 / 0.7); }
+  [data-groups] :global(.dot.down) { background: #ff9c8f; box-shadow: 0 0 8px rgb(255 156 143 / 0.7); }
+  [data-groups] :global(.note) { font-size: var(--t-xs); color: var(--ink-3); font-family: var(--font-mono); }
+  .fine { font-size: var(--t-sm); color: var(--ink-3); }
+</style>

@@ -3,7 +3,7 @@
   "private": true,
   "version": "2.0.0",
   "type": "module",
-  "description": "bosley — a quiet room on the internet. static-first blog with anonymous, text-only comments. no accounts, no database, no tracking.",
+  "description": "bosley \u2014 a quiet room on the internet. static-first blog with anonymous, text-only comments. no accounts, no database, no tracking.",
   "engines": {
     "node": ">=22"
   },
@@ -15,7 +15,8 @@
     "test": "vitest run",
     "images:scrub": "node scripts/scrub-images.mjs",
     "images:check": "node scripts/scrub-images.mjs --check",
-    "check": "npm run images:check && npm run typecheck && npm test && npm run build"
+    "check": "npm run images:check && npm run typecheck && npm test && npm run build",
+    "visual": "node tests/visual/run.cjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
@@ -41,6 +42,7 @@
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "autoprefixer": "^10.7.1",
+    "playwright": "^1.65.2",
     "postcss": "^8.5.34",
     "sharp": "^0.35.5",
     "tailwindcss": "^3.4.19",

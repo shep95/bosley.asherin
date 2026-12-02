@@ -55,12 +55,14 @@ export function SunBand({ onPick }: { onPick: (iso: string) => void }) {
 
   return (
     <div className="sun" role="group" aria-label="exchange sessions over the next and last twelve hours">
-      <div className="sun-axis" aria-hidden="true">
+      <div className="sun-axis-row" aria-hidden="true">
+      <div className="sun-axis">
         {hours.map((t) => (
           <span key={t} style={{ left: `${pct(t)}%` }}>
             {new Date(Math.round(t / H) * H).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
           </span>
         ))}
+      </div>
       </div>
       <ul className="sun-rows">
         {MARKETS.map((m) => {

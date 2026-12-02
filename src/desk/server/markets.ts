@@ -304,3 +304,38 @@ export async function pulse() {
     .filter((m): m is NonNullable<typeof m> => m != null);
   return { ...counts, markets };
 }
+
+/* ---- is every source answering? ---- */
+
+/**
+ * One quick request to each upstream the desk depends on, timed. No reader
+ * is involved and nothing is recorded: the answer is computed when asked.
+ */
+export async function health() {
+  const targets: [string, string, string, Record<string, string>?][] = [
+    ["News feeds", "BBC world feed", "https://feeds.bbci.co.uk/news/world/rss.xml"],
+    ["News feeds", "Al Jazeera feed", "https://www.aljazeera.com/xml/rss/all.xml"],
+    ["Markets", "Yahoo Finance public chart feed", "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=5d&interval=1d"],
+    ["Markets", "Coinbase Exchange", "https://api.exchange.coinbase.com/products/BTC-USD/ticker"],
+    ["Markets", "European Central Bank reference rates", "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"],
+    ["Markets", "Bank for International Settlements", "https://stats.bis.org/api/v1/data/BIS,WS_XRU,1.0/D.JP.JPY.A?lastNObservations=1&detail=dataonly", { accept: SDMX_CSV }],
+    ["Chains", "mempool.space (Bitcoin)", "https://mempool.space/api/blocks/tip/height"],
+    ["Chains", "DefiLlama", "https://api.llama.fi/v2/chains"],
+    ["Economies", "World Bank", "https://api.worldbank.org/v2/country/WLD/indicator/SP.POP.TOTL?format=json&mrnev=1"],
+    ["Record", "Wikipedia", "https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json"],
+    ["Live video", "YouTube", "https://www.youtube.com/@aljazeeraenglish/live"],
+  ];
+  const checks = await Promise.all(
+    targets.map(async ([group, name, url, headers]) => {
+      const t0 = Date.now();
+      try {
+        const res = await fetch(url, { headers: { "user-agent": BROWSER, accept: "*/*", ...headers }, signal: AbortSignal.timeout(9000) });
+        await res.body?.cancel();
+        return { group, name, ok: res.ok, ms: Date.now() - t0, note: res.ok ? null : `answered ${res.status}` };
+      } catch (e) {
+        return { group, name, ok: false, ms: Date.now() - t0, note: /timeout/i.test(String(e)) ? "did not answer in 9 seconds" : "could not be reached" };
+      }
+    }),
+  );
+  return { checks, ok: checks.filter((c) => c.ok).length, total: checks.length };
+}

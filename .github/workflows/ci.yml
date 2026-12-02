@@ -17,7 +17,7 @@ jobs:
   web:
     name: Images, typecheck, tests, build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +32,15 @@ jobs:
       - run: npm run build
       - name: no published image carries metadata
         run: node scripts/scrub-images.mjs --check --roots=dist/client
+      # every page, desktop and phone, under the real csp: no console errors, no sideways scroll
+      - run: npx playwright install --with-deps chromium
+      - run: npm run visual
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: tests/visual/out
+          retention-days: 7
       - run: npm audit --audit-level=high
 
   secrets:
