@@ -914,3 +914,13 @@ button.srf-kpi:hover { border-color: var(--srf-line-strong); transform: translat
 .facts thead th { font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--srf-ink-3); font-weight: 500; border-top: 0; }
 .facts tbody th { font-weight: 450; color: var(--srf-ink-2); }
 .facts td { font-family: var(--srf-mono); color: var(--srf-ink); }
+
+/* a live channel, without a borrowed thumbnail: its flag, its name, a way in */
+.stream-plate { grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 14px 16px; min-height: 76px; }
+.stream-plate .stream-body { padding: 0; gap: 5px; }
+.stream-plate .stream-live { position: static; padding: 2px 8px 2px 7px; font-size: 9.5px; box-shadow: none; }
+.stream-flag { font-size: 30px; line-height: 1; }
+.stream-go { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 99px; border: 1px solid var(--srf-line); color: var(--srf-accent); transition: all 250ms var(--srf-ease); margin-right: 64px; }
+.stream-go svg { width: 13px; height: 13px; fill: currentColor; }
+.stream:hover .stream-go { background: #f9d183; color: #1a1206; border-color: transparent; }
+.stream-plate + .stream-add, li > .stream-add { top: 50%; transform: translateY(-50%); right: 12px; }

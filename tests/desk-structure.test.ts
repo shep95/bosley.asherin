@@ -27,7 +27,7 @@ describe("the desk's structure holds together", () => {
     }
   });
   it("stream channels are unique and belong to a known country", () => {
-    expect(new Set(CHANNELS.map((c) => c.handle.toLowerCase())).size).toBe(CHANNELS.length);
-    for (const c of CHANNELS) expect(countryByIso.has(c.iso2) || c.iso2 === "HK", c.handle).toBe(true);
+    expect(new Set(CHANNELS.map((c) => c.id)).size).toBe(CHANNELS.length);
+    for (const c of CHANNELS) expect(countryByIso.has(c.iso2) || c.iso2 === "HK", c.id).toBe(true);
   });
 });

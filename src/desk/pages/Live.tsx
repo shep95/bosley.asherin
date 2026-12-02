@@ -2,30 +2,22 @@ import { useMemo, useState } from "react";
 import { Play, Search } from "lucide-react";
 import { useFeed } from "../api";
 import { countryByIso } from "../catalog";
-import { ago, exact, flag } from "../format";
+import { exact, flag } from "../format";
 import { Kpi, LiveBadge, Panel, Skeleton, Unavailable } from "../kit";
-import { CHANNELS, SCOPES, type Channel, type Scope } from "../streams";
+import { channelById, SCOPES, type Channel, type Scope } from "../streams";
 
-interface LiveStream {
-  handle: string;
-  id: string;
-  title: string;
-  viewers: number | null;
-  since: string | null;
-}
 interface StreamsData {
-  live: LiveStream[];
+  live: { id: string; u: number }[];
   checked: number;
+  total: number;
 }
 
-const byHandle = new Map(CHANNELS.map((c) => [c.handle, c]));
-const countryName = (iso: string) => countryByIso.get(iso)?.name ?? iso;
+const countryName = (iso: string) => countryByIso.get(iso)?.name ?? (iso === "HK" ? "Hong Kong" : iso);
 
 /**
- * Every newsroom on air right now, from worldwide networks to city stations.
- * A stream is listed only after the server has seen it broadcasting; the
- * preview frames come through this site, and nothing from YouTube loads
- * until a reader presses play (on the watch page).
+ * Every newsroom on air right now, straight from the broadcaster: each
+ * stream is the channel's own, played here with no platform in between. A
+ * channel is listed only after the server has seen its stream answering.
  */
 export default function Live() {
   const feed = useFeed<StreamsData>("streams");
@@ -38,8 +30,8 @@ export default function Live() {
   const live = useMemo(
     () =>
       (feed.data?.data.live ?? [])
-        .map((s) => ({ ...s, ch: byHandle.get(s.handle) }))
-        .filter((s): s is LiveStream & { ch: Channel } => !!s.ch),
+        .map((s) => ({ ...s, ch: channelById.get(s.id) }))
+        .filter((s): s is { id: string; u: number; ch: Channel } => !!s.ch),
     [feed.data],
   );
   const countries = useMemo(() => [...new Set(live.map((s) => s.ch.iso2))].sort((a, b) => countryName(a).localeCompare(countryName(b))), [live]);
@@ -47,27 +39,27 @@ export default function Live() {
     const needle = find.trim().toLowerCase();
     return live
       .filter((s) => (scope === "all" || s.ch.scope === scope) && (country === "all" || s.ch.iso2 === country))
-      .filter((s) => !needle || `${s.ch.name} ${s.ch.place ?? ""} ${countryName(s.ch.iso2)} ${s.title}`.toLowerCase().includes(needle))
-      .sort((a, b) => SCOPES.findIndex((x) => x.id === a.ch.scope) - SCOPES.findIndex((x) => x.id === b.ch.scope) || (b.viewers ?? 0) - (a.viewers ?? 0));
+      .filter((s) => !needle || `${s.ch.name} ${s.ch.place ?? ""} ${countryName(s.ch.iso2)}`.toLowerCase().includes(needle));
   }, [live, scope, country, find]);
 
   if (feed.isLoading) return <Skeleton rows={10} className="srf-card srf-pad" />;
   if (feed.error || !feed.data) return <Panel><Unavailable error={feed.error} onRetry={feed.refetch} /></Panel>;
 
-  const watching = live.reduce((s, x) => s + (x.viewers ?? 0), 0);
+  const key = (s: { id: string; u: number }) => `${s.id}.${s.u}`;
+  const d = feed.data.data;
   return (
     <>
       <section className="srf-kpis" aria-label="headline">
-        <Kpi i={1} label="On air now" value={exact(live.length)} foot={`of ${exact(feed.data.data.checked)} newsrooms checked`} live />
+        <Kpi i={1} label="On air now" value={exact(live.length)} foot={`of ${exact(d.checked)} broadcasters asked`} live />
         <Kpi i={2} label="Countries live" value={exact(countries.length)} foot="with a newsroom broadcasting" />
-        <Kpi i={3} label="City & state stations" value={exact(live.filter((s) => s.ch.scope === "local").length)} foot="local newsrooms on air" />
-        <Kpi i={4} label="Watching now" value={exact(watching)} foot="people, across every stream" />
+        <Kpi i={3} label="Languages" value={exact(new Set(live.map((s) => s.ch.lang ?? "en")).size)} foot="among the streams on air" />
+        <Kpi i={4} label="City & state" value={exact(live.filter((s) => s.ch.scope === "local").length)} foot="local newsrooms on air" />
       </section>
 
       <Panel
         i={5}
         title="Live newsrooms"
-        sub="Only streams that are broadcasting this minute. Pick one to watch it here."
+        sub="Each broadcaster's own stream, played here directly. Pick one to watch, or add up to four to the wall."
         actions={<LiveBadge at={feed.data.at} fetching={feed.isFetching} />}
       >
         <div className="srf-filters-top mb-4">
@@ -102,39 +94,34 @@ export default function Live() {
         {shown.length === 0 ? (
           <p className="text-[13.5px] text-foreground/70 py-8 text-center">No newsroom matching that is on air right now. Live line-ups change through the day.</p>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {shown.map((s) => {
               const where = s.ch.place ? `${s.ch.place}, ${countryName(s.ch.iso2)}` : countryName(s.ch.iso2);
-              const href = `/watch?${new URLSearchParams({ v: s.id, n: s.ch.name, t: s.title, p: where })}`;
+              const on = wall.includes(key(s));
               return (
                 <li key={s.id} className="relative">
                   <button
                     type="button"
                     className="stream-add"
-                    aria-pressed={wall.includes(s.id)}
-                    disabled={!wall.includes(s.id) && wall.length >= 4}
-                    onClick={() => setWall((w) => (w.includes(s.id) ? w.filter((x) => x !== s.id) : [...w, s.id]))}
+                    aria-pressed={on}
+                    disabled={!on && wall.length >= 4}
+                    onClick={() => setWall((w) => (on ? w.filter((x) => x !== key(s)) : [...w, key(s)]))}
                   >
-                    {wall.includes(s.id) ? "✓ on the wall" : "+ wall"}
+                    {on ? "✓ on the wall" : "+ wall"}
                   </button>
-                  <a href={href} className="stream group">
-                    <span className="stream-shot">
-                      <img src={`/api/thumb?v=${s.id}`} alt="" loading="lazy" decoding="async" width={320} height={180} />
-                      <span className="stream-live">live</span>
-                      <span className="stream-play" aria-hidden="true"><Play /></span>
-                    </span>
+                  <a href={`/watch?c=${key(s)}`} className="stream stream-plate group">
+                    <span className="stream-flag" aria-hidden="true">{flag(s.ch.iso2)}</span>
                     <span className="stream-body">
                       <span className="stream-name">
-                        <span aria-hidden="true">{flag(s.ch.iso2)}</span> {s.ch.name}
+                        {s.ch.name}
                         {s.ch.lang && <span className="srf-chip-n uppercase">{s.ch.lang}</span>}
                       </span>
-                      <span className="stream-title">{s.title}</span>
                       <span className="stream-foot">
+                        <span className="stream-live">live</span>
                         <span>{where}</span>
-                        {s.viewers != null && <span>{exact(s.viewers)} watching</span>}
-                        {s.since && <span>started {ago(s.since)}</span>}
                       </span>
                     </span>
+                    <span className="stream-go" aria-hidden="true"><Play /></span>
                   </a>
                 </li>
               );
@@ -144,18 +131,16 @@ export default function Live() {
         {wall.length > 0 && (
           <div className="wall-bar" role="status">
             <span>
-              {wall.length} of 4 on the wall: {wall.map((id) => live.find((x) => x.id === id)?.ch.name).filter(Boolean).join(" · ")}
+              {wall.length} of 4 on the wall: {wall.map((k) => channelById.get(k.split(".")[0]!)?.name).filter(Boolean).join(" · ")}
             </span>
             <span className="flex gap-3 items-center">
               <button type="button" className="srf-clear !text-[12.5px]" onClick={() => setWall([])}>clear</button>
-              <a className="wall-go" href={`/watch?${new URLSearchParams({ v: wall.join(","), n: wall.map((id) => live.find((x) => x.id === id)?.ch.name ?? "").join("|") })}`}>
-                watch {wall.length > 1 ? "them together" : "it"} →
-              </a>
+              <a className="wall-go" href={`/watch?c=${wall.join(",")}`}>watch {wall.length > 1 ? "them together" : "it"} →</a>
             </span>
           </div>
         )}
         <p className="srf-hint mt-5">
-          Add up to four to the wall to watch the same moment from different countries. Each newsroom's own official channel, checked every five minutes. {exact(feed.data.data.checked - live.length)} more in the catalogue are off air right now and appear here as soon as they go live.
+          Straight from each broadcaster, asked every five minutes. {exact(d.total - live.length)} more in the catalogue are off air, or do not let other sites play their stream, and are left out. Some streams only play in the broadcaster's own country.
         </p>
       </Panel>
     </>

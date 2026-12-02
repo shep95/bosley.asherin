@@ -899,80 +899,34 @@ export async function living() {
 
 /* ========================================================= livestreams */
 
-const BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+const ORIGIN = "https://bosley.asherin.com";
 
 export interface LiveStream {
-  handle: string;
   id: string;
-  title: string;
-  viewers: number | null;
-  since: string | null;
+  /** which of the channel's addresses answered */
+  u: number;
 }
 
 /**
- * Is this channel broadcasting right now? Its own /live page answers: when
- * a stream is on air YouTube serves that stream's watch page, which says
- * "isLiveNow":true; otherwise it serves the channel page. No key, no API.
+ * Is this broadcaster's own stream answering, and may a page on another site
+ * play it? Both must hold: the address returns an HLS playlist, and the
+ * broadcaster's server allows cross-site reads (without that a browser
+ * cannot fetch the video from our page). Exported for the tests.
  */
-async function onAir(handle: string): Promise<LiveStream | null> {
-  const res = await fetch(`https://www.youtube.com/@${encodeURIComponent(handle)}/live`, {
-    headers: { "user-agent": BROWSER, "accept-language": "en-US,en;q=0.8", accept: "text/html", cookie: "SOCS=CAI" },
-    signal: AbortSignal.timeout(8000),
-    redirect: "follow",
-  });
-  if (!res.ok) return null;
-  return readLive(handle, await res.text());
+export function playable(status: number, allowOrigin: string | null, body: string): boolean {
+  return status === 200 && /^\uFEFF?#EXTM3U/.test(body.trimStart()) && (allowOrigin === "*" || allowOrigin === ORIGIN);
 }
 
-const unjson = (raw: string) => {
-  try {
-    return JSON.parse(`"${raw}"`) as string;
-  } catch {
-    return raw;
-  }
-};
-
-/**
- * Read a watch page for the stream it is showing, if that stream is live.
- * YouTube serves two shapes: the classic one (the stream's canonical link and
- * "isLiveNow":true) and the newer one, where the primary video's view counter
- * says "isLive":true and its entity key carries the video id.
- */
-export function readLive(handle: string, html: string): LiveStream | null {
-  for (let at = html.indexOf('"videoViewCountRenderer"'); at > -1; at = html.indexOf('"videoViewCountRenderer"', at + 24)) {
-    const tail = html.slice(at, at + 1500);
-    if (!/^"videoViewCountRenderer":\{"viewCount":\{[^}]*\}[^]{0,400}?"isLive":true/.test(tail)) continue;
-    const key = tail.match(/"entityKey":"([A-Za-z0-9_%=-]+)"/)?.[1];
-    let id: string | undefined;
-    if (key) {
-      try {
-        const b64 = decodeURIComponent(key).replace(/-/g, "+").replace(/_/g, "/");
-        id = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)).match(/[A-Za-z0-9_-]{11}/)?.[0];
-      } catch {
-        id = undefined;
-      }
-    }
-    if (!id) continue;
-    // the stream's title is the last title run before its view counter
-    const head = html.slice(Math.max(0, at - 4000), at);
-    const titles = [...head.matchAll(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/g)];
-    const title = unjson(titles.at(-1)?.[1] ?? "");
-    const viewers = Number(tail.match(/"originalViewCount":"(\d+)"/)?.[1] ?? NaN);
-    return { handle, id, title: title.replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, ""), viewers: Number.isFinite(viewers) ? viewers : null, since: null };
-  }
-  if (!/"isLiveNow":true/.test(html)) return null;
-  const id = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})"/)?.[1];
-  if (!id) return null;
-  const title = decode(html.match(/<meta name="title" content="([^"]*)"/)?.[1] ?? html.match(/<title>([^<]*)<\/title>/)?.[1]?.replace(/ - YouTube$/, "") ?? "");
-  const viewers = Number(html.match(/"originalViewCount":"(\d+)"/)?.[1] ?? html.match(/"concurrentViewers":"(\d+)"/)?.[1] ?? NaN);
-  const since = html.match(/"startTimestamp":"([^"]+)"/)?.[1] ?? null;
-  return { handle, id, title, viewers: Number.isFinite(viewers) ? viewers : null, since: since && Number.isFinite(Date.parse(since)) ? new Date(since).toISOString() : null };
+async function answers(url: string): Promise<boolean> {
+  const res = await fetch(url, { headers: { "user-agent": UA, accept: "application/vnd.apple.mpegurl, application/x-mpegURL, */*", origin: ORIGIN }, signal: AbortSignal.timeout(6000), redirect: "follow" });
+  const text = res.ok ? (await res.text()).slice(0, 400) : "";
+  return playable(res.status, res.headers.get("access-control-allow-origin"), text);
 }
 
 /**
- * Every catalogued newsroom that is on air now. Twenty channels are read at a
- * time, and the whole sweep stops at 22 seconds so the function always
- * answers inside its limit; `checked` says how many were actually read.
+ * Every catalogued broadcaster whose own stream is answering now. Twenty are
+ * asked at a time, and the whole sweep stops at 22 seconds so the function
+ * always answers inside its limit; `checked` says how many were actually read.
  */
 export async function streams() {
   const out: LiveStream[] = [];
@@ -982,19 +936,17 @@ export async function streams() {
   const worker = async () => {
     while (next < CHANNELS.length && Date.now() < deadline) {
       const ch = CHANNELS[next++]!;
-      const live = await onAir(ch.handle).catch(() => null);
+      for (let u = 0; u < ch.urls.length; u++) {
+        if (await answers(ch.urls[u]!).catch(() => false)) {
+          out.push({ id: ch.id, u });
+          break;
+        }
+      }
       checked++;
-      if (live) out.push(live);
     }
   };
   await Promise.all(Array.from({ length: 20 }, worker));
-  const order = new Map(CHANNELS.map((c, i) => [c.handle, i]));
-  out.sort((a, b) => (order.get(a.handle) ?? 0) - (order.get(b.handle) ?? 0));
+  const order = new Map(CHANNELS.map((c, i) => [c.id, i]));
+  out.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   return { live: out, checked, total: CHANNELS.length };
-}
-
-/** A stream's preview frame, fetched here so a reader's browser never contacts YouTube until they press play. */
-export async function thumb(id: string): Promise<ArrayBuffer> {
-  const res = await get(`https://i.ytimg.com/vi/${id}/mqdefault.jpg`, "image/jpeg,image/*");
-  return res.arrayBuffer();
 }

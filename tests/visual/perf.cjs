@@ -42,7 +42,6 @@ const answer = (u) => {
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     let bytes = 0, js = 0;
     page.on("response", async (r) => { try { const b = (await r.body()).length; bytes += b; if (/\.js(\?|$)/.test(r.url())) js += b; } catch { /* aborted */ } });
-    await page.route("**/api/thumb?**", (r) => r.fulfill({ status: 200, contentType: "image/jpeg", body: Buffer.alloc(2000) }));
     await page.route("**/api/feed?**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, at: new Date().toISOString(), data: answer(new URL(r.request().url())) }) }));
     await page.routeWebSocket("wss://ws-feed.exchange.coinbase.com/", (ws) => {
       let ids = [];

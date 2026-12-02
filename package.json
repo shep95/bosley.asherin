@@ -3,7 +3,7 @@
   "private": true,
   "version": "2.0.0",
   "type": "module",
-  "description": "bosley \u2014 a quiet room on the internet. static-first blog with anonymous, text-only comments. no accounts, no database, no tracking.",
+  "description": "bosley — a quiet room on the internet. static-first blog with anonymous, text-only comments. no accounts, no database, no tracking.",
   "engines": {
     "node": ">=22"
   },
@@ -30,6 +30,7 @@
     "@vercel/functions": "^3.9.9",
     "astro": "^7.4.13",
     "clsx": "^2.1.1",
+    "hls.js": "^1.7.4",
     "lucide-react": "^1.85.0",
     "motion": "^14.14.0",
     "react": "^18.3.1",

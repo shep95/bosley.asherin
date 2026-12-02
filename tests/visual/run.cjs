@@ -63,7 +63,8 @@ const SHOTS = [
   ["home-foot", "/", 1440, 900, "end"],
   ["about", "/about", 1440, 900, 0],
   ["status", "/status", 1440, 900, 0],
-  ["watch", "/watch?v=gCNeDWCI0vo&n=Al%20Jazeera%20English", 1440, 900, 0],
+  ["watch", "/watch?c=aje.0", 1440, 900, 0],
+  ["watch-wall", "/watch?c=aje.0,dwen.0,nhk.0", 1440, 900, 0],
   ...DESK.map((d) => [`desk-${d.split("?")[0] || "overview"}`, `/global${d ? `/${d}` : ""}`, 1440, 1000, 320]),
   ["m-home", "/", 390, 844, 0],
   ["m-foot", "/", 390, 844, "end"],
@@ -88,12 +89,12 @@ const SHOTS = [
     page.on("console", (m) => {
       const t = m.text();
       // the embedded player is blocked from loading its own page offline; everything else must be clean
-      if ((m.type() === "error" && !/404|youtube|net::ERR/.test(t)) || /Content Security Policy|Trusted/i.test(t)) issues.push(t.slice(0, 220));
+      if ((m.type() === "error" && !/404|net::ERR/.test(t)) || /Content Security Policy|Trusted/i.test(t)) issues.push(t.slice(0, 220));
     });
     page.on("pageerror", (e) => issues.push(`script error: ${e.message.slice(0, 220)}`));
-    await page.route("**/api/thumb?**", (r) => r.fulfill({ status: 200, contentType: "image/jpeg", body: fs.readFileSync(path.resolve(__dirname, "../../public/og-image.jpg")) }));
     await page.route("**/api/feed?**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, at: new Date(Date.now() - 4000).toISOString(), data: answer(new URL(r.request().url())) }) }));
-    await page.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<body style='background:#000'></body>" }));
+    // broadcasters' streams are not reachable in the check: answer like a stream that is off air
+    await page.route(/\.m3u8/, (r) => r.fulfill({ status: 404, body: "" }));
     // a stand-in for the exchange: a trade every 250 ms on every subscribed book
     await page.routeWebSocket("wss://ws-feed.exchange.coinbase.com/", (ws) => {
       const px = { "BTC-USD": 59716.61, "ETH-USD": 1659.6 };

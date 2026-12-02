@@ -77,14 +77,7 @@ module.exports.counter = () => ({ via: "The Moscow Times · TASS · Meduza", rea
   { title: "Kremlin says Ukraine peace talks with US envoy were constructive but no breakthrough", url: "https://tass.com/x1", source: "TASS", published: iso(14), summary: "Presidential spokesman said the talks covered security guarantees and territorial questions, and that Moscow's positions remain unchanged." },
   { title: "Russian officials downplay hopes after Kushner's progress claims on Ukraine", url: "https://www.themoscowtimes.com/x2", source: "The Moscow Times", published: iso(52), summary: null },
 ] });
-module.exports.streams = () => ({ checked: 101, live: [
-  { handle: "aljazeeraenglish", id: "gCNeDWCI0vo", title: "Al Jazeera English | Live", viewers: 4120, since: iso(300) },
-  { handle: "dwnews", id: "LuKwFajn37U", title: "DW News livestream: Headlines, interviews and analysis", viewers: 1803, since: iso(900) },
-  { handle: "SkyNews", id: "9Auq9mYxFEE", title: "Watch Sky News live", viewers: 2950, since: iso(60) },
-  { handle: "ABC7", id: "aaaaaaaaaaa", title: "ABC7 New York 24/7 Eyewitness News", viewers: 610, since: iso(45) },
-  { handle: "KTLA5", id: "bbbbbbbbbbb", title: "KTLA 5 News live: storm coverage across Southern California", viewers: 1288, since: iso(120) },
-  { handle: "NHKWORLDJAPAN", id: "ccccccccccc", title: "NHK WORLD-JAPAN Live", viewers: 990, since: iso(600) },
-] });
+module.exports.streams = () => ({ checked: 83, total: 83, live: ["aje", "dwen", "f24en", "nhk", "trtworld", "cbs", "ndtv", "tagesschau", "cbsny", "cbsla", "arise", "rtve24"].map((id) => ({ id, u: 0 })) });
 module.exports.chart = (kind) => { const bars = []; let c = kind === "fx" ? 151.2 : 38200; const d0 = Date.now() - 250 * 86400000; const moves = [];
   for (let i = 0; i < 250; i++) { let r = (rnd() - 0.48) * 0.012; if (i === 90) r = -0.047; if (i === 170) r = 0.036; if (i === 247) r = -0.031; const prev = c; c *= 1 + r; const t = new Date(d0 + i * 86400000).toISOString().slice(0, 10); bars.push([t, c]);
     if ([90, 170, 247].includes(i)) moves.push({ t, pct: r, sigmas: Math.abs(r) / 0.0035, gap: kind === "fx" ? null : r * 0.7, session: kind === "fx" ? null : r * 0.3, when: kind === "fx" ? "over the day" : "at the open", close: c, prev, stories: i === 247 ? [{ title: "Tokyo stocks slide as yen surges on rate-hike signal from the Bank of Japan", url: "https://www.japantimes.co.jp/x", source: "The Japan Times", published: iso(300) }, { title: "Exporters lead Nikkei lower after central bank comments", url: "https://asia.nikkei.com/y", source: "Nikkei Asia", published: iso(420) }] : [], note: i === 247 ? null : "Japan's own outlets' feeds no longer carry that day's stories." }); }
