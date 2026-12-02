@@ -16,10 +16,18 @@ import { fail, json } from "../../lib/server/http";
  * No API keys. Browsers can't read most of those directly (no CORS), so this
  * fetches them unchanged and normalises the shape.
  *
- * Caching: never in vercel's shared cache (server routes behind the middleware
- * must not be shared-cached; see the "never shared-cache server routes" fix).
- * Each function instance keeps answers in memory for the source's window, and
- * the visitor's own browser may keep them for a minute.
+ * Caching, in three layers, so a crowd of any size costs one upstream read:
+ *  1. vercel's cdn keeps each answer for the source's window and serves it
+ *     to everyone, refreshing in the background (stale-while-revalidate),
+ *     so readers never wait on an upstream and the function runs about once
+ *     per answer per region, not once per reader;
+ *  2. each function instance keeps answers in memory and shares one
+ *     in-flight upstream call among everyone asking at once;
+ *  3. each publisher feed is read at most once per two minutes.
+ * Only this route is shared-cached: its answers are the same for every
+ * reader and carry nothing personal. The writing routes (challenge, posts,
+ * comments) stay no-store; a shared cache there once served one route's
+ * answer for another (see scripts/check-dist.mjs).
  */
 export const prerender = false;
 
@@ -158,8 +166,11 @@ export const GET: APIRoute = async ({ url }) => {
 
   try {
     const { at, body } = await cached(key, ttl, load);
+    const shared = Object.hasOwn(SOURCES, src);
     return json({ ok: true, at: new Date(at).toISOString(), data: body }, 200, {
-      "cache-control": `private, max-age=${Math.min(ttl, 60)}`,
+      "cache-control": shared ? `public, max-age=${Math.min(ttl, 30)}` : "private, no-store",
+      // the cdn's own copy: fresh for the window, then served stale while one request refreshes it
+      ...(shared ? { "vercel-cdn-cache-control": `max-age=${ttl}, stale-while-revalidate=${Math.min(ttl * 20, 86_400)}, stale-if-error=86400` } : {}),
     });
   } catch (e) {
     return json({ ok: false, error: e instanceof Error ? e.message : "upstream" }, 502);
