@@ -838,8 +838,12 @@ export function readLive(handle: string, html: string): LiveStream | null {
       const key = tail.match(/"entityKey":"([A-Za-z0-9_%=-]+)"/)?.[1];
       let id: string | undefined;
       if (key) {
-        const bytes = Buffer.from(decodeURIComponent(key).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("latin1");
-        id = bytes.match(/[A-Za-z0-9_-]{11}/)?.[0];
+        try {
+          const b64 = decodeURIComponent(key).replace(/-/g, "+").replace(/_/g, "/");
+          id = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)).match(/[A-Za-z0-9_-]{11}/)?.[0];
+        } catch {
+          id = undefined;
+        }
       }
       const title = unjson(block.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/)?.[1] ?? "");
       const viewers = Number(tail.match(/"originalViewCount":"(\d+)"/)?.[1] ?? NaN);
