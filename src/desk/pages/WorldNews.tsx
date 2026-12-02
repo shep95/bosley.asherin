@@ -16,6 +16,35 @@ interface OutletsData extends NewsData {
 
 const STORE = "bosley:outlets:";
 
+/** Who owns each newsroom, asked only when the reader opens it. */
+function Owners({ iso, outlets }: { iso: string; outlets: { id: string; name: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const feed = useFeed<{ owners: Record<string, string[]> }>("owners", { country: iso }, open);
+  const known = feed.data?.data.owners ?? {};
+  return (
+    <details className="owners" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary>who owns these newsrooms?</summary>
+      {feed.isLoading ? (
+        <p className="srf-hint">Asking the public record…</p>
+      ) : feed.error ? (
+        <p className="srf-hint">The public record is not answering right now.</p>
+      ) : (
+        <>
+          <ul>
+            {outlets.map((x) => (
+              <li key={x.id}>
+                <span>{x.name}</span>
+                <span>{known[x.id]?.join(" · ") ?? "no owner on the public record"}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="srf-hint">Source: Wikidata, matched by each outlet's own web address. A blank is a gap in the record, not a finding.</p>
+        </>
+      )}
+    </details>
+  );
+}
+
 /** Which outlets a reader follows, per country, remembered on this device only. */
 function useChosen(iso: string) {
   const all = useMemo(() => (OUTLETS[iso] ?? []).map((x) => x.id), [iso]);
@@ -188,6 +217,7 @@ export default function WorldNews() {
                     </div>
                   </div>
                 ))}
+              <Owners iso={country.iso2} outlets={outlets} />
               <div className="flex flex-wrap gap-3 mt-1">
                 {outlets.some((x) => x.indie) && outlets.some((x) => !x.indie) && (
                   <button type="button" className="srf-clear !text-[12.5px]" onClick={() => save(outlets.filter((x) => x.indie).map((x) => x.id))}>

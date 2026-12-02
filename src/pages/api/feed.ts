@@ -3,7 +3,7 @@ import { WIRES, banks, chain, crypto, defi, fx, counter, living, streams, macro,
 import { OUTLETS } from "../../desk/outlets";
 import { chartcheck, countryChart, dayRecord, globalChart, health, pulse } from "../../desk/server/markets";
 import { GLOBAL, INDEXES } from "../../desk/markets";
-import { elections, founders } from "../../desk/server/people";
+import { elections, founders, owners } from "../../desk/server/people";
 import { airlines, airports, coachCities, coaches, cruises, flights } from "../../desk/server/travel";
 import { countryByIso } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
@@ -130,6 +130,14 @@ export const GET: APIRoute = async ({ url }) => {
     case "stories": load = stories; break;
     case "founders": load = founders; break;
     case "elections": load = elections; break;
+    case "owners": {
+      const country = (url.searchParams.get("country") ?? "").toUpperCase();
+      const list = OUTLETS[country];
+      if (!list?.length) return fail(400, "country");
+      key = `owners:${country}`;
+      load = () => owners(list);
+      break;
+    }
     case "travel": {
       const kind = url.searchParams.get("kind") ?? "";
       const from = url.searchParams.get("from") ?? "";

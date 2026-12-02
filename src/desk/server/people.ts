@@ -195,3 +195,43 @@ export async function elections() {
   if (!all.length) throw new Error("no calendar answered");
   return { elections: all, years, source: "Wikipedia, national electoral calendars" };
 }
+
+/* ============================================================== owners */
+
+/** The site a feed belongs to: the feed's host without the feed-serving prefix. */
+export const siteOf = (feed: string): string | null => {
+  try {
+    return new URL(feed).hostname.toLowerCase().replace(/^(?:www|feeds?|rss\d*|moxie|api)\./, "");
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Who owns each of a country's newsrooms, from Wikidata: the record whose
+ * official website is the outlet's own site, and that record's owner or
+ * parent organisation. Matched on the website address only, never on a
+ * name, so a label is either the record's or absent.
+ */
+export async function owners(outlets: { id: string; url: string }[]) {
+  const hosts = new Map<string, string[]>();
+  for (const o of outlets) {
+    const h = siteOf(o.url);
+    if (h) hosts.set(h, [...(hosts.get(h) ?? []), o.id]);
+  }
+  if (!hosts.size) return { owners: {}, source: "Wikidata" };
+  const values = [...hosts.keys()].flatMap((h) => [`https://www.${h}/`, `https://${h}/`, `https://www.${h}`, `https://${h}`, `http://www.${h}/`, `http://${h}/`]).map((u) => `<${u}>`).join(" ");
+  const q = `SELECT ?site ?ownerLabel ?parentLabel WHERE { VALUES ?site { ${values} } ?item wdt:P856 ?site. OPTIONAL { ?item wdt:P127 ?owner } OPTIONAL { ?item wdt:P749 ?parent } SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 400`;
+  const res = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, { headers: { "user-agent": WIKI["user-agent"], accept: "application/sparql-results+json" }, signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(`wikidata ${res.status}`);
+  const d = (await res.json()) as { results?: { bindings?: { site?: { value: string }; ownerLabel?: { value: string }; parentLabel?: { value: string } }[] } };
+  const found = new Map<string, Set<string>>();
+  for (const b of d.results?.bindings ?? []) {
+    const h = siteOf(b.site?.value ?? "");
+    if (!h) continue;
+    for (const name of [b.ownerLabel?.value, b.parentLabel?.value]) if (name && !/^Q\d+$/.test(name)) found.set(h, (found.get(h) ?? new Set()).add(name));
+  }
+  const out: Record<string, string[]> = {};
+  for (const [h, ids] of hosts) for (const id of ids) if (found.has(h)) out[id] = [...found.get(h)!].slice(0, 3);
+  return { owners: out, source: "Wikidata" };
+}

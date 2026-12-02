@@ -35,3 +35,13 @@ describe("agencies", () => {
     expect(new Set(AGENCIES.filter((a) => a.kind === "Cyber security").map((a) => a.country)).size).toBeGreaterThan(100);
   });
 });
+
+import { siteOf } from "../src/desk/server/people";
+describe("who owns a newsroom", () => {
+  it("reads the outlet's own site from its feed address", () => {
+    expect(siteOf("https://feeds.npr.org/1001/rss.xml")).toBe("npr.org");
+    expect(siteOf("https://rss.nytimes.com/services/xml/rss/nyt/US.xml")).toBe("nytimes.com");
+    expect(siteOf("https://www.lemonde.fr/rss/une.xml")).toBe("lemonde.fr");
+    expect(siteOf("not a url")).toBeNull();
+  });
+});

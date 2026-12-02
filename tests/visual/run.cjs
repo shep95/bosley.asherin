@@ -53,6 +53,7 @@ const answer = (u) => {
   if (s === "living") return fx.living();
   if (s === "pulse") return fx.pulse();
   if (s === "stories") return fx.stories();
+  if (s === "owners") return { owners: {}, source: "Wikidata" };
   if (s === "travel") return fx.travel(u.searchParams.get("kind"));
   if (s === "founders") return fx.founders();
   if (s === "elections") return fx.elections();
