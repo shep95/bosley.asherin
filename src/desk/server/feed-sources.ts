@@ -909,10 +909,18 @@ export async function probe() {
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
   const J = { accept: "application/json" };
   const targets: [string, string, Record<string, string>?][] = [
-    ["ryanair-fares", `https://www.ryanair.com/api/farfnd/v4/oneWayFares?departureAirportIataCode=DUB&outboundDepartureDateFrom=${day(7)}&outboundDepartureDateTo=${day(37)}&currency=EUR&limit=2`, J],
-    ["flix-reach", "https://global.api.flixbus.com/cms/cities/40d8f682-8646-11e6-9066-549f350fcb0c/reachable?language=en&limit=5", J],
-    ["carnival", "https://www.carnival.com/cruisesearch/api/search?pageNumber=1&numadults=2&pagesize=3&sort=fromprice&showBest=true&async=true&currency=USD&locality=1", J],
-    ["ncl", "https://www.ncl.com/api/v2/vacations/search?pageSize=3", J],
+    ["blockchair-btc", "https://api.blockchair.com/bitcoin/addresses?limit=5&s=balance(desc)", J],
+    ["blockchair-eth", "https://api.blockchair.com/ethereum/addresses?limit=5&s=balance(desc)", J],
+    ["mempool-addr", "https://mempool.space/api/address/34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo", J],
+    ["mempool-txs", "https://mempool.space/api/address/34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo/txs", J],
+    ["bitinfo", "https://bitinfocharts.com/top-100-richest-bitcoin-addresses.html"],
+    ["blockstream-addr", "https://blockstream.info/api/address/34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo", J],
+    ["eth-rpc", "https://ethereum-rpc.publicnode.com"],
+    ["crtsh", "https://crt.sh/?q=%25.gov.ng&output=json&exclude=expired", J],
+    ["certspotter", "https://api.certspotter.com/v1/issuances?domain=gov.ng&include_subdomains=true&expand=dns_names", J],
+    ["cdx", `https://web.archive.org/cdx/search/cdx?url=gov.ng&matchType=domain&from=${day(-3).replace(/-/g, "")}&output=json&fl=original,timestamp,digest,mimetype,statuscode&filter=statuscode:200&filter=mimetype:text/html&collapse=urlkey&limit=8`, J],
+    ["govuk-sitemap", "https://www.gov.uk/sitemap.xml"],
+    ["article", "https://www.aljazeera.com/news/"],
   ];
   const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
   return Promise.all(
