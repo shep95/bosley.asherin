@@ -1,67 +1,60 @@
 /*
- * bosley — the room.
+ * bosley — the room, in flexoki dark (steph ango, mit).
  *
- * the wallpaper is light falling into darkness: gold #f9d183, amber #e1b363,
- * bronze #926d38, umber #624c2d, and the near-black it falls into. that
- * photograph is the whole palette. it is shown as it is, alive (it breathes,
- * light rays drift along its streaks, gold dust rises; see Ambient.astro),
- * and the page follows it downward: at the top you stand in the gold, and as
- * you read deeper the photograph's own black rises behind the words.
- *
- * surfaces are smoked clear glass: you see the light blur through them, but
- * they carry the photograph's umber so they read as a pane in front of the
- * light (figure on ground). type is ivory. every text token is held to wcag
- * against the brightest streak by tests/contrast.test.ts.
- *
- * motion has a cause: the page arriving, the pointer, the scroll. nothing
- * moves under prefers-reduced-motion except the veil that keeps words legible.
+ * one warm black and the eight steps above it:
+ *   black #100F0F (ground) · 950 #1C1B1A (cards) · 900 #282726 (lines)
+ *   850 #343331 · 800 #403E3C (stronger lines, hover)
+ *   700 #575653 (faint text) · 500 #878580 (muted text) · 200 #CECDC3 (text)
+ * text 200 on black is 12:1 (aaa); muted 500 is 5.2:1 (aa). the paper tone
+ * (200) is also the only accent: a filled tag or button is paper with black
+ * words. colour appears only where it carries meaning: green up, red down.
+ * surfaces are flat and opaque with hairline borders; nothing blurs or glows.
+ * type is geist for words and geist mono for labels and figures.
  */
 @import "@fontsource-variable/geist/index.css";
 @import "@fontsource-variable/geist-mono/index.css";
-@import "@fontsource-variable/fraunces/opsz.css";
-@import "@fontsource-variable/fraunces/opsz-italic.css";
 
 :root {
   color-scheme: dark;
 
   /* warm blacks: the bottom of the photograph at different densities */
-  --bg: #050403;
-  --veil: rgb(10 7 3 / 0.6);            /* the least shade under any word that sits on the wallpaper */
-  --veil-reading: rgb(8 6 3 / 0.84);    /* long-form pages: words before atmosphere */
-  --surface: rgb(14 10 6);              /* panels that must be opaque (composer) */
-  --scrim: rgb(14 10 6 / 0.62);         /* smoked glass: reading surfaces */
-  --scrim-solid: rgb(12 9 5 / 0.86);    /* the footer */
-  --dim: rgb(5 4 3 / 0.8);              /* behind a modal */
-  --field: rgb(6 4 2 / 0.6);
-  --tint: rgb(255 244 220 / 0.06);      /* resting fill for chips and hover */
+  --bg: #100F0F;
+  --veil: rgb(16 15 15 / 0.6);            /* the least shade under any word that sits on the wallpaper */
+  --veil-reading: rgb(16 15 15 / 0.84);    /* long-form pages: words before atmosphere */
+  --surface: #1C1B1A;              /* panels that must be opaque (composer) */
+  --scrim: rgb(28 27 26 / 1);         /* smoked glass: reading surfaces */
+  --scrim-solid: rgb(28 27 26 / 1);    /* the footer */
+  --dim: rgb(16 15 15 / 0.85);              /* behind a modal */
+  --field: #100F0F;
+  --tint: rgb(206 205 195 / 0.06);      /* resting fill for chips and hover */
 
-  --glass: rgb(14 10 6 / 0.5);
-  --glass-rim: rgb(255 236 200 / 0.2);
-  --glass-edge: inset 0 1px 0 rgb(255 248 230 / 0.3), inset 0 -1px 0 rgb(10 7 3 / 0.3);
-  --glass-blur: blur(22px) saturate(150%) brightness(0.8);
-  --glass-shadow: 0 22px 46px -24px rgb(5 4 3 / 0.85);
+  --glass: #1C1B1A;
+  --glass-rim: #282726;
+  --glass-edge: 0 0 0 0 transparent;
+  --glass-blur: none;
+  --glass-shadow: 0 0 0 0 transparent;
 
-  --hairline: rgb(255 236 200 / 0.12);
-  --hairline-strong: rgb(255 236 200 / 0.22);
-  --hairline-hover: rgb(255 236 200 / 0.36);
+  --hairline: #282726;
+  --hairline-strong: #343331;
+  --hairline-hover: #575653;
 
   /* ivory at fixed opacities: the hierarchy is how much of the word is there */
-  --ink: #f9f4e9;
-  --ink-2: rgb(249 244 233 / 0.86);     /* body */
-  --ink-3: rgb(249 244 233 / 0.72);     /* secondary */
-  --ink-4: rgb(249 244 233 / 0.6);      /* meta, eyebrows */
+  --ink: #CECDC3;
+  --ink-2: rgb(206 205 195 / 0.92);     /* body */
+  --ink-3: rgb(206 205 195 / 0.72);     /* secondary */
+  --ink-4: rgb(206 205 195 / 0.6);      /* meta, eyebrows */
 
   /* the signal: the photograph's amber, lit from above */
-  --gold: #e1b363;
-  --gold-hi: #f9d183;                   /* the brightest streak */
-  --gold-lo: #926d38;
-  --gold-ink: #17110a;                  /* words on gold */
-  --gold-line: rgb(249 209 131 / 0.55);
+  --gold: #CECDC3;
+  --gold-hi: #CECDC3;                   /* the brightest streak */
+  --gold-lo: #878580;
+  --gold-ink: #100F0F;                  /* words on gold */
+  --gold-line: #575653;
 
-  --danger: #ffab9a;
-  --ok: #b9e3b0;
+  --danger: #D14D41;
+  --ok: #879A39;
 
-  --font-display: "Fraunces Variable", "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
+  --font-display: var(--font-body);
   --font-body: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
@@ -80,8 +73,8 @@
   --page: 72rem;
   --gutter: clamp(1.25rem, 4vw, 2rem);
 
-  --r-control: 10px;  /* buttons, fields, chips, pills — every control */
-  --r-surface: 18px;  /* panels, header pieces, images */
+  --r-control: 4px;  /* buttons, fields, chips, pills — every control */
+  --r-surface: 6px;  /* panels, header pieces, images */
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --d-fast: 120ms;
@@ -111,7 +104,6 @@ body {
   letter-spacing: -0.006em;
   /* type floats on glass over a bright photograph: a soft warm shadow keeps
      every weight crisp on the gold without looking embossed */
-  text-shadow: 0 1px 1px rgb(10 7 3 / 0.3), 0 0 14px rgb(10 7 3 / 0.14);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -125,26 +117,26 @@ h1, h2, h3 { font-weight: 400; text-wrap: balance; overflow-wrap: break-word; }
 p, li { text-wrap: pretty; overflow-wrap: break-word; }
 
 /* scrollbars: a thin glass rail with a gold thread that brightens under the hand */
-html { scrollbar-color: rgb(225 179 99 / 0.45) transparent; }
+html { scrollbar-color: rgb(206 205 195 / 0.45) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
   border: 3px solid transparent; border-radius: 999px;
-  background: linear-gradient(180deg, rgb(249 209 131 / 0.6), rgb(225 179 99 / 0.45) 50%, rgb(146 109 56 / 0.6)) padding-box;
+  background: linear-gradient(180deg, rgb(206 205 195 / 0.6), rgb(206 205 195 / 0.45) 50%, rgb(87 86 83 / 0.6)) padding-box;
 }
-::-webkit-scrollbar-thumb:hover { border-width: 2px; background: linear-gradient(180deg, #f9d183, #e1b363 50%, #926d38) padding-box; }
+::-webkit-scrollbar-thumb:hover { border-width: 2px; background: linear-gradient(180deg, #CECDC3, #CECDC3 50%, #575653) padding-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
 
 /* smoked clear glass: one recipe for every surface */
 .glass {
-  background: linear-gradient(135deg, rgb(255 250 235 / 0.1), rgb(255 244 220 / 0.03) 30%, transparent 55%), var(--glass);
+  background: var(--glass);
   border: 1px solid var(--glass-rim);
   box-shadow: var(--glass-edge), var(--glass-shadow);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
 
-::selection { background: rgb(213 178 122 / 0.3); color: var(--ink); }
+::selection { background: rgb(206 205 195 / 0.3); color: var(--ink); }
 :root { accent-color: var(--gold); caret-color: var(--gold); }
 :focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; border-radius: 2px; }
 
@@ -204,18 +196,18 @@ a { color: inherit; text-decoration: none; }
 /* the signal: flat champagne gold, only where a person commits */
 .btn--signal {
   position: relative; overflow: hidden; isolation: isolate;
-  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 50%, #c4924a);
-  border-color: rgb(255 236 200 / 0.5); color: var(--gold-ink); font-weight: 550; text-shadow: none;
-  box-shadow: inset 0 1px 0 rgb(255 250 235 / 0.7), inset 0 -1px 0 rgb(80 50 15 / 0.45), 0 10px 30px -12px rgb(225 179 99 / 0.6);
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 50%, #878580);
+  border-color: rgb(206 205 195 / 0.5); color: var(--gold-ink); font-weight: 550; text-shadow: none;
+  box-shadow: inset 0 1px 0 rgb(206 205 195 / 0.7), inset 0 -1px 0 rgb(52 51 49 / 0.45), 0 10px 30px -12px rgb(206 205 195 / 0.6);
 }
 .btn--signal::after {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(105deg, transparent 30%, rgb(255 250 235 / 0.55) 48%, transparent 66%);
+  background: linear-gradient(105deg, transparent 30%, rgb(206 205 195 / 0.55) 48%, transparent 66%);
   transform: translateX(-120%); transition: transform 900ms var(--ease);
 }
-.btn--signal:hover { filter: brightness(1.04); border-color: rgb(255 236 200 / 0.7); }
+.btn--signal:hover { filter: brightness(1.04); border-color: rgb(206 205 195 / 0.7); }
 .btn--signal:hover::after { transform: translateX(120%); }
-.btn:not(.btn--signal) { background: rgb(14 10 6 / 0.35); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.btn:not(.btn--signal) { background: rgb(16 15 15 / 0.35); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 
 .field {
   width: 100%; padding: var(--s-3) var(--s-4); border-radius: var(--r-control);
@@ -253,3 +245,21 @@ a.tag:hover { color: var(--ink); }
   .ambient, .site-header, .site-footer, .comments, .progress { display: none !important; }
   body { background: #fff; }
 }
+
+/* ---- flexoki: type and shape ------------------------------------------- */
+.serif, .hero-line, .num { font-weight: 650; letter-spacing: -0.035em; }
+.hero-line { line-height: 0.96; }
+.hero-line em { font-style: normal; font-weight: 650; letter-spacing: -0.035em; color: #878580; }
+.eyebrow { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.14em; color: #878580; }
+.meta { font-family: var(--font-mono); font-weight: 400; font-size: var(--t-xs); letter-spacing: 0.02em; }
+html { scrollbar-color: #403E3C transparent; }
+::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb:hover { background: #403E3C padding-box; border-radius: 2px; }
+::selection { background: #CECDC3; color: #100F0F; }
+/* flat means flat: nothing blurs what is behind it, no word carries a glow */
+*, *::before, *::after { text-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.btn--signal { background: #CECDC3; border-color: #CECDC3; box-shadow: none; font-weight: 600; }
+.btn--signal::after { display: none; }
+.btn--signal:hover { filter: none; background: #B7B5AC; border-color: #B7B5AC; }
+.btn:not(.btn--signal) { background: #1C1B1A; }
+/* the header is a solid band while it follows the page, so nothing shows through between its pieces */
+.site-header:not(.is-docked) { background: #100F0F; border-bottom: 1px solid #282726; padding-bottom: var(--s-3); }

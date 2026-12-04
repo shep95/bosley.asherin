@@ -33,9 +33,6 @@ const short = (v: number) => (v >= 1e12 ? `$${(v / 1e12).toFixed(2)} trillion` :
 /** The person's photograph in a rounded square; their initials on gold when there is none. */
 function Face({ f, size = 52 }: { f: Founder; size?: number }) {
   const [failed, setFailed] = useState(false);
-  let h = 0;
-  for (const ch of f.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const hue = 30 + (h % 30);
   const box = { width: size, height: size, borderRadius: Math.round(size * 0.28) };
   if (f.photo && !failed) {
     return <img className="face" src={f.picture ?? `/api/face?p=${f.id}`} alt="" width={size} height={size} loading="lazy" decoding="async" style={box} onError={() => setFailed(true)} />;
@@ -44,7 +41,7 @@ function Face({ f, size = 52 }: { f: Founder; size?: number }) {
     <span
       aria-hidden="true"
       className="face grid place-items-center font-display shrink-0"
-      style={{ ...box, fontSize: size * 0.36, color: `hsl(${hue} 70% 86%)`, background: `radial-gradient(circle at 30% 25%, hsl(${hue} 60% 40% / 0.9), hsl(${hue} 40% 12%) 70%)` }}
+      style={{ ...box, fontSize: size * 0.36, color: "#CECDC3", background: "#282726", border: "1px solid #343331" }}
     >
       {initials(f.name)}
     </span>
@@ -60,7 +57,7 @@ const ORDERS = [
 type Order = (typeof ORDERS)[number]["id"];
 
 function Worth({ f, by }: { f: Founder; by: Order }) {
-  const on = "text-[hsl(40_91%_75%)]";
+  const on = "text-[#CECDC3]";
   return (
     <span className="block text-[11.5px] text-foreground/70 mt-1 font-mono">
       <span className={by === "equity" ? on : ""}>equity {f.equity != null ? short(f.equity) : "not listed"}</span> <span className="text-foreground/40">/</span>{" "}
@@ -84,7 +81,7 @@ function FounderCard({ f, active, onPick, i, by, place }: { f: Founder; active: 
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
           <span className="text-[14px] text-foreground truncate">{f.name}</span>
-          <span className="ml-auto text-[10.5px] font-mono text-[hsl(40_91%_75%)]">{place ?? "–"}</span>
+          <span className="ml-auto text-[10.5px] font-mono text-[#CECDC3]">{place ?? "–"}</span>
         </span>
         <span className="block text-[12px] text-foreground/60 truncate">
           {f.iso2 ? `${flag(f.iso2)} ` : ""}

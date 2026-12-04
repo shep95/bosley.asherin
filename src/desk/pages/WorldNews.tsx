@@ -152,13 +152,13 @@ export default function WorldNews() {
                   onClick={() => pickCountry(c.iso2)}
                   aria-current={c.iso2 === country.iso2}
                   className={`w-full flex items-center gap-3 px-2 py-1.5 rounded-lg text-left text-[13.5px] transition-colors ${
-                    c.iso2 === country.iso2 ? "bg-[hsl(38_68%_64%/0.16)] text-foreground" : "text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground"
+                    c.iso2 === country.iso2 ? "bg-[rgb(206_205_195/0.16)] text-foreground" : "text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground"
                   }`}
                 >
                   <span className="text-[17px] leading-none w-6 text-center">{flag(c.iso2)}</span>
                   <span className="truncate flex-1">{c.name}</span>
                   {n > 0 && (
-                    <span className="text-[10.5px] font-mono text-[hsl(40_91%_75%)]" title={`${n} of its own newsrooms`}>
+                    <span className="text-[10.5px] font-mono text-[#CECDC3]" title={`${n} of its own newsrooms`}>
                       {n}
                     </span>
                   )}
@@ -217,7 +217,7 @@ export default function WorldNews() {
                             {on ? <Check /> : null}
                             {x.name}
                             {x.lang && <span className="srf-chip-n uppercase">{x.lang}</span>}
-                            {h && on && <span className={`w-1.5 h-1.5 rounded-full ${h.ok ? "bg-[hsl(140_70%_72%)]" : "bg-[hsl(8_100%_78%)]"}`} aria-hidden="true" />}
+                            {h && on && <span className={`w-1.5 h-1.5 rounded-full ${h.ok ? "bg-[#879A39]" : "bg-[#D14D41]"}`} aria-hidden="true" />}
                           </button>
                         );
                       })}

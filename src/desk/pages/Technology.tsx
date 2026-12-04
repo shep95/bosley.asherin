@@ -56,9 +56,9 @@ export default function Technology() {
             <label className="srf-search">
               <span className="srf-sr">Country</span>
               <select value={iso} onChange={(e) => setIso(e.target.value)} className="w-full bg-transparent">
-                <option value="" className="bg-[#140e07]">The whole world</option>
+                <option value="" className="bg-[#100F0F]">The whole world</option>
                 {COUNTRIES.map((c) => (
-                  <option key={c.iso2} value={c.iso2} className="bg-[#140e07]">
+                  <option key={c.iso2} value={c.iso2} className="bg-[#100F0F]">
                     {flag(c.iso2)} {c.name}
                   </option>
                 ))}

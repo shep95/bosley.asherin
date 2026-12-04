@@ -64,7 +64,7 @@ export default function Elections() {
             </span>
             <span className="text-right">
               <span className="block text-[12.5px] text-foreground/85 whitespace-nowrap">{when(e)}</span>
-              <span className="block text-[11.5px] font-mono text-[hsl(40_91%_75%)]">{away(e, now)}</span>
+              <span className="block text-[11.5px] font-mono text-[#CECDC3]">{away(e, now)}</span>
             </span>
             <ArrowUpRight className="w-3.5 h-3.5 text-foreground/40" />
           </a>

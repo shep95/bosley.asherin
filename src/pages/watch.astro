@@ -111,14 +111,14 @@ import Base from "../layouts/Base.astro";
   .back:hover { color: var(--gold-hi); }
   .screen { margin-top: var(--s-4); aspect-ratio: 16 / 9; border-radius: calc(var(--r-surface) + 4px); overflow: hidden; display: grid; place-items: center; }
   .screen :global(video) { width: 100%; height: 100%; display: block; background: #000; object-fit: contain; }
-  .screen :global(.note) { position: absolute; inset: auto 0 0 0; margin: 0; padding: 10px 14px; font-size: var(--t-sm); color: var(--ink); background: rgb(10 7 3 / 0.86); }
+  .screen :global(.note) { position: absolute; inset: auto 0 0 0; margin: 0; padding: 10px 14px; font-size: var(--t-sm); color: var(--ink); background: rgb(16 15 15 / 0.86); }
   .screen :global(.note a) { color: var(--gold-hi); }
   .screen :global(.cell) { position: relative; width: 100%; height: 100%; min-height: 0; }
   .screen[data-count="1"] :global(.cell) { grid-area: 1 / 1; }
   /* a wall: two side by side, three or four in a square */
   .screen:is([data-count="2"], [data-count="3"], [data-count="4"]) { aspect-ratio: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 6px; place-items: stretch; }
   .screen:is([data-count="2"], [data-count="3"], [data-count="4"]) :global(.cell) { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; }
-  .screen :global(.tag) { position: absolute; left: 8px; top: 8px; margin: 0; padding: 3px 9px; border-radius: 999px; font-size: 11px; color: #1a1206; background: linear-gradient(180deg, #f9d183, #e1b363); pointer-events: none; }
+  .screen :global(.tag) { position: absolute; left: 8px; top: 8px; margin: 0; padding: 3px 9px; border-radius: 3px; font-size: 11px; color: #100F0F; background: linear-gradient(180deg, #CECDC3, #CECDC3); pointer-events: none; }
   @media (max-width: 40rem) { .screen:is([data-count="2"], [data-count="3"], [data-count="4"]) { grid-template-columns: minmax(0, 1fr); } }
   .hint { color: var(--ink-3); font-size: var(--t-sm); }
   .meta { margin-top: var(--s-5); display: grid; gap: var(--s-2); }

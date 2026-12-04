@@ -39,13 +39,13 @@ export default function MarketTicker() {
 
   const run = [...items, ...items];
   return (
-    <div className="ticker relative border-b border-foreground/[0.06] h-9 overflow-hidden bg-[hsl(30_35%_4%/0.5)] backdrop-blur-xl [mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent)]">
+    <div className="ticker relative border-b border-foreground/[0.06] h-9 overflow-hidden bg-[rgb(16_15_15/0.5)] backdrop-blur-xl [mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent)]">
       <Link to="/global/crypto" className="ticker-track h-full items-center" style={{ "--ticker-dur": `${items.length * 4.5}s` } as React.CSSProperties}>
         {run.map((it, i) => (
           <span key={`${it.k}-${i}`} className="inline-flex items-center gap-2 px-5 font-mono text-[11.5px] whitespace-nowrap">
             <span className="text-foreground/70">{it.label}</span>
             <span className="text-foreground/90">{it.value}</span>
-            {it.delta != null && <span style={{ color: it.delta >= 0 ? "hsl(140 70% 78%)" : "hsl(8 100% 80%)" }}>{signed(it.delta)}</span>}
+            {it.delta != null && <span style={{ color: it.delta >= 0 ? "#879A39" : "#D14D41" }}>{signed(it.delta)}</span>}
             <span className="text-foreground/15 pl-3">◆</span>
           </span>
         ))}

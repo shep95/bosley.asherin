@@ -117,7 +117,7 @@ export default function Crypto() {
         {(["BTC-USD", "ETH-USD"] as const).map((id, k) => {
           const t = ticks.get(id);
           return (
-            <Panel key={id} i={2 + k} title={<>{id.split("-")[0] === "BTC" ? "Bitcoin" : "Ether"}, <em className="text-[hsl(44_100%_92%)]">every second</em></>} sub="Each trade on the Coinbase book as it happens; the last five minutes." actions={<span className="text-[11px] font-mono uppercase tracking-[0.18em] text-foreground/60">{status === "live" ? "streaming" : status === "down" ? "reconnecting" : "connecting"}</span>}>
+            <Panel key={id} i={2 + k} title={<>{id.split("-")[0] === "BTC" ? "Bitcoin" : "Ether"}, <em className="text-[#CECDC3]">every second</em></>} sub="Each trade on the Coinbase book as it happens; the last five minutes." actions={<span className="text-[11px] font-mono uppercase tracking-[0.18em] text-foreground/60">{status === "live" ? "streaming" : status === "down" ? "reconnecting" : "connecting"}</span>}>
               <div className="flex items-baseline gap-4 mb-1 flex-wrap">
                 <span className="font-display text-[34px] tracking-[-0.03em]"><LiveNumber value={t?.price} format={exactUsd} /></span>
                 {t?.bid != null && t.ask != null && (
@@ -179,7 +179,7 @@ export default function Crypto() {
               {ch.blocks.slice(0, 8).map((b, i) => (
                 <li key={b.id} style={{ "--i": i } as React.CSSProperties} className="flex items-center justify-between py-2 border-b border-foreground/[0.1] last:border-0 text-[13px]">
                   <span>
-                    <span className="font-mono text-[hsl(44_100%_90%)]">#{int(b.height)}</span>
+                    <span className="font-mono text-[#CECDC3]">#{int(b.height)}</span>
                     <span className="block text-[11.5px] text-foreground/60">{b.pool ?? "unknown pool"}</span>
                   </span>
                   <span className="text-right">

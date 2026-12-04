@@ -16,7 +16,7 @@ function DeskCard({ to, label, blurb, i }: { to: string; label: string; blurb: s
   const ref = usePointerGlow<HTMLAnchorElement>();
   return (
     <Link ref={ref} to={to} className="pane p-5 block srf-reveal" style={{ "--i": i } as React.CSSProperties}>
-      <p className="flex items-center justify-between text-[11px] uppercase tracking-[0.22em] text-[hsl(44_100%_90%)]">
+      <p className="flex items-center justify-between text-[11px] uppercase tracking-[0.22em] text-[#CECDC3]">
         desk {String(i + 1).padStart(2, "0")} <ArrowUpRight className="w-4 h-4 text-foreground/40" />
       </p>
       <p className="mt-3 font-display text-[22px] leading-tight tracking-[-0.02em]">{label}</p>

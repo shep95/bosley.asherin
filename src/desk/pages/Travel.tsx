@@ -43,7 +43,7 @@ function Row({ href, lead, title, sub, price, foot }: { href: string; lead: stri
           <span className="block text-[12.5px] text-foreground/70 truncate">{sub}</span>
         </span>
         <span className="text-right">
-          <span className="block font-mono text-[14.5px] text-[hsl(44_100%_88%)] whitespace-nowrap">{price}</span>
+          <span className="block font-mono text-[14.5px] text-[#CECDC3] whitespace-nowrap">{price}</span>
           {foot && <span className="block text-[11.5px] text-foreground/60 whitespace-nowrap">{foot}</span>}
         </span>
         <ArrowUpRight className="w-3.5 h-3.5 text-foreground/40" />

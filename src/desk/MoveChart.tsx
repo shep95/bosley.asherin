@@ -89,8 +89,8 @@ export function MoveChart({
         <svg width={width} height={height} role="img" aria-label={label} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
           <defs>
             <linearGradient id="mc-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="hsl(40 91% 75%)" stopOpacity="0.26" />
-              <stop offset="1" stopColor="hsl(40 91% 75%)" stopOpacity="0" />
+              <stop offset="0" stopColor="#CECDC3" stopOpacity="0.26" />
+              <stop offset="1" stopColor="#CECDC3" stopOpacity="0" />
             </linearGradient>
           </defs>
           {ticks.map((v) => (

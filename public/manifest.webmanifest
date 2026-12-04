@@ -6,8 +6,8 @@
   "start_url": "/global",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#120e0b",
-  "theme_color": "#120e0b",
+  "background_color": "#100F0F",
+  "theme_color": "#100F0F",
   "categories": [
     "news",
     "finance"

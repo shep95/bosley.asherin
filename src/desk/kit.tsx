@@ -963,7 +963,7 @@ function OtherSide({ side, q }: { side: Side; q: string }) {
         </p>
       ) : (
         <>
-          <p className="text-[11px] uppercase tracking-[0.14em] text-[hsl(40_91%_75%)] mb-2">
+          <p className="text-[11px] uppercase tracking-[0.14em] text-[#CECDC3] mb-2">
             {flag(side.iso2)} what {possessive(side.name)} own press says
           </p>
           <ul className="grid gap-3">

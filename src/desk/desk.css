@@ -4,22 +4,16 @@
 @tailwind utilities;
 
 .desk-root {
-  --foreground: 40 45% 96%;
-  --background: 30 20% 2%;
-  --gold-hi: 40 91% 75%;
-  --gold-mid: 38 68% 64%;
-  --gold-lo: 35 45% 40%;
+  --foreground: 55 10% 79%;
+  --background: 0 3% 6%;
+  --gold-hi: 55 10% 79%;
+  --gold-mid: 55 10% 79%;
+  --gold-lo: 43 3% 52%;
   --font-sans: var(--font-body);
-  --clear-glass:
-    linear-gradient(135deg, hsl(45 100% 97% / 0.10) 0%, hsl(42 90% 92% / 0.03) 30%, transparent 55%),
-    hsl(30 35% 5% / 0.5);
-  --clear-glass-filter: blur(22px) saturate(150%) brightness(0.8);
-  --clear-glass-rim: 1px solid hsl(42 85% 90% / 0.2);
-  --clear-glass-shadow:
-    inset 0 1px 0 hsl(45 100% 97% / 0.3),
-    inset 1px 0 0 hsl(45 100% 97% / 0.08),
-    inset 0 -1px 0 hsl(30 40% 4% / 0.3),
-    0 22px 46px -24px hsl(30 50% 2% / 0.85);
+  --clear-glass: #1C1B1A;
+  --clear-glass-filter: none;
+  --clear-glass-rim: 1px solid #282726;
+  --clear-glass-shadow: 0 0 0 0 transparent;
   min-height: auto;
   color: hsl(var(--foreground));
   font-weight: 400;
@@ -35,7 +29,7 @@
 .desk-root .font-display { font-family: var(--font-display); font-weight: 380; letter-spacing: -0.022em; }
 .desk-root .font-mono { font-family: var(--font-mono); font-feature-settings: "tnum", "zero"; }
 .desk-root .text-gold {
-  background: linear-gradient(180deg, hsl(44 100% 95%), hsl(40 91% 75%) 55%, hsl(38 68% 64%));
+  background: linear-gradient(180deg, #CECDC3, #CECDC3 55%, #CECDC3);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 
@@ -51,8 +45,8 @@
 .desk-root .text-foreground\/70 { color: hsl(var(--foreground) / 0.88); }
 
 /* the ring is its own layer growing and fading: the compositor moves it, nothing is repainted */
-.live-dot { position: relative; display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: hsl(40 91% 75%); }
-.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: hsl(38 68% 64% / 0.65); animation: live-ring 2s ease-out infinite; }
+.live-dot { position: relative; display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: #CECDC3; }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgb(206 205 195 / 0.65); animation: live-ring 2s ease-out infinite; }
 @keyframes live-ring { from { transform: scale(1); opacity: 1; } 70%, to { transform: scale(3.4); opacity: 0; } }
 
 /* a desk arrives by sliding up 10px as it fades in: opacity and transform only, so a whole
@@ -69,17 +63,17 @@
 .pane {
   --mx: 50%; --my: -20%;
   position: relative; isolation: isolate; border-radius: 20px;
-  background: radial-gradient(420px circle at var(--mx) var(--my), hsl(45 100% 96% / 0.10), transparent 60%), var(--clear-glass);
+  background: radial-gradient(420px circle at var(--mx) var(--my), rgb(206 205 195 / 0.1), transparent 60%), var(--clear-glass);
   border: var(--clear-glass-rim); box-shadow: var(--clear-glass-shadow);
   backdrop-filter: var(--clear-glass-filter); -webkit-backdrop-filter: var(--clear-glass-filter);
   transition: border-color 200ms, transform 420ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms;
 }
 @media (hover: hover) {
-  a.pane:hover, button.pane:hover { border-color: hsl(42 90% 88% / 0.45); transform: translateY(-2px); }
+  a.pane:hover, button.pane:hover { border-color: rgb(206 205 195 / 0.45); transform: translateY(-2px); }
 }
 .pane::after, .srf-card::after, .srf-kpi::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(115deg, transparent 35%, hsl(45 100% 96% / 0.16) 48%, hsl(45 100% 96% / 0.04) 54%, transparent 62%);
+  background: linear-gradient(115deg, transparent 35%, rgb(206 205 195 / 0.16) 48%, rgb(206 205 195 / 0.04) 54%, transparent 62%);
   background-size: 260% 100%; background-position: 130% 0; opacity: 0; transition: opacity 300ms;
 }
 @media (hover: hover) {
@@ -87,7 +81,7 @@
 }
 @keyframes sheen { from { background-position: 130% 0; } to { background-position: -30% 0; } }
 
-.desk-root select option { background: #140e07; }
+.desk-root select option { background: #100F0F; }
 
 @media (prefers-reduced-motion: reduce) {
   .ticker-track, .live-dot::after, .route-enter, .stagger > * { animation: none; }
@@ -96,18 +90,18 @@
 /* ---- live numbers and flows ------------------------------------------ */
 .live-num { display: inline-flex; font-variant-numeric: tabular-nums lining-nums; transition: color 900ms var(--ease, ease), text-shadow 900ms; }
 .live-num > span { display: inline-block; }
-.live-num.flash-up { color: hsl(140 70% 80%); text-shadow: 0 0 18px hsl(140 70% 60% / 0.55); transition: none; }
-.live-num.flash-down { color: hsl(8 100% 82%); text-shadow: 0 0 18px hsl(8 90% 60% / 0.5); transition: none; }
+.live-num.flash-up { color: #879A39; text-shadow: 0 0 18px rgb(135 154 57 / 0.55); transition: none; }
+.live-num.flash-down { color: #D14D41; text-shadow: 0 0 18px rgb(209 77 65 / 0.5); transition: none; }
 .roll { animation: roll 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .roll-up { --from: 0.55em; }
 .roll-down { --from: -0.55em; }
 @keyframes roll { from { opacity: 0; transform: translateY(var(--from)); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
 
 .flow-line { stroke-dasharray: 6 3; animation: flow 1.2s linear infinite; }
-.flow-line.is-down { stroke: hsl(8 100% 78%); filter: drop-shadow(0 0 6px hsl(8 90% 60% / 0.45)); }
+.flow-line.is-down { stroke: #D14D41; filter: drop-shadow(0 0 6px rgb(209 77 65 / 0.45)); }
 @keyframes flow { to { stroke-dashoffset: -9; } }
-.flow-level { stroke: hsl(40 91% 75% / 0.35); stroke-dasharray: 2 4; }
-.flow-halo { fill: hsl(40 91% 75% / 0.25); transform-box: fill-box; transform-origin: center; animation: halo 1.4s ease-out infinite; }
+.flow-level { stroke: rgb(206 205 195 / 0.35); stroke-dasharray: 2 4; }
+.flow-halo { fill: rgb(206 205 195 / 0.25); transform-box: fill-box; transform-origin: center; animation: halo 1.4s ease-out infinite; }
 @keyframes halo { from { transform: scale(0.4); opacity: 0.9; } to { transform: scale(2.2); opacity: 0; } }
 
 /* sparklines draw a moving thread so live series read as live */
@@ -118,8 +112,8 @@
 }
 
 /* offline notice */
-.desk-offline { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; border: 1px solid hsl(8 90% 70% / 0.4); background: hsl(8 40% 10% / 0.75); color: hsl(var(--foreground) / 0.92); font-size: 13.5px; line-height: 1.4; }
-.desk-offline-dot { flex: none; width: 7px; height: 7px; border-radius: 99px; background: hsl(8 100% 74%); }
+.desk-offline { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgb(209 77 65 / 0.4); background: rgb(28 27 26 / 0.75); color: hsl(var(--foreground) / 0.92); font-size: 13.5px; line-height: 1.4; }
+.desk-offline-dot { flex: none; width: 7px; height: 7px; border-radius: 99px; background: #D14D41; }
 
 /* the tab row on a narrow screen: its edges fade, so it reads as a row that continues */
 @media (max-width: 1100px) {
@@ -132,3 +126,26 @@
 /* long lists: rows far off screen are not laid out or painted until they come near */
 .cv-row { content-visibility: auto; contain-intrinsic-size: auto 68px; }
 .cv-row-sm { content-visibility: auto; contain-intrinsic-size: auto 33px; }
+
+/* ---- flexoki: type and shape ------------------------------------------- */
+.desk-root .font-display { font-weight: 620; letter-spacing: -0.03em; }
+.desk-root .text-gold { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #CECDC3; }
+.desk-root .rounded-lg, .desk-root .rounded-xl, .desk-root .rounded-2xl, .desk-root .rounded-3xl { border-radius: 6px; }
+.srf-h1 { font-weight: 680; letter-spacing: -0.04em; }
+.srf-h1 em { font-style: normal; font-weight: 680; color: #878580; text-shadow: none; }
+.srf-eyebrow, .srf-flabel, .desk-root .eyebrow { font-family: var(--font-mono); }
+.srf-chip, .srf-seg, .srf-seg > button, .srf-seg > a, .srf-clear, .srf-search, .pin-btn, .wall-go, .stream-add, .search-open, .country-pick select, .side-chip, .stream-live, .srf-tip { border-radius: 4px !important; }
+.srf-card, .srf-kpi, .pane, .stream, .search-dialog { border-radius: 6px !important; }
+.story-title, .srf-summa { font-style: normal; font-weight: 600; letter-spacing: -0.02em; }
+/* the chosen control is paper with black words, like a filled tag */
+.srf-seg > button[aria-pressed="true"], .srf-seg > a[aria-current="page"], .srf-chip[aria-pressed="true"] { background: #CECDC3 !important; color: #100F0F !important; border-color: #CECDC3 !important; box-shadow: none !important; text-shadow: none; }
+.desk-root .live-dot { background: #879A39; }
+.desk-root .live-dot::after { background: rgb(135 154 57 / 0.6); }
+.desk-root em { font-style: normal; color: #878580; }
+.srf-kpi-value { font-family: var(--font-mono); font-weight: 600; letter-spacing: -0.04em; font-size: clamp(1.35rem, 2vw, 1.85rem); }
+.srf-line, .mc-line, .flow-line, .flow-line.is-down { filter: none; }
+.desk-root .shadow-\[0_12px_32px_-12px_rgb\(0_0_0\/0\.7\)\] { box-shadow: none; }
+.desk-tabs { background: #1C1B1A !important; border: 1px solid #282726; }
+.desk-sticky { background: #100F0F; }
+.srf-chip[aria-pressed="true"] svg, .srf-seg > button[aria-pressed="true"] svg { color: #100F0F !important; opacity: 1 !important; }
+@media (min-width: 640px) { .desk-sticky { top: 77px !important; } }

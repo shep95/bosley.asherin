@@ -164,7 +164,7 @@ export function ChartPanel({ params, i, empty }: { params: Record<string, string
 
       {move && (
         <div className="side-pane mt-3" role="region" aria-label={`what happened on ${dayLong(move.t)}`}>
-          <p className="text-[11px] uppercase tracking-[0.14em] text-[hsl(40_91%_75%)] mb-2">
+          <p className="text-[11px] uppercase tracking-[0.14em] text-[#CECDC3] mb-2">
             {dayLong(move.t)} · {move.pct < 0 ? "dumped" : "jumped"} {signedPct(move.pct)} · {exact(move.sigmas, 1)}× a typical day
           </p>
           <p className="text-[13.5px] text-foreground/85">
@@ -274,12 +274,12 @@ export default function Charts() {
                     onClick={() => go({ country: c.iso2 })}
                     aria-current={c.iso2 === country.iso2}
                     className={`w-full flex items-center gap-3 px-2 py-1.5 rounded-lg text-left text-[13.5px] transition-colors ${
-                      c.iso2 === country.iso2 ? "bg-[hsl(38_68%_64%/0.16)] text-foreground" : "text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground"
+                      c.iso2 === country.iso2 ? "bg-[rgb(206_205_195/0.16)] text-foreground" : "text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground"
                     }`}
                   >
                     <span className="text-[17px] leading-none w-6 text-center">{flag(c.iso2)}</span>
                     <span className="truncate flex-1">{c.name}</span>
-                    {INDEXES[c.iso2] && <span className="text-[10.5px] font-mono text-[hsl(40_91%_75%)]" title="has a stock index chart">index</span>}
+                    {INDEXES[c.iso2] && <span className="text-[10.5px] font-mono text-[#CECDC3]" title="has a stock index chart">index</span>}
                   </button>
                 </li>
               ))}

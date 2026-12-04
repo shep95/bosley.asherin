@@ -120,9 +120,9 @@ function WorldClocks() {
         const weekend = ["Sat", "Sun"].includes(get("weekday"));
         const open = !weekend && h >= m.open[0] && h < m.open[1];
         return (
-          <li key={m.city} className="shrink-0 rounded-xl border border-foreground/[0.14] bg-[hsl(30_35%_5%/0.5)] px-3 py-2 backdrop-blur-xl">
+          <li key={m.city} className="shrink-0 rounded-xl border border-foreground/[0.14] bg-[rgb(16_15_15/0.5)] px-3 py-2 backdrop-blur-xl">
             <p className="flex items-center gap-1.5 text-[10.5px] uppercase tracking-[0.18em] text-foreground/70">
-              <span className={`w-1.5 h-1.5 rounded-full ${open ? "bg-[hsl(140_70%_72%)] shadow-[0_0_8px_hsl(140_70%_72%/0.8)]" : "bg-foreground/30"}`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${open ? "bg-[#879A39] shadow-[0_0_8px_rgb(135_154_57/0.8)]" : "bg-foreground/30"}`} />
               {m.ex}
             </p>
             <p className="mt-0.5 font-mono text-[15px] text-foreground/90 tabular-nums">
@@ -229,9 +229,9 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
         </div>
 
         {/* the tabs' own layer spans the whole desk, so they stay pinned under the header all the way down */}
-        <div className={`max-w-[1320px] mx-auto px-4 sm:px-8 mt-6 ${embedded ? "" : "sticky top-[64px] sm:top-[72px] z-30 max-sm:bg-[rgb(8_6_3/0.72)] max-sm:backdrop-blur-xl"}`}>
+        <div className={`max-w-[1320px] mx-auto px-4 sm:px-8 mt-6 ${embedded ? "" : "desk-sticky sticky top-[64px] sm:top-[72px] z-30"}`}>
             <nav ref={tabs} aria-label="desks" className="srf-xscroll desk-tabrow -mx-4 px-4 sm:mx-0 sm:px-0 py-2">
-              <div className="srf-seg desk-tabs backdrop-blur-2xl !bg-[hsl(30_35%_4%/0.88)] shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]">
+              <div className="srf-seg desk-tabs backdrop-blur-2xl !bg-[rgb(16_15_15/0.88)] shadow-[0_12px_32px_-12px_rgb(16_15_15/0.7)]">
                 {DESKS.map((d) => (
                   <a
                     key={d.to}
