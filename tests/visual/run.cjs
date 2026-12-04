@@ -98,7 +98,8 @@ const SHOTS = [
       if ((m.type() === "error" && !/404|net::ERR/.test(t)) || /Content Security Policy|Trusted/i.test(t)) issues.push(t.slice(0, 220));
     });
     page.on("pageerror", (e) => issues.push(`script error: ${e.message.slice(0, 220)}`));
-    await page.route("**/api/feed?**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, at: new Date(Date.now() - 4000).toISOString(), data: answer(new URL(r.request().url())) }) }));
+    const asked = new Map();
+    await page.route("**/api/feed?**", (r) => { const u = new URL(r.request().url()).search; asked.set(u, (asked.get(u) ?? 0) + 1); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, at: new Date(Date.now() - 4000).toISOString(), data: answer(new URL(r.request().url())) }) }); });
     // broadcasters' streams are not reachable in the check: answer like a stream that is off air
     await page.route(/\.m3u8/, (r) => r.fulfill({ status: 404, body: "" }));
     // a stand-in for the exchange: a trade every 250 ms on every subscribed book
@@ -115,14 +116,56 @@ const SHOTS = [
       id.unref();
       ws.onClose(() => clearInterval(id));
     });
+    if (process.env.PERF) await page.addInitScript(() => {
+      window.__long = [];
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push(Math.round(e.duration)); }).observe({ type: "longtask", buffered: true });
+    });
     await page.goto(`http://127.0.0.1:${PORT}${p}`, { waitUntil: "load", timeout: 30000 });
     await page.waitForTimeout(2200);
+    // a preloaded answer must be the one the desk uses: nothing is fetched twice as the page opens
+    const twice = [...asked].filter(([, n]) => n > 1).map(([u]) => u);
+    if (twice.length) issues.push(`fetched twice on load: ${twice.join(" ")}`);
     await page.evaluate((y) => window.scrollTo(0, y === "end" ? document.body.scrollHeight : y), y);
     await page.waitForTimeout(2200);
+    // PERF=1: how smooth is it? long main-thread tasks since load, and frame times over a 3-second scroll
+    if (process.env.PERF) {
+      const m = await page.evaluate(async () => {
+        const settled = window.__long.length;
+        const frames = [];
+        let last = performance.now();
+        const end = last + 3000;
+        const max = document.body.scrollHeight - innerHeight;
+        await new Promise((done) => {
+          const step = (t) => {
+            frames.push(t - last);
+            last = t;
+            window.scrollTo(0, (max * (1 - (end - t) / 3000)) | 0);
+            t < end ? requestAnimationFrame(step) : done();
+          };
+          requestAnimationFrame(step);
+        });
+        frames.sort((a, b) => a - b);
+        return { long: window.__long.slice(0, settled), scrollLong: window.__long.slice(settled), frames: frames.length, p50: frames[frames.length >> 1], p95: frames[(frames.length * 0.95) | 0], worst: frames.at(-1), dom: document.querySelectorAll("*").length };
+      });
+      console.log(`  perf ${name}: load long tasks [${m.long.join(", ")}] ms · scroll ${m.frames} frames, p50 ${m.p50.toFixed(1)} p95 ${m.p95.toFixed(1)} worst ${m.worst.toFixed(0)} ms, long [${m.scrollLong.join(", ")}] · ${m.dom} elements`);
+    }
     // nothing may scroll sideways
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (overflow > 1) issues.push(`page is ${overflow}px wider than the screen`);
     await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: !!process.env.FULL });
+    // the tabs: from far down one desk, choosing another swaps in place, starts it at its top, and says so when offline
+    if (name === "desk-overview") {
+      await page.evaluate(() => window.scrollTo(0, 2400));
+      await page.click('.desk-tabs a[href="/global/crypto"]');
+      await page.waitForTimeout(900);
+      const at = await page.evaluate(() => ({ path: location.pathname, y: scrollY, h1: document.querySelector(".srf-h1")?.textContent ?? "" }));
+      if (at.path !== "/global/crypto" || !/Blockchains/.test(at.h1)) issues.push(`tab did not switch: ${JSON.stringify(at)}`);
+      if (at.y > 600) issues.push(`new desk opened ${at.y}px down instead of at its top`);
+      await ctx.setOffline(true);
+      await page.waitForTimeout(300);
+      if (!(await page.locator(".desk-offline").count())) issues.push("no offline notice");
+      await ctx.setOffline(false);
+    }
     console.log(issues.length ? `✗ ${name}\n    ${issues.slice(0, 4).join("\n    ")}` : `✓ ${name}`);
     if (issues.length) failed++;
     await ctx.close();

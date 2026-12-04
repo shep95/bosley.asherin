@@ -41,7 +41,7 @@ export default function WorldMap() {
               {hot ? <> · {hot.count} headlines now{hot.top[0] ? <> · “{hot.top[0].title}” <span className="opacity-70">({hot.top[0].source})</span></> : null}</> : " · open its file"}
             </>
           ) : (
-            "Hover or tab to a country; press to open it."
+            (window.matchMedia("(hover: hover)").matches ? "Hover or tab to a country; press to open it." : "Tap a country to open its file.")
           )}
         </p>
       </div>

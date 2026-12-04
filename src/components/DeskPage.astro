@@ -1,12 +1,13 @@
 ---
 import Base from "../layouts/Base.astro";
-import { DESKS } from "../desk/desks";
+import { DESKS, FIRST } from "../desk/desks";
 
 interface Props { path: string }
 const { path } = Astro.props;
 const desk = DESKS.find((d) => d.to === path) ?? DESKS[0]!;
 ---
 <Base path={path} title={`${desk.title} · global desk`} description={desk.blurb} bodyClass="desk">
+  <Fragment slot="head">{(FIRST[path] ?? []).map((q) => <link rel="preload" as="fetch" crossorigin="anonymous" href={`/api/feed?${q}`} />)}</Fragment>
   <noscript>
     <section class="wrap noscript">
       <p class="eyebrow">global desk</p>

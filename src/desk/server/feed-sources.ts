@@ -906,22 +906,13 @@ function skeleton(v: unknown, depth: number): unknown {
 }
 
 export async function probe() {
-  const WIKI = { "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" };
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-  const dmy = (n: number) => day(n).split("-").reverse().join(".");
-  const sparql = (q: string) => `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`;
   const J = { accept: "application/json" };
   const targets: [string, string, Record<string, string>?][] = [
     ["ryanair-fares", `https://www.ryanair.com/api/farfnd/v4/oneWayFares?departureAirportIataCode=DUB&outboundDepartureDateFrom=${day(7)}&outboundDepartureDateTo=${day(37)}&currency=EUR&limit=2`, J],
-    ["flix-search", `https://global.api.flixbus.com/search/service/v4/search?from_city_id=40d8f682-8646-11e6-9066-549f350fcb0c&to_city_id=40d91e53-8646-11e6-9066-549f350fcb0c&departure_date=${dmy(7)}&products=%7B%22adult%22%3A1%7D&currency=EUR&locale=en&search_by=cities&include_after_midnight_rides=1`, J],
-    ["flix-cities-us", "https://global.api.flixbus.com/search/autocomplete/cities?q=new%20york&lang=en&flixbus_cities_only=false", J],
     ["flix-reach", "https://global.api.flixbus.com/cms/cities/40d8f682-8646-11e6-9066-549f350fcb0c/reachable?language=en&limit=5", J],
     ["carnival", "https://www.carnival.com/cruisesearch/api/search?pageNumber=1&numadults=2&pagesize=3&sort=fromprice&showBest=true&async=true&currency=USD&locality=1", J],
     ["ncl", "https://www.ncl.com/api/v2/vacations/search?pageSize=3", J],
-    ["ncl-sorted", "https://www.ncl.com/api/v2/vacations/search?pageSize=3&sort=price_low_high&destinations=EUROPE", J],
-    ["wd-airlines-count", sparql('SELECT (COUNT(DISTINCT ?a) AS ?n) WHERE { ?a wdt:P31/wdt:P279* wd:Q46970; wdt:P17 ?c; wdt:P856 ?site; wdt:P229 ?iata. FILTER NOT EXISTS { ?a wdt:P576 ?end } }'), WIKI],
-    ["wd-bus", sparql('SELECT ?aLabel ?iso ?site WHERE { ?a wdt:P31 wd:Q1341478; wdt:P856 ?site; wdt:P17 ?c. ?c wdt:P297 ?iso. SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 5'), WIKI],
-    ["wd-cruise", sparql('SELECT ?aLabel ?site WHERE { ?a wdt:P31/wdt:P279* wd:Q1368629; wdt:P856 ?site. SERVICE wikibase:label { bd:serviceParam wikibase:language "en" } } LIMIT 5'), WIKI],
   ];
   const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
   return Promise.all(

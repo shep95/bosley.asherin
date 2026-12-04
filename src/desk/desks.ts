@@ -16,3 +16,22 @@ export const DESKS = [
   { to: "/global/founders", label: "Founders", title: "The founders' wire", blurb: "One hundred founders, each with a photograph, what their shares are worth, and the news on them, person by person." },
   { to: "/global/agencies", label: "Agencies", title: "Agencies & laboratories", blurb: "Space agencies, science funders, national labs, and every nation\'s intelligence services and cyber agencies on the public record." },
 ];
+
+/**
+ * What each desk asks /api/feed the moment it opens (questions with no
+ * reader-chosen part). The page lists them as preloads, so the browser
+ * fetches them alongside the desk's code, not after it has run. Each string is
+ * exactly the query the desk's own request will carry.
+ */
+export const FIRST: Record<string, string[]> = {
+  "/global": ["src=pulse", "src=crypto", "src=fx", "src=chain", "src=stories"],
+  "/global/live": ["src=streams"],
+  "/global/elections": ["src=elections"],
+  "/global/countries": ["src=macro"],
+  "/global/wealth": ["src=wealth"],
+  "/global/living": ["src=living"],
+  "/global/banks": ["src=banks", "src=fx"],
+  "/global/crypto": ["src=crypto", "src=chain", "src=defi"],
+  "/global/technology": ["src=tech"],
+  "/global/founders": ["src=founders"],
+};

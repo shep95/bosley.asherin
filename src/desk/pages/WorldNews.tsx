@@ -146,7 +146,7 @@ export default function WorldNews() {
           {list.map((c) => {
             const n = OUTLETS[c.iso2]?.length ?? 0;
             return (
-              <li key={c.iso2}>
+              <li key={c.iso2} className="cv-row-sm">
                 <button
                   type="button"
                   onClick={() => pickCountry(c.iso2)}

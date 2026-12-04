@@ -55,7 +55,14 @@ const on = (href: string) => (href === "/" ? here === "/" : here === href || her
       header.classList.toggle("is-docked", shift < 0);
     };
     const ask = () => { if (!frame) frame = requestAnimationFrame(place); };
-    addEventListener("scroll", ask, { passive: true });
+    // the footer is measured only while it is near the screen; the rest of the page scrolls with no work here at all
+    const opts = { passive: true } as const;
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => {
+        if (e?.isIntersecting) { addEventListener("scroll", ask, opts); ask(); }
+        else { removeEventListener("scroll", ask); ask(); }
+      }, { rootMargin: "300px 0px" }).observe(panel);
+    } else addEventListener("scroll", ask, opts);
     addEventListener("resize", ask);
     place();
   }

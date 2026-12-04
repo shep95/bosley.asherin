@@ -28,16 +28,63 @@ export async function fetchFeed<T>(src: Source, params: Record<string, string> =
   return body;
 }
 
+/*
+ * The last good answer for each question is kept on the device for the
+ * visit (session storage: gone when the tab closes, never sent anywhere).
+ * Coming back to a desk, or reloading, paints from it at once while the
+ * fresh answer is fetched behind it. Answers over 200 kB are not kept.
+ */
+const KEEP = "bosley:feed:";
+const MAX_KEPT = 200_000;
+/** How old a kept answer may be and still be shown while a fresh one loads. */
+const keepFor = (src: Source) => Math.max(SOURCES[src].ttl * 20_000, 600_000);
+
+export function recall<T>(src: Source, key: string): FeedEnvelope<T> | undefined {
+  try {
+    const raw = sessionStorage.getItem(KEEP + src + key);
+    if (!raw) return undefined;
+    const kept = JSON.parse(raw) as FeedEnvelope<T>;
+    return Date.now() - Date.parse(kept.at) < keepFor(src) ? kept : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function remember(src: Source, key: string, body: FeedEnvelope<unknown>) {
+  try {
+    const raw = JSON.stringify(body);
+    if (raw.length <= MAX_KEPT) sessionStorage.setItem(KEEP + src + key, raw);
+  } catch {
+    // storage is full or switched off: forget the oldest half of what was kept and move on
+    try {
+      const mine = Object.keys(sessionStorage).filter((k) => k.startsWith(KEEP));
+      mine.slice(0, Math.ceil(mine.length / 2)).forEach((k) => sessionStorage.removeItem(k));
+    } catch { /* no storage at all */ }
+  }
+}
+
 export function useFeed<T>(src: Source, params: Record<string, string> = {}, enabled = true) {
   const key = JSON.stringify(params);
+  const poll = POLL[src];
   return useQuery({
     queryKey: ["feed", src, key],
-    queryFn: () => fetchFeed<T>(src, params),
+    queryFn: async () => {
+      const body = await fetchFeed<T>(src, params);
+      remember(src, key, body);
+      return body;
+    },
     enabled,
-    refetchInterval: POLL[src] || false,
+    // what this device last read for this exact question, shown until the fresh answer lands
+    initialData: () => recall<T>(src, key),
+    initialDataUpdatedAt: () => {
+      const kept = recall<T>(src, key);
+      return kept ? Date.parse(kept.at) : undefined;
+    },
+    refetchInterval: poll || false,
     refetchIntervalInBackground: false,
-    staleTime: POLL[src] ? POLL[src] / 2 : 6 * 3_600_000,
-    retry: 1,
+    staleTime: poll ? poll / 2 : 6 * 3_600_000,
+    // an upstream that stumbles gets two more tries, 1.5 s then 4 s apart; a bad request gets none
+    retry: (n, e) => n < 2 && !/^feed 4\d\d$|unknown|query|country/.test(e instanceof Error ? e.message : ""),
+    retryDelay: (n) => (n === 0 ? 1500 : 4000),
   });
 }
 

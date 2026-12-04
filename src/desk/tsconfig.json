@@ -2,9 +2,7 @@
   "extends": "astro/tsconfigs/strict",
   "include": [
     "./**/*",
-    "../env.d.ts",
-    "../components/ui/**/*",
-    "../lib/utils.ts"
+    "../env.d.ts"
   ],
   "compilerOptions": {
     "jsx": "react-jsx",

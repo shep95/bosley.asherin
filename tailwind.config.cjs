@@ -4,7 +4,7 @@
  * desk actually uses are generated.
  */
 module.exports = {
-  content: ["./src/desk/**/*.{ts,tsx}", "./src/components/ui/**/*.{ts,tsx}"],
+  content: ["./src/desk/**/*.{ts,tsx}"],
   corePlugins: { preflight: false },
   theme: {
     extend: {

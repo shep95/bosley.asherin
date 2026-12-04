@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import type { ComponentType, LazyExoticComponent } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { ComponentType, LazyExoticComponent, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MARKETS } from "./catalog";
 import { DESKS } from "./desks";
@@ -14,23 +14,27 @@ import "./desk.css";
  * attributes ever reach the HTML and the strict CSP holds). Each desk's code
  * is its own chunk; a page loads only the desk it shows.
  */
-const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = {
-  "/global": lazy(() => import("./pages/Overview")),
-  "/global/country": lazy(() => import("./pages/Country")),
-  "/global/countries": lazy(() => import("./pages/Countries")),
-  "/global/wealth": lazy(() => import("./pages/Wealth")),
-  "/global/living": lazy(() => import("./pages/Living")),
-  "/global/banks": lazy(() => import("./pages/Banks")),
-  "/global/crypto": lazy(() => import("./pages/Crypto")),
-  "/global/news": lazy(() => import("./pages/WorldNews")),
-  "/global/charts": lazy(() => import("./pages/Charts")),
-  "/global/live": lazy(() => import("./pages/Live")),
-  "/global/technology": lazy(() => import("./pages/Technology")),
-  "/global/elections": lazy(() => import("./pages/Elections")),
-  "/global/travel": lazy(() => import("./pages/Travel")),
-  "/global/founders": lazy(() => import("./pages/Founders")),
-  "/global/agencies": lazy(() => import("./pages/Agencies")),
+const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "/global": () => import("./pages/Overview"),
+  "/global/country": () => import("./pages/Country"),
+  "/global/countries": () => import("./pages/Countries"),
+  "/global/wealth": () => import("./pages/Wealth"),
+  "/global/living": () => import("./pages/Living"),
+  "/global/banks": () => import("./pages/Banks"),
+  "/global/crypto": () => import("./pages/Crypto"),
+  "/global/news": () => import("./pages/WorldNews"),
+  "/global/charts": () => import("./pages/Charts"),
+  "/global/live": () => import("./pages/Live"),
+  "/global/technology": () => import("./pages/Technology"),
+  "/global/elections": () => import("./pages/Elections"),
+  "/global/travel": () => import("./pages/Travel"),
+  "/global/founders": () => import("./pages/Founders"),
+  "/global/agencies": () => import("./pages/Agencies"),
 };
+const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
+
+/** Start fetching a desk's code before it is asked for (on hover, focus or first touch of its tab). */
+export const preloadDesk = (to: string) => void LOADERS[to]?.().catch(() => undefined);
 
 const client = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
@@ -41,6 +45,67 @@ function useNow(ms = 1000) {
     return () => window.clearInterval(id);
   }, [ms]);
   return now;
+}
+
+/** The UTC clock ticks on its own, so a second passing redraws these eight characters and nothing else. */
+function UtcClock() {
+  const now = useNow(1000);
+  return (
+    <time className="font-mono normal-case tracking-normal text-foreground/70" dateTime={now.toISOString().slice(0, 19) + "Z"}>
+      {now.toUTCString().slice(17, 25)} UTC
+    </time>
+  );
+}
+
+const subscribeOnline = (cb: () => void) => {
+  window.addEventListener("online", cb);
+  window.addEventListener("offline", cb);
+  return () => {
+    window.removeEventListener("online", cb);
+    window.removeEventListener("offline", cb);
+  };
+};
+/** Says so when the device loses its connection; the figures already on screen stay. */
+function Offline() {
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  if (online) return null;
+  return (
+    <p role="status" className="desk-offline">
+      <span className="desk-offline-dot" /> You are offline. These are the last figures read; the desk picks up again by itself when the connection returns.
+    </p>
+  );
+}
+
+const STALE_CHUNK = /dynamically imported module|Importing a module script failed|module script/i;
+/**
+ * One desk failing must not blank the others. A desk whose code can no
+ * longer be fetched (the site was updated while this tab stayed open)
+ * reloads the page once; anything else gets a plain message and a way back.
+ */
+class DeskBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  componentDidCatch(error: Error) {
+    if (!STALE_CHUNK.test(error.message)) return;
+    try {
+      const last = Number(sessionStorage.getItem("bosley:reloaded") ?? 0);
+      if (Date.now() - last < 60_000) return;
+      sessionStorage.setItem("bosley:reloaded", String(Date.now()));
+    } catch { return; }
+    window.location.reload();
+  }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="srf-card srf-pad text-center" role="alert">
+        <p className="font-display text-[19px] text-foreground/85">This desk could not be drawn.</p>
+        <p className="mt-1.5 text-[13px] text-foreground/60 max-w-sm mx-auto">The other desks are unaffected. Reloading usually clears it.</p>
+        <button type="button" className="srf-clear mt-3" onClick={() => window.location.reload()}>reload</button>
+      </div>
+    );
+  }
 }
 
 /** Local time and open/closed status for nine exchanges (weekday sessions). */
@@ -81,7 +146,18 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
   const [path, setPath] = useState(initial);
   const desk = DESKS.find((d) => d.to === path) ?? DESKS[0]!;
   const View = VIEWS[desk.to]!;
-  const now = useNow(1000);
+  const tabs = useRef<HTMLElement>(null);
+  const main = useRef<HTMLDivElement>(null);
+
+  // keep the chosen tab in sight on a narrow screen, without moving the page
+  useEffect(() => {
+    const row = tabs.current;
+    const on = row?.querySelector<HTMLElement>("[aria-current]");
+    if (!row || !on) return;
+    const a = on.getBoundingClientRect();
+    const b = row.getBoundingClientRect();
+    if (a.left < b.left + 24 || a.right > b.right - 24) row.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+  }, [desk.to]);
 
   useEffect(() => {
     if (embedded) return;
@@ -97,6 +173,12 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
     e.preventDefault();
     if (to === path) return;
     setPath(to);
+    // chosen from far down a long desk: start the new one at its top, just under the tabs
+    const el = main.current;
+    if (el && !embedded) {
+      const top = el.getBoundingClientRect().top + window.scrollY - 150;
+      if (window.scrollY > top) window.scrollTo(0, top);
+    }
     if (!embedded) {
       window.history.pushState(null, "", to);
       const d = DESKS.find((x) => x.to === to);
@@ -114,9 +196,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
               <div>
                 <p className="srf-eyebrow">
                   <span className="live-dot" /> the global desk · live ·{" "}
-                  <time className="font-mono normal-case tracking-normal text-foreground/70" dateTime={now.toISOString()}>
-                    {now.toUTCString().slice(17, 25)} UTC
-                  </time>
+                  <UtcClock />
                 </p>
                 <h2 className="srf-h1 !text-[clamp(2rem,4.6vw,3.6rem)]">
                   The world, <em>live</em>
@@ -132,9 +212,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
             <div key={desk.to} className="route-enter">
               <p className="srf-eyebrow">
                 <span className="live-dot" /> Bosley Global Desk ·{" "}
-                <time className="font-mono normal-case tracking-normal text-foreground/70" dateTime={now.toISOString()}>
-                  {now.toUTCString().slice(17, 25)} UTC
-                </time>
+                <UtcClock />
               </p>
               <h1 className="srf-h1">
                 {desk.title.split(" ").slice(0, -1).join(" ")} <em>{desk.title.split(" ").slice(-1)}</em>
@@ -152,7 +230,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
 
         {/* the tabs' own layer spans the whole desk, so they stay pinned under the header all the way down */}
         <div className={`max-w-[1320px] mx-auto px-4 sm:px-8 mt-6 ${embedded ? "" : "sticky top-[64px] sm:top-[72px] z-30 max-sm:bg-[rgb(8_6_3/0.72)] max-sm:backdrop-blur-xl"}`}>
-            <nav aria-label="desks" className="srf-xscroll -mx-4 px-4 sm:mx-0 sm:px-0 py-2">
+            <nav ref={tabs} aria-label="desks" className="srf-xscroll desk-tabrow -mx-4 px-4 sm:mx-0 sm:px-0 py-2">
               <div className="srf-seg desk-tabs backdrop-blur-2xl !bg-[hsl(30_35%_4%/0.88)] shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]">
                 {DESKS.map((d) => (
                   <a
@@ -160,6 +238,9 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
                     href={d.to}
                     aria-current={d.to === desk.to ? "page" : undefined}
                     onClick={choose(d.to)}
+                    onPointerEnter={() => preloadDesk(d.to)}
+                    onFocus={() => preloadDesk(d.to)}
+                    onTouchStart={() => preloadDesk(d.to)}
                   >
                     {d.label}
                   </a>
@@ -168,10 +249,13 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
             </nav>
         </div>
 
-        <div key={desk.to} className="srf-main route-enter !pt-6" role="region" aria-label={desk.label}>
-          <Suspense fallback={<Skeleton rows={10} className="srf-card srf-pad" />}>
-            <View />
-          </Suspense>
+        <div key={desk.to} ref={main} className="srf-main route-enter !pt-6" role="region" aria-label={desk.label}>
+          <Offline />
+          <DeskBoundary>
+            <Suspense fallback={<Skeleton rows={10} className="srf-card srf-pad" />}>
+              <View />
+            </Suspense>
+          </DeskBoundary>
         </div>
       </div>
     </QueryClientProvider>

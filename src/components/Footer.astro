@@ -1,9 +1,10 @@
 ---
+import { Atom, Castle, CircleDashed, Crown, PenTool, Radar, ScanEye, Ship } from "lucide-react";
 /**
  * The footer, in three layers, top to bottom:
  *  1. a glass panel with the way around: four short groups, nothing nested;
- *  2. the partners band: the houses bosley stands with, drifting slowly
- *     (src/components/ui/logo-marquee.tsx, loaded only when it nears view);
+ *  2. the partners band: the houses bosley stands with, drifting slowly.
+ *     it is plain html moved by one css animation: no script, nothing to download;
  *  3. the wordmark: "Bosley" set huge in gold and cropped by the page edge,
  *     the last thing you see — a signature, not a sign.
  */
@@ -15,7 +16,16 @@ const cols = [
   { title: "trust", links: [["privacy", "/privacy"], ["security", "/.well-known/security.txt"], ["source status", "/status"]] },
 ];
 const promises = ["no accounts", "no ads", "no tracking", "no database"];
-const partners = ["Aureon", "House of Asher", "Asherin Empire", "Adam", "Zophiel", "Void", "Noah", "Whiteboard"];
+const partners = [
+  { name: "Aureon", Icon: Radar, tagline: "ai intelligence gathering and surveillance" },
+  { name: "House of Asher", Icon: Castle },
+  { name: "Asherin Empire", Icon: Crown },
+  { name: "Adam", Icon: Atom },
+  { name: "Zophiel", Icon: ScanEye },
+  { name: "Void", Icon: CircleDashed },
+  { name: "Noah", Icon: Ship },
+  { name: "Whiteboard", Icon: PenTool },
+];
 ---
 <footer class="site-footer">
   <div class="wrap panel glass">
@@ -39,8 +49,19 @@ const partners = ["Aureon", "House of Asher", "Asherin Empire", "Adam", "Zophiel
 
   <section class="partners" aria-labelledby="partners-h">
     <p id="partners-h" class="eyebrow wrap">in good company</p>
-    <div class="marquee" data-partners>
-      <ul class="partners-static">{partners.map((p) => <li>{p}</li>)}</ul>
+    <div class="marquee">
+      <div class="marquee-track">
+        {[0, 1].map((copy) => (
+          <ul aria-hidden={copy === 1 ? "true" : undefined}>
+            {partners.map((p) => (
+              <li class="logo-lockup" title={p.tagline ? `${p.name} — ${p.tagline}` : p.name}>
+                <span class="logo-mark" aria-hidden="true"><p.Icon /></span>
+                <span class="logo-name">{p.name}</span>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
     </div>
   </section>
 
@@ -52,19 +73,6 @@ const partners = ["Aureon", "House of Asher", "Asherin Empire", "Adam", "Zophiel
   </div>
 </footer>
 
-<script>
-  // the marquee's code arrives only when the footer comes near
-  const el = document.querySelector("[data-partners]");
-  if (el && "IntersectionObserver" in window) {
-    const io = new IntersectionObserver((es) => {
-      if (es.some((e) => e.isIntersecting)) {
-        io.disconnect();
-        void import("./ui/partners").then((m) => m.mountPartners());
-      }
-    }, { rootMargin: "400px" });
-    io.observe(el);
-  }
-</script>
 
 <style>
   /* the top padding is the berth the header lands in when it docks (see Header.astro) */
@@ -86,8 +94,36 @@ const partners = ["Aureon", "House of Asher", "Asherin Empire", "Adam", "Zophiel
 
   .partners { margin-top: var(--s-7); }
   .partners .eyebrow { display: block; text-align: center; }
-  .marquee { margin-top: var(--s-3); min-height: 4.25rem; }
-  .partners-static { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3) var(--s-5); list-style: none; padding: var(--s-4) var(--gutter); font-family: var(--font-display); font-size: 1.15rem; color: var(--gold-hi); }
+  /* two copies of the row, end to end, sliding half their joint width: a seamless loop the
+     compositor runs on its own. it rests while pointed at, and stands still for reduced motion. */
+  .marquee {
+    margin-top: var(--s-3); padding: var(--s-4) 0; overflow: hidden; max-width: 80rem; margin-inline: auto;
+    -webkit-mask-image: linear-gradient(to right, transparent, black 18%, black 82%, transparent); mask-image: linear-gradient(to right, transparent, black 18%, black 82%, transparent);
+  }
+  .marquee-track { display: flex; width: max-content; animation: marquee 60s linear infinite reverse; }
+  .marquee:hover .marquee-track { animation-play-state: paused; }
+  .marquee ul { display: flex; gap: 56px; padding: 0 28px; margin: 0; list-style: none; }
+  @keyframes marquee { to { transform: translate3d(-50%, 0, 0); } }
+  @media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
+  .logo-lockup {
+    display: inline-flex; align-items: center; gap: 0.6rem; white-space: nowrap;
+    padding: 0.55rem 1rem 0.55rem 0.7rem; border-radius: 999px;
+    border: 1px solid rgb(255 236 200 / 0.16);
+    background: linear-gradient(135deg, rgb(255 250 235 / 0.08), transparent 55%), rgb(14 10 6 / 0.45);
+    box-shadow: inset 0 1px 0 rgb(255 248 230 / 0.22);
+    transition: border-color 200ms;
+  }
+  .logo-lockup:hover { border-color: rgb(249 209 131 / 0.55); }
+  .logo-mark {
+    display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
+    color: #17110a; background: linear-gradient(180deg, #f9d183, #e1b363 55%, #b07f3c);
+    box-shadow: inset 0 1px 0 rgb(255 250 235 / 0.7);
+  }
+  .logo-mark :global(svg) { width: 15px; height: 15px; }
+  .logo-name {
+    font-family: var(--font-display); font-size: 1.15rem; letter-spacing: -0.02em; line-height: 1;
+    background: linear-gradient(180deg, #fff6e0, #f9d183 60%, #e1b363); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
 
   /* the signature: oversized, cropped by the edge, fading into the black */
   .mark {

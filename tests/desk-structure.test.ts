@@ -12,7 +12,7 @@ const route = readFileSync(new URL("../src/pages/api/feed.ts", import.meta.url),
 
 describe("the desk's structure holds together", () => {
   it("every tab has a view and every view has a tab", () => {
-    const views = [...app.matchAll(/"(\/global[^"]*)": lazy\(/g)].map((m) => m[1]).sort();
+    const views = [...app.matchAll(/"(\/global[^"]*)": \(\) => import\(/g)].map((m) => m[1]).sort();
     expect(views).toEqual(DESKS.map((d) => d.to).sort());
     expect(new Set(views).size).toBe(views.length);
   });

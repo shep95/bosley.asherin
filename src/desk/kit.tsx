@@ -882,7 +882,7 @@ export function NewsList({
   return (
     <ol className="stagger">
       {items.slice(0, limit).map((n, i) => (
-        <li key={n.url} style={{ "--i": Math.min(i, 10) } as CSSProperties} className="border-b border-foreground/[0.06] last:border-0">
+        <li key={n.url} style={{ "--i": Math.min(i, 10) } as CSSProperties} className="cv-row border-b border-foreground/[0.06] last:border-0">
           <a
             href={n.url}
             target="_blank"
