@@ -65,12 +65,13 @@ function Infrastructure({ x }: { x: Infra }) {
         {x.reverse && <Row k="Reverse name">{x.reverse}</Row>}
         <Row k="Front door">{door ? <>{door.status} <span className="text-foreground/60">{[door.cdn && `behind ${door.cdn}`, door.server && `server ${door.server}`, door.software && `built on ${door.software}`, door.redirects.length ? `after ${door.redirects.length} redirect${door.redirects.length > 1 ? "s" : ""} to ${door.url}` : null].filter(Boolean).join(" · ")}</span></> : <span className="text-foreground/60">did not answer an ordinary request ({"error" in x.door ? x.door.error : ""})</span>}</Row>
         <Row k="Certificate">{x.certificate ? <>{x.certificate.issuer} <span className="text-foreground/60">{[x.certificate.from && `issued ${x.certificate.from.slice(0, 10)}`, x.certificate.validDays && `valid ${x.certificate.validDays} days`, x.certificate.seen && `seen ${ago(x.certificate.seen)}`].filter(Boolean).join(" · ")}</span>{expired(x.certificate) && <span className="text-[#D14D41]"> · that certificate ran out on {expired(x.certificate)}; unless it was renewed since, browsers will warn visitors away</span>}</> : none}</Row>
-        <Row k="Name servers">{x.nameservers ? <>{x.nameservers.hosts.join("  ")} <span className="text-foreground/60">for {x.nameservers.zone}</span></> : none}</Row>
+        <Row k="Name servers">{x.nameservers ? <>{x.nameservers.hosts.join("  ")} <span className="text-foreground/60">for {x.nameservers.zone}</span></> : <span className="text-foreground/60">the resolvers gave no answer</span>}</Row>
         <Row k="Mail servers">{x.mail?.hosts.length ? <>{x.mail.hosts.join("  ")} <span className="text-foreground/60">for {x.mail.zone}</span></> : none}</Row>
         <Row k="Mail sender list">{x.spf ? <span className="break-all">{x.spf.record}</span> : none}</Row>
         <Row k="Forged-mail rule">{x.dmarc ? <>{x.dmarc.policy ?? "set"} <span className="text-foreground/60">{x.dmarc.policy ? DMARC[x.dmarc.policy] ?? "" : ""} · on {x.dmarc.zone}</span></> : <span className="text-foreground/60">none: nothing tells mail services to refuse forged mail from this name</span>}</Row>
         {door && (
           <Row k="Protections">
+            {door.status >= 400 && <p className="text-foreground/60 mb-1">The site answered {door.status}{door.cdn ? `, most likely ${door.cdn}'s check for automated visitors` : ""}, so these are that page's settings and may differ from what a person's browser gets.</p>}
             <ul className="infra-list">
               {PROTECTIONS.map(([key, what]) => (
                 <li key={key}>
