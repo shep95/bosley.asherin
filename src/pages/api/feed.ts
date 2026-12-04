@@ -190,17 +190,20 @@ export const GET: APIRoute = async ({ url }) => {
         if (!/^[a-z0-9.-]{4,120}$/.test(host) || !govCountryOf(host, COUNTRIES.map((c) => c.iso2)) || !safeUrl(`https://${host}/`)) return fail(400, "host");
         key = `gov:host:${host}`;
         load = async () => {
+          // a site that hangs must not hang the answer: each half gets seven seconds, then is reported as unanswered
+          const within = <T,>(p: Promise<T>, otherwise: T) => Promise.race([p.catch(() => otherwise), new Promise<T>((r) => setTimeout(() => r(otherwise), 7000))]);
+          const slow = { host, pages: [], dated: false, from: null, note: "This site did not answer in time, so its changed pages cannot be listed right now." };
           const [pages, infra] = await Promise.all([
-            govPages(host, async (u) => {
+            within(govPages(host, async (u) => {
               const safe = safeUrl(u);
               if (!safe) throw new Error("address");
               return (await fetchPage(safe, "application/xml,text/xml,*/*;q=0.5", /xml|text\/plain/)).html;
-            }),
-            govInfra(host, async (u) => {
+            }), slow),
+            within(govInfra(host, async (u) => {
               const safe = safeUrl(u);
               if (!safe) throw new Error("address");
               return answerOf(safe);
-            }).catch(() => null),
+            }), null),
           ]);
           return { ...pages, infra };
         };

@@ -174,13 +174,12 @@ export function parseSitemap(xml: string): { index: { loc: string; lastmod: stri
 
 export async function govPages(host: string, getText: (url: string) => Promise<string>) {
   const latest = (a: { lastmod: string | null }, b: { lastmod: string | null }) => (b.lastmod ?? "").localeCompare(a.lastmod ?? "");
-  let found: ReturnType<typeof parseSitemap> | null = null;
-  let from = "";
-  for (const path of ["/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml"]) {
-    const xml = await getText(`https://${host}${path}`).catch(() => "");
-    const p = xml ? parseSitemap(xml) : null;
-    if (p && (p.index.length || p.urls.length)) { found = p; from = path; break; }
-  }
+  // the three usual places, asked at once: a slow or dead site must not be waited on three times over
+  const PATHS = ["/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml"];
+  const tried = await Promise.all(PATHS.map((path) => getText(`https://${host}${path}`).then(parseSitemap).catch(() => null)));
+  const at = tried.findIndex((p) => p && (p.index.length || p.urls.length));
+  const found = at >= 0 ? tried[at]! : null;
+  const from = at >= 0 ? PATHS[at]! : "";
   if (!found) return { host, pages: [], dated: false, from: null, note: "This site publishes no sitemap a reader can fetch, so its changes cannot be listed." };
   let urls = found.urls;
   if (!urls.length) {
@@ -242,7 +241,7 @@ export async function govInfra(host: string, answer: (url: string) => Promise<{ 
     ask(host, "A"), ask(host, "AAAA"), ask(host, "CNAME"),
     upward(host, "NS"), upward(host, "MX"),
     upward(host, "TXT", "", (v) => /^v=spf1/i.test(v)), upward(host, "TXT", "_dmarc.", (v) => /^v=DMARC1/i.test(v)),
-    answer(`https://${host}/`).catch((e: unknown) => ({ error: String((e as Error)?.message ?? e).slice(0, 120) })),
+    Promise.race([answer(`https://${host}/`), new Promise<never>((_, no) => setTimeout(() => no(new Error("no answer within five seconds")), 5000))]).catch((e: unknown) => ({ error: String((e as Error)?.message ?? e).slice(0, 120) })),
     j<{ results?: Scan[] }>(`https://urlscan.io/api/v1/search/?q=${encodeURIComponent(`page.domain:"${host}"`)}&size=1`, {}, 10_000).then((r) => r.results?.[0] ?? null).catch(() => null),
   ]);
   const ip = v4[0] ?? (scan?.page?.ip && !scan.page.ip.includes(":") ? scan.page.ip : null);
