@@ -68,9 +68,18 @@ export interface Whale {
   moving: boolean;
   habit: "never sent" | "rarely sends" | "sends often";
   explorer: string;
+  /** what kind of address this is on its chain */
+  kind: string;
+  /** deposits ever received (Bitcoin), and transactions the wallet appears in */
+  deposits: number | null;
+  txs: number | null;
+  /** separate unspent deposits the balance is made of (Bitcoin) */
+  unspent: number | null;
 }
 
-interface AddrStats { funded_txo_sum: number; spent_txo_sum: number; spent_txo_count: number; tx_count: number }
+interface AddrStats { funded_txo_sum: number; funded_txo_count: number; spent_txo_sum: number; spent_txo_count: number; tx_count: number }
+export const btcKind = (a: string) =>
+  a.startsWith("bc1p") ? "Taproot address" : a.startsWith("bc1q") ? (a.length > 50 ? "SegWit script address (shared keys)" : "SegWit address (single key)") : a.startsWith("3") ? "script address (often shared keys)" : "legacy address (single key)";
 const habitOf = (sends: number, kept: number | null): Whale["habit"] => (sends === 0 ? "never sent" : sends <= 12 || (kept != null && kept >= 0.95) ? "rarely sends" : "sends often");
 
 async function btcWallet(a: string, who: string | null, note: string, price: number): Promise<Whale | null> {
@@ -80,7 +89,7 @@ async function btcWallet(a: string, who: string | null, note: string, price: num
   const balance = (s.chain_stats.funded_txo_sum - s.chain_stats.spent_txo_sum) / 1e8;
   const received = s.chain_stats.funded_txo_sum / 1e8;
   const kept = received > 0 ? balance / received : null;
-  return { chain: "BTC", address: a, who, note, balance, usd: balance * price, received, kept, sends: s.chain_stats.spent_txo_count, moving: s.mempool_stats.spent_txo_count > 0, habit: habitOf(s.chain_stats.spent_txo_count, kept), explorer: `https://mempool.space/address/${a}` };
+  return { chain: "BTC", address: a, who, note, balance, usd: balance * price, received, kept, sends: s.chain_stats.spent_txo_count, moving: s.mempool_stats.spent_txo_count > 0, habit: habitOf(s.chain_stats.spent_txo_count, kept), explorer: `https://mempool.space/address/${a}`, kind: btcKind(a), deposits: s.chain_stats.funded_txo_count, txs: s.chain_stats.tx_count, unspent: s.chain_stats.funded_txo_count - s.chain_stats.spent_txo_count };
 }
 
 const ETH_RPC = ["https://ethereum-rpc.publicnode.com", "https://cloudflare-eth.com"];
@@ -102,7 +111,7 @@ async function ethWallet(a: string, who: string | null, note: string, price: num
     // a contract does not sign transactions, so its count says nothing about sending
     const contract = code !== "0x" && !code.startsWith("0xef0100"); // 0xef0100… is a person's wallet that delegates, not a contract
     const sends = contract ? 0 : Number(BigInt(nonce));
-    return { chain: "ETH", address: a, who, note: contract ? `${note} (a contract, so it has no send count)` : note, balance, usd: balance * price, received: null, kept: null, sends, moving: false, habit: contract ? "never sent" : habitOf(sends, null), explorer: `https://etherscan.io/address/${a}` };
+    return { chain: "ETH", address: a, who, note: contract ? `${note} (a contract, so it has no send count)` : note, balance, usd: balance * price, received: null, kept: null, sends, moving: false, habit: contract ? "never sent" : habitOf(sends, null), explorer: `https://etherscan.io/address/${a}`, kind: contract ? "smart contract" : code !== "0x" ? "person's wallet, delegating to a contract" : "person's wallet (single key)", deposits: null, txs: contract ? null : sends, unspent: null };
   } catch { return null; }
 }
 
@@ -118,12 +127,12 @@ export async function whales() {
 
 /* --------------------------------------------------------------- gov sites */
 
-interface Scan { task?: { time?: string }; page?: { url?: string; domain?: string; title?: string; server?: string; country?: string; tlsAgeDays?: number; status?: string } }
+interface Scan { task?: { time?: string }; stats?: { requests?: number; uniqIPs?: number; dataLength?: number }; page?: { url?: string; domain?: string; title?: string; server?: string; country?: string; tlsAgeDays?: number; tlsValidDays?: number; tlsValidFrom?: string; tlsIssuer?: string; status?: string; ip?: string; asn?: string; asnname?: string; ptr?: string } }
 
 export async function govSites(iso2: string) {
   const { suffix, assumed } = govSuffix(iso2);
   const r = await j<{ results?: Scan[]; total?: number }>(`https://urlscan.io/api/v1/search/?q=${encodeURIComponent(`page.domain:${suffix}`)}&size=100`, {}, 15_000);
-  const hosts = new Map<string, { host: string; title: string; last: string; pages: number; server: string | null; hostedIn: string | null; newCert: boolean }>();
+  const hosts = new Map<string, { host: string; title: string; last: string; pages: number; server: string | null; hostedIn: string | null; newCert: boolean; ip: string | null; asn: string | null; network: string | null; issuer: string | null }>();
   const pages: { url: string; host: string; title: string; seen: string }[] = [];
   const seen = new Set<string>();
   for (const s of r.results ?? []) {
@@ -132,7 +141,7 @@ export async function govSites(iso2: string) {
     const time = s.task?.time ?? "";
     if (!host || !/^https?:\/\//.test(url) || !(host === suffix || host.endsWith(`.${suffix}`))) continue;
     const h = hosts.get(host);
-    if (!h) hosts.set(host, { host, title: (s.page?.title ?? "").slice(0, 140), last: time, pages: 1, server: s.page?.server?.slice(0, 40) ?? null, hostedIn: s.page?.country ?? null, newCert: typeof s.page?.tlsAgeDays === "number" && s.page.tlsAgeDays <= 7 });
+    if (!h) hosts.set(host, { host, title: (s.page?.title ?? "").slice(0, 140), last: time, pages: 1, server: s.page?.server?.slice(0, 40) ?? null, hostedIn: s.page?.country ?? null, newCert: typeof s.page?.tlsAgeDays === "number" && s.page.tlsAgeDays <= 7, ip: s.page?.ip?.slice(0, 45) ?? null, asn: s.page?.asn?.slice(0, 12) ?? null, network: s.page?.asnname?.slice(0, 60) ?? null, issuer: s.page?.tlsIssuer?.slice(0, 60) ?? null });
     else h.pages++;
     // a scan records the exact address someone loaded: drop the query and any address carrying a one-off token
     const clean = url.split(/[?#]/)[0]!.slice(0, 300);
@@ -187,5 +196,72 @@ export async function govPages(host: string, getText: (url: string) => Promise<s
     host, from, dated: dated.length > 0,
     pages: (dated.length ? dated : urls.slice(0, 40)).map((u) => ({ url: u.loc.slice(0, 400), changed: u.lastmod })),
     note: dated.length ? null : urls.length ? "This site's sitemap lists its pages but gives no dates, so these are in the site's own order." : "This site's sitemap could not be read.",
+  };
+}
+
+/* ---------------------------------------------------------- infrastructure */
+
+/**
+ * What a government site runs on, from public records only: the DNS anyone
+ * can ask (through Cloudflare's and Google's public resolvers), the network
+ * that announces its address (Team Cymru's routing table), how its front
+ * door answers, and the certificate the last public scan saw. Nothing is
+ * probed beyond one ordinary page request.
+ */
+interface Dns { Answer?: { type: number; data: string }[] }
+const T = { A: 1, NS: 2, CNAME: 5, MX: 15, TXT: 16, AAAA: 28 } as const;
+async function ask(name: string, type: keyof typeof T): Promise<string[]> {
+  const q = `?name=${encodeURIComponent(name)}&type=${type}`;
+  const r = await j<Dns>(`https://cloudflare-dns.com/dns-query${q}`, { headers: { accept: "application/dns-json" } }, 6000).catch(() => j<Dns>(`https://dns.google/resolve${q}`, {}, 6000)).catch(() => ({}) as Dns);
+  return (r.Answer ?? []).filter((a) => a.type === T[type]).map((a) => a.data.replace(/^"|"$/g, "").replace(/" "/g, "").replace(/\.$/, "").slice(0, 400));
+}
+/** walk up from the host until some zone answers: nameservers and mail policy usually sit on a parent */
+async function upward(host: string, type: keyof typeof T, prefix = "", keep: (v: string) => boolean = () => true): Promise<{ at: string; values: string[] } | null> {
+  const labels = host.split(".");
+  for (let i = 0; i < Math.min(labels.length - 1, 4); i++) {
+    const zone = labels.slice(i).join(".");
+    const values = (await ask(prefix + zone, type)).filter(keep);
+    if (values.length) return { at: zone, values };
+  }
+  return null;
+}
+async function networkOf(ip: string) {
+  const parts = ip.split(".");
+  if (parts.length !== 4) return null;
+  const [origin] = await ask(`${parts.reverse().join(".")}.origin.asn.cymru.com`, "TXT");
+  if (!origin) return null;
+  const [asn, range, country, registry] = origin.split("|").map((x) => x.trim());
+  const first = (asn ?? "").split(" ")[0] ?? "";
+  const [named] = first ? await ask(`AS${first}.asn.cymru.com`, "TXT") : [];
+  return { asn: first ? `AS${first}` : null, name: named?.split("|").pop()?.trim().slice(0, 80) ?? null, range: range ?? null, country: country || null, registry: registry || null };
+}
+const WATCHED = ["strict-transport-security", "content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy"] as const;
+
+export async function govInfra(host: string, answer: (url: string) => Promise<{ status: number; url: string; hops: string[]; headers: Record<string, string> }>) {
+  const [v4, v6, alias, ns, mx, spf, dmarc, door, scan] = await Promise.all([
+    ask(host, "A"), ask(host, "AAAA"), ask(host, "CNAME"),
+    upward(host, "NS"), upward(host, "MX"),
+    upward(host, "TXT", "", (v) => /^v=spf1/i.test(v)), upward(host, "TXT", "_dmarc.", (v) => /^v=DMARC1/i.test(v)),
+    answer(`https://${host}/`).catch((e: unknown) => ({ error: String((e as Error)?.message ?? e).slice(0, 120) })),
+    j<{ results?: Scan[] }>(`https://urlscan.io/api/v1/search/?q=${encodeURIComponent(`page.domain:"${host}"`)}&size=1`, {}, 10_000).then((r) => r.results?.[0] ?? null).catch(() => null),
+  ]);
+  const ip = v4[0] ?? (scan?.page?.ip && !scan.page.ip.includes(":") ? scan.page.ip : null);
+  const network = ip ? await networkOf(ip).catch(() => null) : null;
+  const h = "headers" in door ? door.headers : null;
+  return {
+    addresses: { v4: v4.slice(0, 8), v6: v6.slice(0, 8) },
+    alias: alias[0] ?? null,
+    network: network ?? (scan?.page?.asn ? { asn: scan.page.asn, name: scan.page.asnname ?? null, range: null, country: scan.page.country ?? null, registry: null } : null),
+    reverse: scan?.page?.ptr?.slice(0, 120) ?? null,
+    nameservers: ns ? { zone: ns.at, hosts: ns.values.slice(0, 8).sort() } : null,
+    mail: mx ? { zone: mx.at, hosts: mx.values.map((m) => m.replace(/^\d+\s+/, "")).filter((m) => m && m !== ".").slice(0, 6) } : null,
+    spf: spf ? { zone: spf.at, record: spf.values[0]! } : null,
+    dmarc: dmarc ? { zone: dmarc.at, record: dmarc.values[0]!, policy: dmarc.values[0]!.match(/\bp=(\w+)/i)?.[1]?.toLowerCase() ?? null } : null,
+    door: "headers" in door
+      ? { status: door.status, url: door.url, redirects: door.hops, server: h!["server"] ?? null, software: h!["x-powered-by"] ?? h!["x-generator"] ?? null, cdn: h!["cf-ray"] ? "Cloudflare" : h!["x-amz-cf-id"] ? "Amazon CloudFront" : h!["x-akamai-transformed"] || /akamai/i.test(h!["server"] ?? "") ? "Akamai" : h!["x-vercel-id"] ? "Vercel" : h!["x-served-by"]?.includes("cache-") ? "Fastly" : h!["x-sucuri-id"] ? "Sucuri" : h!["x-azure-ref"] ? "Azure Front Door" : null, protections: Object.fromEntries(WATCHED.map((k) => [k, h![k] ?? null])) }
+      : { error: door.error },
+    certificate: scan?.page?.tlsIssuer ? { issuer: scan.page.tlsIssuer.slice(0, 80), from: scan.page.tlsValidFrom ?? null, validDays: scan.page.tlsValidDays ?? null, seen: scan.task?.time ?? null } : null,
+    lastScan: scan ? { time: scan.task?.time ?? null, ip: scan.page?.ip ?? null, requests: scan.stats?.requests ?? null, bytes: scan.stats?.dataLength ?? null, thirdPartyAddresses: scan.stats?.uniqIPs ?? null } : null,
+    source: "DNS from Cloudflare's and Google's public resolvers; network from Team Cymru's routing table; the response from one ordinary request to the front page; certificate and page weight from the latest public scan on urlscan.io",
   };
 }

@@ -8,10 +8,79 @@ import { Kpi, LiveBadge, Panel, Skeleton, Unavailable } from "../kit";
 import { useSearchParams } from "../nav";
 import { readHere } from "../Reader";
 
-interface Host { host: string; title: string; last: string; pages: number; server: string | null; hostedIn: string | null; newCert: boolean }
+interface Host { host: string; title: string; last: string; pages: number; server: string | null; hostedIn: string | null; newCert: boolean; ip?: string | null; asn?: string | null; network?: string | null; issuer?: string | null }
 interface Seen { url: string; host: string; title: string; seen: string }
 interface SitesData { suffix: string; assumed: boolean; main: string[]; hosts: Host[]; pages: Seen[]; total: number; source: string }
-interface PagesData { host: string; from: string | null; dated: boolean; pages: { url: string; changed: string | null }[]; note: string | null }
+interface Infra {
+  addresses: { v4: string[]; v6: string[] };
+  alias: string | null;
+  network: { asn: string | null; name: string | null; range: string | null; country: string | null; registry: string | null } | null;
+  reverse: string | null;
+  nameservers: { zone: string; hosts: string[] } | null;
+  mail: { zone: string; hosts: string[] } | null;
+  spf: { zone: string; record: string } | null;
+  dmarc: { zone: string; record: string; policy: string | null } | null;
+  door: { status: number; url: string; redirects: string[]; server: string | null; software: string | null; cdn: string | null; protections: Record<string, string | null> } | { error: string };
+  certificate: { issuer: string; from: string | null; validDays: number | null; seen: string | null } | null;
+  lastScan: { time: string | null; ip: string | null; requests: number | null; bytes: number | null; thirdPartyAddresses: number | null } | null;
+  source: string;
+}
+interface PagesData { host: string; from: string | null; dated: boolean; pages: { url: string; changed: string | null }[]; note: string | null; infra?: Infra | null }
+
+const PROTECTIONS: [string, string][] = [
+  ["strict-transport-security", "forces encrypted connections"],
+  ["content-security-policy", "limits what the page may load"],
+  ["x-frame-options", "stops other sites framing it"],
+  ["x-content-type-options", "stops file-type guessing"],
+  ["referrer-policy", "limits what it tells other sites"],
+  ["permissions-policy", "limits camera, location and the like"],
+];
+const DMARC: Record<string, string> = { reject: "forged mail is rejected", quarantine: "forged mail goes to spam", none: "forged mail is only reported, not stopped" };
+const kb = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} kB`);
+
+function Row({ k, children }: { k: string; children: React.ReactNode }) {
+  return (
+    <div className="infra-row">
+      <dt>{k}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+const none = <span className="text-foreground/60">none on record</span>;
+
+function Infrastructure({ x }: { x: Infra }) {
+  const door = "error" in x.door ? null : x.door;
+  return (
+    <section className="mb-6" aria-label="infrastructure">
+      <p className="eyebrow mb-2">infrastructure</p>
+      <dl className="infra">
+        <Row k="Addresses">{x.addresses.v4.length || x.addresses.v6.length ? [...x.addresses.v4, ...x.addresses.v6].join("  ") : none}{x.addresses.v4.length > 0 && x.addresses.v6.length === 0 && <span className="text-foreground/60">  (no IPv6)</span>}</Row>
+        {x.alias && <Row k="Points to">{x.alias}</Row>}
+        <Row k="Network">{x.network ? <>{x.network.name ?? "unnamed"} <span className="text-foreground/60">{[x.network.asn, x.network.range, x.network.country && `registered in ${x.network.country}`, x.network.registry].filter(Boolean).join(" · ")}</span></> : none}</Row>
+        {x.reverse && <Row k="Reverse name">{x.reverse}</Row>}
+        <Row k="Front door">{door ? <>{door.status} <span className="text-foreground/60">{[door.cdn && `behind ${door.cdn}`, door.server && `server ${door.server}`, door.software && `built on ${door.software}`, door.redirects.length ? `after ${door.redirects.length} redirect${door.redirects.length > 1 ? "s" : ""} to ${door.url}` : null].filter(Boolean).join(" · ")}</span></> : <span className="text-foreground/60">did not answer an ordinary request ({"error" in x.door ? x.door.error : ""})</span>}</Row>
+        <Row k="Certificate">{x.certificate ? <>{x.certificate.issuer} <span className="text-foreground/60">{[x.certificate.from && `issued ${x.certificate.from.slice(0, 10)}`, x.certificate.validDays && `valid ${x.certificate.validDays} days`, x.certificate.seen && `seen ${ago(x.certificate.seen)}`].filter(Boolean).join(" · ")}</span></> : none}</Row>
+        <Row k="Name servers">{x.nameservers ? <>{x.nameservers.hosts.join("  ")} <span className="text-foreground/60">for {x.nameservers.zone}</span></> : none}</Row>
+        <Row k="Mail servers">{x.mail?.hosts.length ? <>{x.mail.hosts.join("  ")} <span className="text-foreground/60">for {x.mail.zone}</span></> : none}</Row>
+        <Row k="Mail sender list">{x.spf ? <span className="break-all">{x.spf.record}</span> : none}</Row>
+        <Row k="Forged-mail rule">{x.dmarc ? <>{x.dmarc.policy ?? "set"} <span className="text-foreground/60">{x.dmarc.policy ? DMARC[x.dmarc.policy] ?? "" : ""} · on {x.dmarc.zone}</span></> : <span className="text-foreground/60">none: nothing tells mail services to refuse forged mail from this name</span>}</Row>
+        {door && (
+          <Row k="Protections">
+            <ul className="infra-list">
+              {PROTECTIONS.map(([key, what]) => (
+                <li key={key}>
+                  <span className={door.protections[key] ? "text-[#879A39]" : "text-[#D14D41]"}>{door.protections[key] ? "set" : "missing"}</span> {key} <span className="text-foreground/60">{what}</span>
+                </li>
+              ))}
+            </ul>
+          </Row>
+        )}
+        {x.lastScan?.requests != null && <Row k="Page weight">{x.lastScan.requests} requests{x.lastScan.bytes ? `, ${kb(x.lastScan.bytes)}` : ""}{x.lastScan.thirdPartyAddresses ? <span className="text-foreground/60"> · loaded from {x.lastScan.thirdPartyAddresses} addresses</span> : null}</Row>}
+      </dl>
+      <p className="mt-2 text-[11.5px] leading-relaxed text-foreground/60">Public records only: {x.source}.</p>
+    </section>
+  );
+}
 
 const pathOf = (u: string) => { try { const x = new URL(u); return decodeURI(x.pathname + x.search) || "/"; } catch { return u; } };
 
@@ -51,7 +120,7 @@ export default function Gov() {
       </section>
 
       <div className="grid gap-[18px] lg:grid-cols-[1fr_1.15fr] items-start">
-        <Panel i={2} className="min-w-0" title="Sites" sub={`The main domain and every subdomain under .${suffix} seen in public scans. Choose one to list its changed pages.`} actions={<LiveBadge at={sites.data?.at} fetching={sites.isFetching} label="read" />}>
+        <Panel i={2} className="min-w-0" title="Sites" sub={`The main domain and every subdomain under .${suffix} seen in public scans. Choose one for what it runs on and its changed pages.`} actions={<LiveBadge at={sites.data?.at} fetching={sites.isFetching} label="read" />}>
           <div className="flex flex-wrap gap-3 mb-4">
             <label className="srf-search">
               <span className="srf-sr">Country</span>
@@ -85,6 +154,7 @@ export default function Gov() {
                         {h.server ? ` · ${h.server}` : ""}
                         {h.newCert ? " · new certificate this week" : ""}
                       </span>
+                      {(h.ip || h.network) && <span className="block font-mono text-[11px] text-foreground/60 break-all">{[h.ip, h.network && `${h.network}${h.asn ? ` (${h.asn})` : ""}`, h.issuer && `cert by ${h.issuer}`].filter(Boolean).join(" · ")}</span>}
                     </button>
                   </li>
                 ))}
@@ -100,9 +170,11 @@ export default function Gov() {
         </Panel>
 
         {host ? (
-          <Panel i={3} className="min-w-0" title={<span className="font-mono break-all">{host}</span>} sub={pages.data?.data.dated ? `Pages this site's own sitemap (${pages.data.data.from}) says changed most recently.` : "Pages from this site's own sitemap."} actions={<button type="button" className="srf-chip !h-7 !text-[12px]" onClick={() => go({ host: "" })}>All sites</button>}>
+          <Panel i={3} className="min-w-0" title={<span className="font-mono break-all">{host}</span>} sub={pages.data?.data.dated ? `What it runs on, and the pages its own sitemap (${pages.data.data.from}) says changed most recently.` : "What it runs on, and the pages in its own sitemap."} actions={<button type="button" className="srf-chip !h-7 !text-[12px]" onClick={() => go({ host: "" })}>All sites</button>}>
             {pages.data ? (
               <>
+                {pages.data.data.infra && <Infrastructure x={pages.data.data.infra} />}
+                <p className="eyebrow mb-2">changed pages</p>
                 {pages.data.data.note && <p className="mb-3 text-[13px] text-foreground/70">{pages.data.data.note}</p>}
                 <ul>
                   {pages.data.data.pages.map((p) => (
@@ -146,7 +218,7 @@ export default function Gov() {
         )}
       </div>
       <p className="mt-4 text-[12px] leading-relaxed text-foreground/60">
-        What this is and is not: {d?.source ?? "urlscan.io public scans, last 30 days"}. No public record lists every government site of every nation without a key, so a site no one has scanned will not appear. A site's changed pages come from its own sitemap; sites without one, or without dates in it, are marked so.
+        What this is and is not: {d?.source ?? "urlscan.io public scans, last 30 days"}. No public record lists every government site of every nation without a key, so a site no one has scanned will not appear. A site's infrastructure is read from public DNS, the routing table and one ordinary request to its front page; nothing is probed. Its changed pages come from its own sitemap; sites without one, or without dates in it, are marked so.
       </p>
     </>
   );

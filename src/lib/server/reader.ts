@@ -54,6 +54,28 @@ async function publicHost(host: string) {
   if (!found.length || found.some((a) => isPrivate(a.address))) throw new Error("that address is not a public site");
 }
 
+/** How a site answers its front door: every redirect on the way, the final status and its response headers. Same address checks as an article. */
+export async function answerOf(start: URL): Promise<{ status: number; url: string; hops: string[]; headers: Record<string, string> }> {
+  let url = start;
+  const hops: string[] = [];
+  for (let hop = 0; hop < 5; hop++) {
+    await publicHost(url.hostname);
+    const res = await fetch(url, { headers: { "user-agent": UA, accept: "text/html,*/*;q=0.5" }, redirect: "manual", signal: AbortSignal.timeout(8000) });
+    await res.body?.cancel().catch(() => {});
+    if (res.status >= 300 && res.status < 400) {
+      const next = safeUrl(new URL(res.headers.get("location") ?? "", url).href);
+      if (!next) return { status: res.status, url: url.href, hops, headers: {} };
+      hops.push(next.href.slice(0, 200));
+      url = next;
+      continue;
+    }
+    const headers: Record<string, string> = {};
+    res.headers.forEach((v, k) => { headers[k.toLowerCase()] = v.slice(0, 300); });
+    return { status: res.status, url: url.href, hops, headers };
+  }
+  throw new Error("the site redirected too many times");
+}
+
 /** A public page's text, fetched under the same rules as an article: checked host, checked redirects, capped size. */
 export async function fetchPage(start: URL, accept = "text/html,application/xhtml+xml", kind = /html/): Promise<{ html: string; url: URL }> {
   let url = start;

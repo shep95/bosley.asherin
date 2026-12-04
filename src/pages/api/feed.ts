@@ -6,8 +6,8 @@ import { GLOBAL, INDEXES } from "../../desk/markets";
 import { elections, founders, owners } from "../../desk/server/people";
 import { airlines, airports, coachCities, coaches, cruises, flights } from "../../desk/server/travel";
 import { countryByIso } from "../../desk/catalog";
-import { fetchPage, read, safeUrl } from "../../lib/server/reader";
-import { govPages, govSites, whales } from "../../desk/server/watch";
+import { answerOf, fetchPage, read, safeUrl } from "../../lib/server/reader";
+import { govInfra, govPages, govSites, whales } from "../../desk/server/watch";
 import { govCountryOf } from "../../desk/gov";
 import { COUNTRIES } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
@@ -189,11 +189,21 @@ export const GET: APIRoute = async ({ url }) => {
         // only a host under some nation's government ending may be asked about: never an open fetcher
         if (!/^[a-z0-9.-]{4,120}$/.test(host) || !govCountryOf(host, COUNTRIES.map((c) => c.iso2)) || !safeUrl(`https://${host}/`)) return fail(400, "host");
         key = `gov:host:${host}`;
-        load = () => govPages(host, async (u) => {
-          const safe = safeUrl(u);
-          if (!safe) throw new Error("address");
-          return (await fetchPage(safe, "application/xml,text/xml,*/*;q=0.5", /xml|text\/plain/)).html;
-        });
+        load = async () => {
+          const [pages, infra] = await Promise.all([
+            govPages(host, async (u) => {
+              const safe = safeUrl(u);
+              if (!safe) throw new Error("address");
+              return (await fetchPage(safe, "application/xml,text/xml,*/*;q=0.5", /xml|text\/plain/)).html;
+            }),
+            govInfra(host, async (u) => {
+              const safe = safeUrl(u);
+              if (!safe) throw new Error("address");
+              return answerOf(safe);
+            }).catch(() => null),
+          ]);
+          return { ...pages, infra };
+        };
         break;
       }
       const country = (url.searchParams.get("country") ?? "").toUpperCase();

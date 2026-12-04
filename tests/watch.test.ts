@@ -45,3 +45,13 @@ describe("sitemaps", () => {
     expect(r.note).toMatch(/no sitemap/);
   });
 });
+
+describe("wallet kinds", () => {
+  it("names an address by its form", async () => {
+    const { btcKind } = await import("../src/desk/server/watch");
+    expect(btcKind("1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF")).toMatch(/legacy/);
+    expect(btcKind("34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo")).toMatch(/script/);
+    expect(btcKind("bc1qazcm763858nkj2dj986etajv6wquslv8uxwczt")).toMatch(/single key/);
+    expect(btcKind("bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97")).toMatch(/shared/);
+  });
+});
