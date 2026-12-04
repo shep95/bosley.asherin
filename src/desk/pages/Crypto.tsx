@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useFeed, type ChainData, type Coin, type CryptoData, type DefiData, type NewsData } from "../api";
 import { ago, compact, compactUsd, exact, exactUsd, int, num, signed, usd } from "../format";
 import { useLiveTicks } from "../live";
+import Whales from "../Whales";
 import { AreaChart, BarList, Delta, Donut, Kpi, LiveBadge, LiveFlow, LiveNumber, NewsList, Panel, Skeleton, SortTable, Spark, TweenNumber, Unavailable, type Column } from "../kit";
 
 /**
@@ -194,6 +195,8 @@ export default function Crypto() {
           )}
         </Panel>
       </div>
+
+      <Whales i={6} />
 
       <div className="grid gap-[18px] lg:grid-cols-[1.3fr_1fr]">
         <Panel i={6} title="Value locked in DeFi" sub="All chains, last twelve months — DefiLlama's index of on-chain contracts." actions={<LiveBadge at={defi.data?.at} fetching={defi.isFetching} />}>

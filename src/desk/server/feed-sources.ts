@@ -906,30 +906,17 @@ function skeleton(v: unknown, depth: number): unknown {
 }
 
 export async function probe() {
-  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
   const J = { accept: "application/json" };
   const targets: [string, string, Record<string, string>?][] = [
-    ["otx", "https://otx.alienvault.com/api/v1/indicators/domain/gov.ng/passive_dns", J],
-    ["anubis", "https://jldc.me/anubis/subdomains/gov.ng", J],
-    ["subcenter", "https://api.subdomain.center/?domain=gov.ng", J],
-    ["hackertarget", "https://api.hackertarget.com/hostsearch/?q=gov.ng"],
-    ["urlscan", "https://urlscan.io/api/v1/search/?q=page.domain:gov.ng&size=5", J],
-    ["crtsh2", "https://crt.sh/?q=gov.ng&output=json", { accept: "application/json", "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" }],
-    ["cdx2", `https://web.archive.org/cdx/search/cdx?url=*.gov.ng&from=${day(-2).replace(/-/g, "")}&output=json&fl=original,timestamp&filter=statuscode:200&collapse=urlkey&limit=6`, J],
-    ["sm-usa", "https://www.usa.gov/sitemap.xml"],
-    ["sm-in", "https://www.india.gov.in/sitemap.xml"],
-    ["sm-br", "https://www.gov.br/pt-br/sitemap.xml.gz"],
-    ["sm-au", "https://www.australia.gov.au/sitemap.xml"],
-    ["sm-ng", "https://nigeria.gov.ng/sitemap.xml"],
-    ["sm-uk1", "https://www.gov.uk/sitemaps/sitemap_1.xml"],
-    ["govuk-search", "https://www.gov.uk/api/search.json?order=-public_timestamp&count=3&fields=title,link,public_timestamp,organisations", J],
+    ["urlscan", "https://urlscan.io/api/v1/search/?q=page.domain:gov.uk&size=1", J],
+    ["blockstream", "https://blockstream.info/api/address/1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF", J],
   ];
   const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
   return Promise.all(
     targets.map(async ([id, url, headers]) => {
       try {
-        const res = await fetch(url, { headers: { "user-agent": BROWSER_UA, accept: "*/*", ...headers }, signal: AbortSignal.timeout(22000) });
-        const text = (res.headers.get("content-type") ?? "").match(/sheet|excel|octet|gzip/) ? "[binary]" : (await res.text()).slice(0, 200_000);
+        const res = await fetch(url, { headers: { "user-agent": BROWSER_UA, accept: "*/*", ...headers }, signal: AbortSignal.timeout(12000) });
+        const text = (res.headers.get("content-type") ?? "").match(/sheet|excel|octet|gzip/) ? "[binary]" : (await res.text()).slice(0, 20_000);
         let shape: unknown = null;
         try { shape = skeleton(JSON.parse(text), 0); } catch { /* not json */ }
         return { id, status: res.status, bytes: text.length, shape: shape ?? text.slice(0, 300) };

@@ -149,3 +149,29 @@
 .desk-sticky { background: #100F0F; }
 .srf-chip[aria-pressed="true"] svg, .srf-seg > button[aria-pressed="true"] svg { color: #100F0F !important; opacity: 1 !important; }
 @media (min-width: 640px) { .desk-sticky { top: 77px !important; } }
+
+/* ---- the reader: a story read in place ----------------------------------- */
+.reader { width: min(760px, 100vw); height: 100dvh; max-height: 100dvh; max-width: 100vw; margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid #282726; background: #100F0F; color: #CECDC3; }
+.reader::backdrop { background: rgb(16 15 15 / 0.7); }
+.reader[open] { display: block; animation: reader-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes reader-in { from { transform: translateX(32px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .reader[open] { animation: none; } }
+.reader-page { display: flex; flex-direction: column; height: 100%; }
+.reader-bar { flex: none; display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-bottom: 1px dashed #343331; }
+.reader-site { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #878580; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reader-x { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #343331; border-radius: 4px; color: #CECDC3; cursor: pointer; }
+.reader-x:hover { background: #282726; }
+.reader-x svg { width: 16px; height: 16px; }
+.reader-body { flex: 1; min-height: 0; overflow-y: auto; padding: 28px clamp(20px, 5vw, 56px) 64px; overscroll-behavior: contain; }
+.reader-title { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 680; letter-spacing: -0.035em; line-height: 1.08; text-wrap: balance; }
+.reader-meta { margin-top: 14px; padding-bottom: 20px; border-bottom: 1px solid #282726; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; color: #878580; }
+.reader-body > p:not([class]) { margin-top: 1.05em; font-size: 17px; line-height: 1.68; color: #CECDC3; max-width: 66ch; }
+.reader-body > h3 { margin-top: 1.8em; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+.reader-body > blockquote { margin: 1.2em 0 0; padding-left: 16px; border-left: 2px solid #575653; font-size: 17px; line-height: 1.6; color: #B7B5AC; max-width: 62ch; }
+.reader-foot { margin-top: 36px; padding-top: 16px; border-top: 1px dashed #343331; font-size: 12.5px; line-height: 1.5; color: #878580; max-width: 66ch; }
+.reader-foot a { text-decoration: underline; text-underline-offset: 3px; }
+.reader-fail { margin-top: 28px; display: grid; gap: 14px; justify-items: start; font-size: 15px; color: #B7B5AC; max-width: 52ch; }
+
+/* government sites: a chosen site reads as pressed */
+.gov-host:hover{background:#1C1B1A}
+.gov-host[aria-pressed="true"]{background:#282726;box-shadow:inset 2px 0 0 #CECDC3}

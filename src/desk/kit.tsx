@@ -6,6 +6,7 @@ import { sidesFor, type Side } from "./sides";
 import { flag } from "./format";
 import { ago, since } from "./format";
 import { useSecond } from "./live";
+import { readHere } from "./Reader";
 
 /*
  * The Global Desk kit. Every piece speaks the srf vocabulary (src/styles/srf.css)
@@ -888,6 +889,7 @@ export function NewsList({
             target="_blank"
             rel="noopener noreferrer nofollow"
             referrerPolicy="no-referrer"
+            onClick={readHere(n)}
             className={`group grid grid-cols-[1fr_auto] gap-x-4 ${dense ? "py-2.5" : "py-3.5"}`}
           >
             <span
@@ -974,8 +976,8 @@ function OtherSide({ side, q }: { side: Side; q: string }) {
                 <p className="mt-1.5 flex items-center gap-3 text-[11.5px]">
                   <span className="uppercase tracking-[0.14em] text-foreground/65">{x.source}</span>
                   <span className="font-mono text-foreground/50">{ago(x.published)}</span>
-                  <a className="side-more" href={x.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
-                    read more <ArrowUpRight className="inline w-3 h-3" />
+                  <a className="side-more" href={x.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer" onClick={readHere(x)}>
+                    read here <ArrowUpRight className="inline w-3 h-3" />
                   </a>
                 </p>
               </li>

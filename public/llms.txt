@@ -12,7 +12,7 @@ ai-training and ai-answer crawlers are disallowed in robots.txt. please respect 
 - [the global desk](https://bosley.asherin.com/global): world map, live markets, and one event as every region's newsrooms tell it
 - [every country's news](https://bosley.asherin.com/global/news): each nation's own newsrooms, with who owns them where the public record says
 - [travel](https://bosley.asherin.com/global/travel): flight, coach and cruise fares quoted by the operators themselves
-- [elections](https://bosley.asherin.com/global/elections), [charts](https://bosley.asherin.com/global/charts), [founders](https://bosley.asherin.com/global/founders), [agencies](https://bosley.asherin.com/global/agencies)
+- [elections](https://bosley.asherin.com/global/elections), [charts](https://bosley.asherin.com/global/charts), [founders](https://bosley.asherin.com/global/founders), [government sites](https://bosley.asherin.com/global/gov), [agencies](https://bosley.asherin.com/global/agencies)
 - [topics](https://bosley.asherin.com/tags)
 - [about](https://bosley.asherin.com/about)
 - [privacy](https://bosley.asherin.com/privacy): what is stored (comment words, chosen name, minute posted) and what is not (ip, device, location)

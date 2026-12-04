@@ -6,6 +6,10 @@ import { GLOBAL, INDEXES } from "../../desk/markets";
 import { elections, founders, owners } from "../../desk/server/people";
 import { airlines, airports, coachCities, coaches, cruises, flights } from "../../desk/server/travel";
 import { countryByIso } from "../../desk/catalog";
+import { fetchPage, read, safeUrl } from "../../lib/server/reader";
+import { govPages, govSites, whales } from "../../desk/server/watch";
+import { govCountryOf } from "../../desk/gov";
+import { COUNTRIES } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
 import { fail, json } from "../../lib/server/http";
 
@@ -170,6 +174,33 @@ export const GET: APIRoute = async ({ url }) => {
         break;
       }
       return fail(400, "kind");
+    }
+    case "read": {
+      const u = safeUrl((url.searchParams.get("u") ?? "").slice(0, 800));
+      if (!u) return fail(400, "address");
+      key = `read:${u.href}`;
+      load = () => read(u.href);
+      break;
+    }
+    case "whales": load = whales; break;
+    case "gov": {
+      const host = (url.searchParams.get("host") ?? "").toLowerCase();
+      if (host) {
+        // only a host under some nation's government ending may be asked about: never an open fetcher
+        if (!/^[a-z0-9.-]{4,120}$/.test(host) || !govCountryOf(host, COUNTRIES.map((c) => c.iso2)) || !safeUrl(`https://${host}/`)) return fail(400, "host");
+        key = `gov:host:${host}`;
+        load = () => govPages(host, async (u) => {
+          const safe = safeUrl(u);
+          if (!safe) throw new Error("address");
+          return (await fetchPage(safe, "application/xml,text/xml,*/*;q=0.5", /xml|text\/plain/)).html;
+        });
+        break;
+      }
+      const country = (url.searchParams.get("country") ?? "").toUpperCase();
+      if (!countryByIso.has(country)) return fail(400, "country");
+      key = `gov:${country}`;
+      load = () => govSites(country);
+      break;
     }
     case "health": load = health; break;
     case "dayrecord": {

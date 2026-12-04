@@ -26,6 +26,9 @@ export const SOURCES = {
   elections: { ttl: 21_600, poll: 0 },
   travel: { ttl: 900, poll: 0 },
   owners: { ttl: 86_400, poll: 0 },
+  read: { ttl: 900, poll: 0 },
+  whales: { ttl: 300, poll: 300 },
+  gov: { ttl: 3600, poll: 0 },
 } as const;
 
 export type Source = keyof typeof SOURCES;

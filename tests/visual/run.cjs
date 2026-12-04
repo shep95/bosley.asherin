@@ -56,6 +56,9 @@ const answer = (u) => {
   if (s === "owners") return { owners: {}, source: "Wikidata" };
   if (s === "travel") return fx.travel(u.searchParams.get("kind"));
   if (s === "founders") return fx.founders();
+  if (s === "whales") return fx.whales();
+  if (s === "gov") return u.searchParams.get("host") ? fx.govPages(u.searchParams.get("host")) : fx.govSites();
+  if (s === "read") return fx.article(u.searchParams.get("u"));
   if (s === "elections") return fx.elections();
   if (s === "dayrecord") return fx.dayrecord();
   if (s === "health") return { ok: 2, total: 2, checks: [{ group: "News feeds", name: "BBC world feed", ok: true, ms: 212, note: null }, { group: "Markets", name: "Coinbase Exchange", ok: true, ms: 96, note: null }] };
@@ -63,7 +66,7 @@ const answer = (u) => {
 };
 
 const nameOf = (d) => (d.split("?")[0] || "overview") + (/by=(\w+)/.test(d) ? `-${d.match(/by=(\w+)/)[1]}` : "");
-const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "travel?from=DUB", "travel?by=coaches&city=40d8f682-8646-11e6-9066-549f350fcb0c", "travel?by=cruises", "founders", "agencies"];
+const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "travel?from=DUB", "travel?by=coaches&city=40d8f682-8646-11e6-9066-549f350fcb0c", "travel?by=cruises", "founders", "gov?country=NG", "agencies"];
 const SHOTS = [
   ["home", "/", 1440, 900, 0],
   ["home-foot", "/", 1440, 900, "end"],
@@ -154,6 +157,23 @@ const SHOTS = [
     if (overflow > 1) issues.push(`page is ${overflow}px wider than the screen`);
     await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: !!process.env.FULL });
     // the tabs: from far down one desk, choosing another swaps in place, starts it at its top, and says so when offline
+    // the new screens: a headline opens the reader in place, the wallets panel draws, a site lists its pages
+    const extra = async (what, fn) => { try { await fn(); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, `${name}-${what}.png`) }); } catch (e) { issues.push(`${what}: ${String(e.message).slice(0, 160)}`); } };
+    if (name === "desk-news" || name === "m-news") await extra("reader", async () => {
+      await page.locator("main a[href^='https://'][target='_blank']").first().click();
+      await page.waitForSelector("dialog.reader[open] .reader-body p", { timeout: 4000 });
+      if (!page.url().includes("/global/news")) throw new Error("the headline left the desk");
+    });
+    if (name === "desk-crypto" || name === "m-crypto") await extra("whales", async () => {
+      const h = page.getByText("Whale wallets", { exact: true });
+      await h.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollBy(0, 300));
+      await page.waitForSelector("text=Mt. Gox theft, 2011", { timeout: 4000 });
+    });
+    if (name === "desk-gov" || name === "m-gov") await extra("site", async () => {
+      await page.locator("button.gov-host").first().click();
+      await page.getByText("/press-releases/quarterly-report", { exact: true }).waitFor({ timeout: 4000 });
+    });
     if (name === "desk-overview") {
       await page.evaluate(() => window.scrollTo(0, 2400));
       await page.click('.desk-tabs a[href="/global/crypto"]');

@@ -7,6 +7,7 @@ import { Skeleton } from "./kit";
 import MarketTicker from "./MarketTicker";
 import { Search } from "./Search";
 import { importPinsFromLink } from "./pins";
+import Reader from "./Reader";
 import "./desk.css";
 
 /**
@@ -29,6 +30,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   "/global/elections": () => import("./pages/Elections"),
   "/global/travel": () => import("./pages/Travel"),
   "/global/founders": () => import("./pages/Founders"),
+  "/global/gov": () => import("./pages/Gov"),
   "/global/agencies": () => import("./pages/Agencies"),
 };
 const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
@@ -257,6 +259,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
             </Suspense>
           </DeskBoundary>
         </div>
+        <Reader />
       </div>
     </QueryClientProvider>
   );

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useFeed } from "./api";
+import { readHere } from "./Reader";
 import { countryByIso } from "./catalog";
 import { ago, flag } from "./format";
 import { LiveBadge, Panel, Skeleton } from "./kit";
@@ -33,7 +34,7 @@ function StoryCard({ s }: { s: StoriesData["stories"][number] }) {
       <ul className="story-tellings">
         {shown.map((t) => (
           <li key={t.url}>
-            <a href={t.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
+            <a href={t.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer" onClick={readHere({ url: t.url, title: t.title, source: t.source })}>
               <span className="story-src">
                 {t.iso2 && <span aria-hidden="true">{flag(t.iso2)} </span>}
                 {t.source}

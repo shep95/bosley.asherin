@@ -10,10 +10,11 @@ export const DESKS = [
   { to: "/global/wealth", label: "Wealth", title: "The world's wealth", blurb: "Exactly how much equity and liquid money there is in the world and in every country, from the World Bank's own figures." },
   { to: "/global/living", label: "Living", title: "Where life is cheap and safe", blurb: "Every country ranked by what life costs and how safe it is, measured the same way everywhere." },
   { to: "/global/banks", label: "Banks", title: "Central banks & money", blurb: "Policy rates from the BIS, banking-system health from the World Bank, and the dollar against the world." },
-  { to: "/global/crypto", label: "Crypto", title: "Blockchains, live", blurb: "The top 100 assets, Bitcoin's network in real time, DeFi value locked by chain and the stablecoin supply." },
+  { to: "/global/crypto", label: "Crypto", title: "Blockchains, live", blurb: "The top 100 assets, the largest wallets and how seldom they sell, Bitcoin's network in real time, DeFi value locked by chain and the stablecoin supply." },
   { to: "/global/technology", label: "Technology", title: "Technology by nation", blurb: "What every country is building — AI, chips, space, quantum, biotech — and how much it spends on research." },
   { to: "/global/travel", label: "Travel", title: "Fares, from the source", blurb: "What a flight, a coach or a cruise costs right now, quoted by the operators themselves, with every airline of every country a tap away." },
   { to: "/global/founders", label: "Founders", title: "The founders' wire", blurb: "One hundred founders, each with a photograph, what their shares are worth, and the news on them, person by person." },
+  { to: "/global/gov", label: "Gov sites", title: "Every government's sites", blurb: "Each nation's government domain, the sites and subdomains under it seen this month, and the pages each site says it changed last." },
   { to: "/global/agencies", label: "Agencies", title: "Agencies & laboratories", blurb: "Space agencies, science funders, national labs, and every nation\'s intelligence services and cyber agencies on the public record." },
 ];
 
