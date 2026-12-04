@@ -8,6 +8,7 @@ import { airlines, airports, coachCities, coaches, cruises, flights } from "../.
 import { countryByIso } from "../../desk/catalog";
 import { answerOf, fetchPage, read, safeUrl } from "../../lib/server/reader";
 import { govInfra, govPages, govSites, whales } from "../../desk/server/watch";
+import { infraMap } from "../../desk/server/infra";
 import { govCountryOf } from "../../desk/gov";
 import { COUNTRIES } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
@@ -213,6 +214,13 @@ export const GET: APIRoute = async ({ url }) => {
       if (!countryByIso.has(country)) return fail(400, "country");
       key = `gov:${country}`;
       load = () => govSites(country);
+      break;
+    }
+    case "infra": {
+      const country = (url.searchParams.get("country") ?? "").toUpperCase();
+      if (!countryByIso.has(country)) return fail(400, "country");
+      key = `infra:${country}`;
+      load = () => infraMap(country);
       break;
     }
     case "health": load = health; break;

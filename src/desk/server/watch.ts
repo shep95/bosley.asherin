@@ -15,7 +15,7 @@ import { govSuffix } from "../gov";
  * any one site, the pages its own sitemap says changed most recently.
  */
 const UA = "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)";
-const j = async <T>(url: string, init: RequestInit = {}, ms = 10_000): Promise<T> => {
+export const j = async <T>(url: string, init: RequestInit = {}, ms = 10_000): Promise<T> => {
   const res = await fetch(url, { ...init, headers: { "user-agent": UA, accept: "application/json", ...(init.headers ?? {}) }, signal: AbortSignal.timeout(ms) });
   if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
   return (await res.json()) as T;
@@ -209,7 +209,7 @@ export async function govPages(host: string, getText: (url: string) => Promise<s
  */
 interface Dns { Answer?: { type: number; data: string }[] }
 const T = { A: 1, NS: 2, CNAME: 5, MX: 15, TXT: 16, AAAA: 28 } as const;
-async function ask(name: string, type: keyof typeof T): Promise<string[]> {
+export async function ask(name: string, type: keyof typeof T): Promise<string[]> {
   const q = `?name=${encodeURIComponent(name)}&type=${type}`;
   const r = await j<Dns>(`https://cloudflare-dns.com/dns-query${q}`, { headers: { accept: "application/dns-json" } }, 6000).catch(() => j<Dns>(`https://dns.google/resolve${q}`, {}, 6000)).catch(() => ({}) as Dns);
   return (r.Answer ?? []).filter((a) => a.type === T[type]).map((a) => a.data.replace(/^"|"$/g, "").replace(/" "/g, "").replace(/\.$/, "").slice(0, 400));
