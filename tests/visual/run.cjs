@@ -57,6 +57,7 @@ const answer = (u) => {
   if (s === "travel") return fx.travel(u.searchParams.get("kind"));
   if (s === "founders") return fx.founders();
   if (s === "whales") return fx.whales();
+  if (s === "infra") return fx.infra();
   if (s === "gov") return u.searchParams.get("host") ? fx.govPages(u.searchParams.get("host")) : fx.govSites();
   if (s === "read") return fx.article(u.searchParams.get("u"));
   if (s === "elections") return fx.elections();
@@ -66,7 +67,7 @@ const answer = (u) => {
 };
 
 const nameOf = (d) => (d.split("?")[0] || "overview") + (/by=(\w+)/.test(d) ? `-${d.match(/by=(\w+)/)[1]}` : "");
-const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "travel?from=DUB", "travel?by=coaches&city=40d8f682-8646-11e6-9066-549f350fcb0c", "travel?by=cruises", "founders", "gov?country=NG", "agencies"];
+const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "travel?from=DUB", "travel?by=coaches&city=40d8f682-8646-11e6-9066-549f350fcb0c", "travel?by=cruises", "founders", "gov?country=NG", "infra?country=KE", "agencies"];
 const SHOTS = [
   ["home", "/", 1440, 900, 0],
   ["home-foot", "/", 1440, 900, "end"],
@@ -173,6 +174,10 @@ const SHOTS = [
     if (name === "desk-gov" || name === "m-gov") await extra("site", async () => {
       await page.locator("button.gov-host").first().click();
       await page.getByText("/press-releases/quarterly-report", { exact: true }).waitFor({ timeout: 4000 });
+    });
+    if (name === "desk-infra") await extra("trace", async () => {
+      await page.locator(".infra-node", { hasText: "Safaricom Limited" }).first().click();
+      await page.waitForSelector(".infra-line.is-hot", { timeout: 3000 });
     });
     if (name === "desk-overview") {
       await page.evaluate(() => window.scrollTo(0, 2400));

@@ -183,3 +183,21 @@
 .infra-row dd{font-family:"Geist Mono",ui-monospace,monospace;font-size:12.5px;line-height:1.55;overflow-wrap:anywhere;min-width:0}
 .infra-list li{padding:1px 0}
 @media (max-width:520px){.infra-row{grid-template-columns:1fr;gap:2px}}
+
+/* the dependency drawing */
+.infra-map{display:block;overflow:visible}
+.infra-map text{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;fill:#CECDC3}
+.infra-map .infra-head{font-size:10px;letter-spacing:.1em;text-transform:uppercase;fill:#878580}
+.infra-map .infra-cc{fill:#878580;font-size:10.5px}
+.infra-line{fill:none;stroke:#575653;stroke-width:1;opacity:.55}
+.infra-line.is-hot{stroke:#CECDC3;opacity:1;stroke-width:1.4}
+.infra-line.is-dim{opacity:.12}
+.infra-node{cursor:pointer;outline:none}
+.infra-node .infra-hit{fill:transparent}
+.infra-node:hover .infra-hit,.infra-node:focus-visible .infra-hit{fill:#282726}
+.infra-node.is-pick .infra-hit{fill:#343331}
+.infra-node.is-dim{opacity:.28}
+.infra-key{display:flex;flex-wrap:wrap;gap:6px 16px;font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;color:#878580}
+.infra-key li{display:flex;align-items:center;gap:6px}
+.infra-key i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.infra-key .k-gov{background:#CECDC3}.infra-key .k-co{background:#878580}.infra-key .k-home{background:#879A39}.infra-key .k-abroad{background:#DA702C}.infra-key .k-spine{background:#8B7EC8}

@@ -31,6 +31,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   "/global/travel": () => import("./pages/Travel"),
   "/global/founders": () => import("./pages/Founders"),
   "/global/gov": () => import("./pages/Gov"),
+  "/global/infra": () => import("./pages/Infra"),
   "/global/agencies": () => import("./pages/Agencies"),
 };
 const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));

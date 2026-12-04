@@ -15,6 +15,7 @@ export const DESKS = [
   { to: "/global/travel", label: "Travel", title: "Fares, from the source", blurb: "What a flight, a coach or a cruise costs right now, quoted by the operators themselves, with every airline of every country a tap away." },
   { to: "/global/founders", label: "Founders", title: "The founders' wire", blurb: "One hundred founders, each with a photograph, what their shares are worth, and the news on them, person by person." },
   { to: "/global/gov", label: "Gov sites", title: "Every government's sites", blurb: "Each nation's government domain, the sites and subdomains under it seen this month, and the pages each site says it changed last." },
+  { to: "/global/infra", label: "Infra", title: "What the world stands on", blurb: "Each nation's government sites and best-known companies, followed to the networks that host them, the networks that carry those, the backbones at the end, and who owns every link." },
   { to: "/global/agencies", label: "Agencies", title: "Agencies & laboratories", blurb: "Space agencies, science funders, national labs, and every nation\'s intelligence services and cyber agencies on the public record." },
 ];
 
