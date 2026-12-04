@@ -18,6 +18,7 @@ interface Founder {
   rank: number;
   basis: "forbes" | "stated";
   photo: boolean;
+  picture?: string;
   credit: string | null;
 }
 interface FoundersData {
@@ -37,7 +38,7 @@ function Face({ f, size = 52 }: { f: Founder; size?: number }) {
   const hue = 30 + (h % 30);
   const box = { width: size, height: size, borderRadius: Math.round(size * 0.28) };
   if (f.photo && !failed) {
-    return <img className="face" src={`/api/face?p=${f.id}`} alt="" width={size} height={size} loading="lazy" decoding="async" style={box} onError={() => setFailed(true)} />;
+    return <img className="face" src={f.picture ?? `/api/face?p=${f.id}`} alt="" width={size} height={size} loading="lazy" decoding="async" style={box} onError={() => setFailed(true)} />;
   }
   return (
     <span
@@ -50,15 +51,25 @@ function Face({ f, size = 52 }: { f: Founder; size?: number }) {
   );
 }
 
-function Worth({ f }: { f: Founder }) {
+/** The three ways to rank: all assets, listed shares only, everything outside listed shares. */
+const ORDERS = [
+  { id: "worth", label: "Net worth", of: (f: Founder) => f.worth as number | null },
+  { id: "equity", label: "Equity wealth", of: (f: Founder) => f.equity },
+  { id: "liquid", label: "Liquid wealth", of: (f: Founder) => (f.other != null && f.other > 0 ? f.other : null) },
+] as const;
+type Order = (typeof ORDERS)[number]["id"];
+
+function Worth({ f, by }: { f: Founder; by: Order }) {
+  const on = "text-[hsl(40_91%_75%)]";
   return (
     <span className="block text-[11.5px] text-foreground/70 mt-1 font-mono">
-      equity {f.equity != null ? short(f.equity) : "not listed"} <span className="text-foreground/40">/</span> liquid n/a
+      <span className={by === "equity" ? on : ""}>equity {f.equity != null ? short(f.equity) : "not listed"}</span> <span className="text-foreground/40">/</span>{" "}
+      <span className={by === "liquid" ? on : ""}>liquid {f.other != null && f.other > 0 ? `≤ ${short(f.other)}` : "n/a"}</span>
     </span>
   );
 }
 
-function FounderCard({ f, active, onPick, i }: { f: Founder; active: boolean; onPick: () => void; i: number }) {
+function FounderCard({ f, active, onPick, i, by, place }: { f: Founder; active: boolean; onPick: () => void; i: number; by: Order; place: number | null }) {
   const ref = usePointerGlow<HTMLButtonElement>();
   return (
     <button
@@ -73,13 +84,13 @@ function FounderCard({ f, active, onPick, i }: { f: Founder; active: boolean; on
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
           <span className="text-[14px] text-foreground truncate">{f.name}</span>
-          <span className="ml-auto text-[10.5px] font-mono text-[hsl(40_91%_75%)]">{f.rank}</span>
+          <span className="ml-auto text-[10.5px] font-mono text-[hsl(40_91%_75%)]">{place ?? "–"}</span>
         </span>
         <span className="block text-[12px] text-foreground/60 truncate">
           {f.iso2 ? `${flag(f.iso2)} ` : ""}
           {f.company}
         </span>
-        <Worth f={f} />
+        <Worth f={f} by={by} />
       </span>
     </button>
   );
@@ -95,15 +106,25 @@ export default function Founders() {
   const feed = useFeed<FoundersData>("founders");
   const [sector, setSector] = useState("all");
   const [find, setFind] = useState("");
+  const [by, setBy] = useState<Order>("worth");
   const [whoId, setWhoId] = useState<string | null>(null);
   const people = feed.data?.data.people ?? [];
   const who = people.find((p) => p.id === whoId) ?? null;
   const sectors = useMemo(() => [...new Set(people.map((p) => p.sector))].sort(), [people]);
 
+  // each person's place in the chosen ranking, counted over the whole list; those with no figure for it come last, unplaced
+  const places = useMemo(() => {
+    const of = ORDERS.find((o) => o.id === by)!.of;
+    const ranked = people.filter((f) => of(f) != null).sort((a, b) => of(b)! - of(a)!);
+    return new Map(ranked.map((f, i) => [f.id, i + 1]));
+  }, [people, by]);
+
   const list = useMemo(() => {
     const n = find.trim().toLowerCase();
-    return people.filter((f) => (sector === "all" || f.sector === sector) && (!n || `${f.name} ${f.company}`.toLowerCase().includes(n)));
-  }, [people, sector, find]);
+    return people
+      .filter((f) => (sector === "all" || f.sector === sector) && (!n || `${f.name} ${f.company}`.toLowerCase().includes(n)))
+      .sort((a, b) => (places.get(a.id) ?? 1e6) - (places.get(b.id) ?? 1e6));
+  }, [people, sector, find, places]);
 
   const wireNames = list.slice(0, 20).map((f) => `"${f.name}"`).join(" OR ");
   const wire = useFeed<NewsData>("news", { q: wireNames, w: "1d" }, !who && wireNames.length > 0);
@@ -124,6 +145,13 @@ export default function Founders() {
             </label>
             <span className="text-[12px] font-mono text-foreground/60">{list.length} / {people.length}</span>
           </div>
+          <div className="srf-seg mt-3" role="group" aria-label="Rank by">
+            {ORDERS.map((o) => (
+              <button key={o.id} type="button" aria-pressed={by === o.id} onClick={() => setBy(o.id)}>
+                {o.label}
+              </button>
+            ))}
+          </div>
           <div className="srf-chips mt-3">
             <button type="button" className="srf-chip !h-7 !text-[12px]" aria-pressed={sector === "all"} onClick={() => setSector("all")}>
               All sectors
@@ -135,12 +163,12 @@ export default function Founders() {
             ))}
           </div>
           <p className="srf-hint mt-3">
-            Equity is the dollar value of the listed shares each person holds. Liquid means cash in hand: no public record gives it for anyone, so it reads n/a for all. {feed.data?.data.source}.
+            Equity wealth is the dollar value of the listed shares each person holds. Liquid wealth is harder: no public record gives anyone's cash on its own. The nearest published figure is everything a person holds outside listed shares (cash, private companies and property together), so that is what this ranking uses, shown as an upper limit (≤). People with no figure on the record are listed last, unplaced. {feed.data?.data.source}.
           </p>
         </Panel>
         <div className="grid gap-2.5 sm:grid-cols-2">
           {list.map((f, i) => (
-            <FounderCard key={f.id} f={f} i={i} active={who?.id === f.id} onPick={() => setWhoId(who?.id === f.id ? null : f.id)} />
+            <FounderCard key={f.id} f={f} i={i} by={by} place={places.get(f.id) ?? null} active={who?.id === f.id} onPick={() => setWhoId(who?.id === f.id ? null : f.id)} />
           ))}
         </div>
       </div>
@@ -174,18 +202,12 @@ export default function Founders() {
               </div>
               <div>
                 <dt>Liquid</dt>
-                <dd>n/a <span>cash in hand is published by no one</span></dd>
+                <dd>{who.other != null && who.other > 0 ? <>≤ {short(who.other)} <span>cash, private companies and property together; cash alone is published by no one</span></> : <>n/a <span>cash in hand is published by no one</span></>}</dd>
               </div>
               {who.basis === "forbes" && (
                 <div>
                   <dt>Net worth</dt>
                   <dd>{short(who.worth)} <span>Forbes' estimate, all assets</span></dd>
-                </div>
-              )}
-              {who.other != null && who.other > 0 && (
-                <div>
-                  <dt>Other assets</dt>
-                  <dd>{short(who.other)} <span>private companies, cash and property together</span></dd>
                 </div>
               )}
             </dl>

@@ -46,6 +46,8 @@ export interface FounderRow {
   /** where the figures come from */
   basis: "forbes" | "stated";
   photo: boolean;
+  /** a photograph kept on this site (supplied by the person), used instead of the Wikimedia relay */
+  picture?: string;
   credit: string | null;
 }
 
@@ -72,7 +74,7 @@ async function lookFaces(people: { id: string; name: string }[]) {
 }
 
 /** The one entry that is not from the Forbes record: stated by the company itself, and labelled so. */
-const STATED: FounderRow = { id: "asher-newton", name: "Asher Newton", company: "Aureon", iso2: "IN", sector: "Technology", worth: 32_200_000_000, equity: 32_200_000_000, other: null, liquid: null, holdings: [], rank: 0, basis: "stated", photo: false, credit: null };
+const STATED: FounderRow = { id: "asher-newton", name: "Asher Newton", company: "Aureon", iso2: "IN", sector: "Technology", worth: 32_200_000_000, equity: 32_200_000_000, other: null, liquid: null, holdings: [], rank: 0, basis: "stated", photo: true, picture: "/faces/asher-newton.webp", credit: null };
 
 export async function founders() {
   const res = await fetch("https://www.forbes.com/forbesapi/person/rtb/0/position/true.json?limit=260&fields=rank,uri,personName,finalWorth,privateAssetsWorth,financialAssets,source,countryOfCitizenship,selfMade,industries", { headers: { "user-agent": BROWSER, accept: "application/json" }, signal: AbortSignal.timeout(12000) });
@@ -112,7 +114,7 @@ export async function founders() {
     };
   });
   await lookFaces(list).catch(() => undefined);
-  const all = [...list, STATED].sort((a, b) => b.worth - a.worth).map((f, i) => ({ ...f, rank: i + 1, photo: faces.has(f.id), credit: faces.get(f.id)?.credit ?? null }));
+  const all = [...list, STATED].sort((a, b) => b.worth - a.worth).map((f, i) => ({ ...f, rank: i + 1, photo: Boolean(f.picture) || faces.has(f.id), credit: faces.get(f.id)?.credit ?? null }));
   return { people: all, source: "Forbes real-time list (self-made), photographs from Wikimedia Commons", listed: rows.length };
 }
 
