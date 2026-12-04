@@ -100,7 +100,7 @@ async function ethWallet(a: string, who: string | null, note: string, price: num
     const [bal, nonce, code] = await Promise.all([rpc("eth_getBalance", [a, "latest"]), rpc("eth_getTransactionCount", [a, "latest"]), rpc("eth_getCode", [a, "latest"])]);
     const balance = Number(BigInt(bal) / 10n ** 12n) / 1e6;
     // a contract does not sign transactions, so its count says nothing about sending
-    const contract = code !== "0x";
+    const contract = code !== "0x" && !code.startsWith("0xef0100"); // 0xef0100… is a person's wallet that delegates, not a contract
     const sends = contract ? 0 : Number(BigInt(nonce));
     return { chain: "ETH", address: a, who, note: contract ? `${note} (a contract, so it has no send count)` : note, balance, usd: balance * price, received: null, kept: null, sends, moving: false, habit: contract ? "never sent" : habitOf(sends, null), explorer: `https://etherscan.io/address/${a}` };
   } catch { return null; }
@@ -110,7 +110,7 @@ const spot = (pair: string) => j<{ price: string }>(`https://api.exchange.coinba
 
 export async function whales() {
   const [btc, eth] = await Promise.all([spot("BTC-USD"), spot("ETH-USD")]);
-  const rows = (await Promise.all([...BTC.map(([a, w, n]) => btcWallet(a, w, n, btc)), ...ETH.map(([a, w, n]) => ethWallet(a, w, n, eth))])).filter((w): w is Whale => !!w && w.balance > 0);
+  const rows = (await Promise.all([...BTC.map(([a, w, n]) => btcWallet(a, w, n, btc)), ...ETH.map(([a, w, n]) => ethWallet(a, w, n, eth))])).filter((w): w is Whale => !!w && w.usd >= 1e6); // a wallet that has since been emptied is no longer a whale
   if (rows.length < 5) throw new Error("the public nodes did not answer");
   rows.sort((a, b) => b.usd - a.usd);
   return { wallets: rows, prices: { BTC: btc, ETH: eth }, watched: BTC.length + ETH.length, source: "balances and send counts from Blockstream's and mempool.space's Bitcoin explorers and a public Ethereum node; prices from Coinbase Exchange" };
@@ -134,7 +134,9 @@ export async function govSites(iso2: string) {
     const h = hosts.get(host);
     if (!h) hosts.set(host, { host, title: (s.page?.title ?? "").slice(0, 140), last: time, pages: 1, server: s.page?.server?.slice(0, 40) ?? null, hostedIn: s.page?.country ?? null, newCert: typeof s.page?.tlsAgeDays === "number" && s.page.tlsAgeDays <= 7 });
     else h.pages++;
-    const clean = url.split("#")[0]!.slice(0, 300);
+    // a scan records the exact address someone loaded: drop the query and any address carrying a one-off token
+    const clean = url.split(/[?#]/)[0]!.slice(0, 300);
+    if (/[A-Za-z0-9_-]{24,}/.test(clean.replace(/^https?:\/\/[^/]+/, "").replace(/[a-z]+(?:-[a-z]+)+/gi, ""))) continue;
     if (!seen.has(clean)) {
       seen.add(clean);
       pages.push({ url: clean, host, title: (s.page?.title ?? "").slice(0, 160), seen: time });
