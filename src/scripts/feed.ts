@@ -1,7 +1,7 @@
 import { forYou, why } from "../lib/rank";
 import { load, save, type Affinity } from "./local";
 
-interface PublicPost { id: string; key: string; title: string; text: string; name: string | null; tag: string | null; at: string }
+interface PublicPost { id: string; key: string; title: string; text: string; name: string | null; tag: string | null; at: string; desk?: string }
 
 const fmt = new Intl.DateTimeFormat("en", { month: "long", day: "numeric", year: "numeric" });
 
@@ -36,7 +36,7 @@ function visitorRow(p: PublicPost): HTMLLIElement {
   const side = el("div", "side");
   const flat = p.text.replace(/\s+/g, " ").trim();
   side.append(el("p", "desc", flat.length > 180 ? `${flat.slice(0, 178).trimEnd()}…` : flat));
-  const foot = el("p", "meta foot", `${Math.max(1, Math.round(flat.split(" ").length / 230))} min read · a visitor's post`);
+  const foot = el("p", "meta foot", `${Math.max(1, Math.round(flat.split(" ").length / 230))} min read · ${p.desk ? `written automatically · ${p.desk}` : "a visitor's post"}`);
   if (p.tag) { foot.append(" · "); foot.append(el("span", "mark", `◆ ${p.tag}`)); }
   side.append(foot);
 
@@ -95,6 +95,8 @@ export function initFeed(): void {
 
   // visitor posts join the same list, newest first, the moment they arrive
   void (async () => {
+    // let the desk's writers know someone is reading: if a note is due, it is written for the next visit
+    void fetch("/api/desk", { method: "POST", keepalive: true }).catch(() => null);
     const res = await fetch("/api/posts", { headers: { accept: "application/json" } }).catch(() => null);
     if (!res?.ok) return;
     const data = (await res.json().catch(() => null)) as { posts?: PublicPost[] } | null;

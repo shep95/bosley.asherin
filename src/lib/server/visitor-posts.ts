@@ -16,12 +16,14 @@ export interface StoredPost {
   sig: string | null;
   at: string;
   del: string;
+  /** set only by the desk's own writers: which one wrote this. a visitor cannot set it. */
+  desk?: string;
 }
-export interface PublicPost { id: string; key: string; title: string; text: string; name: string | null; tag: string | null; at: string }
+export interface PublicPost { id: string; key: string; title: string; text: string; name: string | null; tag: string | null; at: string; desk?: string }
 
 export const keyOf = (id: string) => `v-${id.toLowerCase()}`;
 export const idOf = (key: string) => key.slice(2).toUpperCase();
-export const toPublicPost = (p: StoredPost): PublicPost => ({ id: p.id, key: keyOf(p.id), title: p.title, text: p.text, name: p.name, tag: p.tag, at: p.at });
+export const toPublicPost = (p: StoredPost): PublicPost => ({ id: p.id, key: keyOf(p.id), title: p.title, text: p.text, name: p.name, tag: p.tag, at: p.at, ...(p.desk ? { desk: p.desk } : {}) });
 
 export interface PostStore {
   latest(limit: number): Promise<StoredPost[]>;

@@ -908,16 +908,14 @@ function skeleton(v: unknown, depth: number): unknown {
 export async function probe() {
   const J = { accept: "application/json" };
   const targets: [string, string, Record<string, string>?][] = [
-    ["raw-ripe", "https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS37061", J],
-    ["raw-wd-ke", "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fc%20%3FcLabel%20%3Fsite%20%3Fn%20WHERE%20%7B%20%3Fk%20wdt%3AP297%20%22KE%22.%20%3Fc%20wdt%3AP17%20%3Fk%3B%20wdt%3AP856%20%3Fsite%3B%20wdt%3AP31%20%3Ft%3B%20wikibase%3Asitelinks%20%3Fn.%20VALUES%20%3Ft%20%7B%20wd%3AQ4830453%20wd%3AQ891723%20wd%3AQ6881511%20wd%3AQ783794%20wd%3AQ22687%20wd%3AQ46970%20%7D%20SERVICE%20wikibase%3Alabel%20%7B%20bd%3AserviceParam%20wikibase%3Alanguage%20%22en%22%20%7D%20%7D%20ORDER%20BY%20DESC%28%3Fn%29%20LIMIT%206", { accept: "application/sparql-results+json", "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" }],
-    ["raw-wd-us", "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fc%20%3FcLabel%20%3Fsite%20%3Fn%20WHERE%20%7B%20%3Fk%20wdt%3AP297%20%22US%22.%20%3Fc%20wdt%3AP17%20%3Fk%3B%20wdt%3AP856%20%3Fsite%3B%20wdt%3AP31%20%3Ft%3B%20wikibase%3Asitelinks%20%3Fn.%20VALUES%20%3Ft%20%7B%20wd%3AQ4830453%20wd%3AQ891723%20wd%3AQ6881511%20wd%3AQ783794%20wd%3AQ22687%20wd%3AQ46970%20%7D%20SERVICE%20wikibase%3Alabel%20%7B%20bd%3AserviceParam%20wikibase%3Alanguage%20%22en%22%20%7D%20%7D%20ORDER%20BY%20DESC%28%3Fn%29%20LIMIT%206", { accept: "application/sparql-results+json", "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" }],
-    ["raw-wd-own", "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3FaLabel%20%3FbLabel%20%3FbcLabel%20WHERE%20%7B%20%3Fe%20wdt%3AP3797%20%2216509%22.%20%3Fe%20%28wdt%3AP749%7Cwdt%3AP127%29%2A%20%3Fa.%20%3Fa%20%28wdt%3AP749%7Cwdt%3AP127%29%20%3Fb.%20OPTIONAL%20%7B%20%3Fb%20wdt%3AP17%20%3Fbc%20%7D%20SERVICE%20wikibase%3Alabel%20%7B%20bd%3AserviceParam%20wikibase%3Alanguage%20%22en%22%20%7D%20%7D%20LIMIT%2030", { accept: "application/sparql-results+json", "user-agent": "BosleyGlobalDesk/2.0 (+https://bosley.asherin.com)" }],
+    ["urlscan", "https://urlscan.io/api/v1/search/?q=page.domain:gov.uk&size=1", J],
+    ["ripestat", "https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS13335", J],
   ];
   const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
   return Promise.all(
     targets.map(async ([id, url, headers]) => {
       try {
-        const res = await fetch(url, { headers: { "user-agent": BROWSER_UA, accept: "*/*", ...headers }, signal: AbortSignal.timeout(25000) });
+        const res = await fetch(url, { headers: { "user-agent": BROWSER_UA, accept: "*/*", ...headers }, signal: AbortSignal.timeout(12000) });
         const text = (res.headers.get("content-type") ?? "").match(/sheet|excel|octet|gzip/) ? "[binary]" : (await res.text()).slice(0, 20_000);
         let shape: unknown = null;
         try { shape = skeleton(JSON.parse(text), 0); } catch { /* not json */ }

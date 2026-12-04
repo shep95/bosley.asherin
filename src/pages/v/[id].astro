@@ -40,7 +40,7 @@ const description = post ? (post.text.replace(/\s+/g, " ").slice(0, 150) + (post
         <p class="by reveal" data-i="2">
           {post.name ? <span class="by-name">{post.name}</span> : <span class="by-anon">anonymous</span>}
           {post.tag && <span class="by-tag" title="signed with this person's own key — the same mark appears on everything they sign">◆ {post.tag}</span>}
-          <span class="by-note meta">a visitor's post</span>
+          <span class="by-note meta">{post.desk ? `written automatically by bosley's desk (${post.desk}) from public records. no person wrote or edited it.` : "a visitor's post"}</span>
         </p>
       </header>
       <div class="prose col reveal" data-i="3">

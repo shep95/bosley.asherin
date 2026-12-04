@@ -44,6 +44,7 @@ export function cleanName(input: unknown): { ok: true; name: string | null } | {
   const n = input.normalize("NFC").replace(CONTROL, "").replace(BIDI, "").replace(ZERO_WIDTH, "").replace(/\s+/g, " ").trim();
   if (!n) return { ok: true, name: null };
   if (n.length > MAX_NAME) return { ok: false, error: `names are up to ${MAX_NAME} characters.` };
+  if (/bosley\s*desk/i.test(n)) return { ok: false, error: "that name belongs to the desk's own writers." };
   if (!/^[\p{L}\p{N} ._'-]+$/u.test(n)) return { ok: false, error: "names use letters, numbers, spaces, . _ ' -" };
   if (/^(bosley|admin|asher|owner|moderator|mod)$/i.test(n)) return { ok: false, error: "that name is reserved." };
   return { ok: true, name: n };
