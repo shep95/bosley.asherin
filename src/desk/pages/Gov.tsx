@@ -36,6 +36,11 @@ const PROTECTIONS: [string, string][] = [
   ["permissions-policy", "limits camera, location and the like"],
 ];
 const DMARC: Record<string, string> = { reject: "forged mail is rejected", quarantine: "forged mail goes to spam", none: "forged mail is only reported, not stopped" };
+const expired = (c: { from: string | null; validDays: number | null }) => {
+  if (!c.from || !c.validDays) return null;
+  const end = Date.parse(c.from) + c.validDays * 86_400_000;
+  return Number.isFinite(end) && end < Date.now() ? new Date(end).toISOString().slice(0, 10) : null;
+};
 const kb = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} kB`);
 
 function Row({ k, children }: { k: string; children: React.ReactNode }) {
@@ -59,7 +64,7 @@ function Infrastructure({ x }: { x: Infra }) {
         <Row k="Network">{x.network ? <>{x.network.name ?? "unnamed"} <span className="text-foreground/60">{[x.network.asn, x.network.range, x.network.country && `registered in ${x.network.country}`, x.network.registry].filter(Boolean).join(" · ")}</span></> : none}</Row>
         {x.reverse && <Row k="Reverse name">{x.reverse}</Row>}
         <Row k="Front door">{door ? <>{door.status} <span className="text-foreground/60">{[door.cdn && `behind ${door.cdn}`, door.server && `server ${door.server}`, door.software && `built on ${door.software}`, door.redirects.length ? `after ${door.redirects.length} redirect${door.redirects.length > 1 ? "s" : ""} to ${door.url}` : null].filter(Boolean).join(" · ")}</span></> : <span className="text-foreground/60">did not answer an ordinary request ({"error" in x.door ? x.door.error : ""})</span>}</Row>
-        <Row k="Certificate">{x.certificate ? <>{x.certificate.issuer} <span className="text-foreground/60">{[x.certificate.from && `issued ${x.certificate.from.slice(0, 10)}`, x.certificate.validDays && `valid ${x.certificate.validDays} days`, x.certificate.seen && `seen ${ago(x.certificate.seen)}`].filter(Boolean).join(" · ")}</span></> : none}</Row>
+        <Row k="Certificate">{x.certificate ? <>{x.certificate.issuer} <span className="text-foreground/60">{[x.certificate.from && `issued ${x.certificate.from.slice(0, 10)}`, x.certificate.validDays && `valid ${x.certificate.validDays} days`, x.certificate.seen && `seen ${ago(x.certificate.seen)}`].filter(Boolean).join(" · ")}</span>{expired(x.certificate) && <span className="text-[#D14D41]"> · that certificate ran out on {expired(x.certificate)}; unless it was renewed since, browsers will warn visitors away</span>}</> : none}</Row>
         <Row k="Name servers">{x.nameservers ? <>{x.nameservers.hosts.join("  ")} <span className="text-foreground/60">for {x.nameservers.zone}</span></> : none}</Row>
         <Row k="Mail servers">{x.mail?.hosts.length ? <>{x.mail.hosts.join("  ")} <span className="text-foreground/60">for {x.mail.zone}</span></> : none}</Row>
         <Row k="Mail sender list">{x.spf ? <span className="break-all">{x.spf.record}</span> : none}</Row>
