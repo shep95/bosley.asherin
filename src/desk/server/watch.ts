@@ -232,7 +232,7 @@ async function networkOf(ip: string) {
   const [asn, range, country, registry] = origin.split("|").map((x) => x.trim());
   const first = (asn ?? "").split(" ")[0] ?? "";
   const [named] = first ? await ask(`AS${first}.asn.cymru.com`, "TXT") : [];
-  return { asn: first ? `AS${first}` : null, name: named?.split("|").pop()?.trim().slice(0, 80) ?? null, range: range ?? null, country: country || null, registry: registry || null };
+  return { asn: first ? `AS${first}` : null, name: named ? ((n) => (n.includes(" - ") ? n.split(" - ").slice(1).join(" - ") : n).replace(/,\s*[A-Z]{2}$/, "").trim().slice(0, 80))(named.split("|").pop()!.trim()) : null, range: range ?? null, country: country || null, registry: registry || null };
 }
 const WATCHED = ["strict-transport-security", "content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy"] as const;
 
