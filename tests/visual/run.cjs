@@ -58,6 +58,9 @@ const answer = (u) => {
   if (s === "founders") return fx.founders();
   if (s === "whales") return fx.whales();
   if (s === "infra") return fx.infra();
+  if (s === "infradns") return fx.infradns();
+  if (s === "infraworld") return fx.infraworld();
+  if (s === "entity") return fx.entity(u);
   if (s === "gov") return u.searchParams.get("host") ? fx.govPages(u.searchParams.get("host")) : fx.govSites();
   if (s === "read") return fx.article(u.searchParams.get("u"));
   if (s === "elections") return fx.elections();
@@ -66,8 +69,8 @@ const answer = (u) => {
   return fx.FEEDS[s];
 };
 
-const nameOf = (d) => (d.split("?")[0] || "overview") + (/by=(\w+)/.test(d) ? `-${d.match(/by=(\w+)/)[1]}` : "");
-const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "travel?from=DUB", "travel?by=coaches&city=40d8f682-8646-11e6-9066-549f350fcb0c", "travel?by=cruises", "founders", "gov?country=NG", "infra?country=KE", "agencies"];
+const nameOf = (d) => (d.split("?")[0] || "overview") + (/(?:by|view)=(\w+)/.test(d) ? `-${d.match(/(?:by|view)=(\w+)/)[1]}` : "") + (/entity\?(as|q)=/.test(d) ? `-${d.match(/entity\?(as|q)=/)[1]}` : "");
+const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "travel?from=DUB", "travel?by=coaches&city=40d8f682-8646-11e6-9066-549f350fcb0c", "travel?by=cruises", "founders", "gov?country=NG", "infra?country=KE", "infra?view=world", "entity?as=13335", "entity?q=Q95", "agencies"];
 const SHOTS = [
   ["home", "/", 1440, 900, 0],
   ["home-foot", "/", 1440, 900, "end"],

@@ -129,13 +129,35 @@ export async function whales() {
 
 interface Scan { task?: { time?: string }; stats?: { requests?: number; uniqIPs?: number; dataLength?: number }; page?: { url?: string; domain?: string; title?: string; server?: string; country?: string; tlsAgeDays?: number; tlsValidDays?: number; tlsValidFrom?: string; tlsIssuer?: string; status?: string; ip?: string; asn?: string; asnname?: string; ptr?: string } }
 
-export async function govSites(iso2: string) {
+/**
+ * Public scans under a government ending, newest first, a hundred to a page.
+ * More pages reach further back through the month; a page refused (the free
+ * search allows only so many a minute) ends the read with what has arrived.
+ */
+async function scans(suffix: string, pages: number): Promise<{ results: (Scan & { sort?: unknown[] })[]; total: number }> {
+  const results: (Scan & { sort?: unknown[] })[] = [];
+  let total = 0;
+  let after = "";
+  for (let i = 0; i < pages; i++) {
+    const r = await j<{ results?: (Scan & { sort?: unknown[] })[]; total?: number; has_more?: boolean }>(`https://urlscan.io/api/v1/search/?q=${encodeURIComponent(`page.domain:${suffix}`)}&size=100${after ? `&search_after=${encodeURIComponent(after)}` : ""}`, {}, 12_000).catch((e: unknown) => { if (i === 0) throw e; return null; });
+    if (!r) break;
+    total = Math.max(total, r.total ?? 0);
+    const got = r.results ?? [];
+    results.push(...got);
+    const last = got[got.length - 1]?.sort;
+    if (got.length < 100 || !Array.isArray(last)) break;
+    after = last.join(",");
+  }
+  return { results, total };
+}
+
+export async function govSites(iso2: string, depth = 1) {
   const { suffix, assumed } = govSuffix(iso2);
-  const r = await j<{ results?: Scan[]; total?: number }>(`https://urlscan.io/api/v1/search/?q=${encodeURIComponent(`page.domain:${suffix}`)}&size=100`, {}, 15_000);
+  const r = await scans(suffix, depth);
   const hosts = new Map<string, { host: string; title: string; last: string; pages: number; server: string | null; hostedIn: string | null; newCert: boolean; ip: string | null; asn: string | null; network: string | null; issuer: string | null }>();
   const pages: { url: string; host: string; title: string; seen: string }[] = [];
   const seen = new Set<string>();
-  for (const s of r.results ?? []) {
+  for (const s of r.results) {
     const host = (s.page?.domain ?? "").toLowerCase();
     const url = s.page?.url ?? "";
     const time = s.task?.time ?? "";
@@ -156,7 +178,8 @@ export async function govSites(iso2: string) {
     main: [...hosts.values()].filter((h) => h.host === suffix || h.host === `www.${suffix}`).map((h) => h.host),
     hosts: [...hosts.values()].sort((a, b) => b.last.localeCompare(a.last)),
     pages: pages.slice(0, 60),
-    total: r.total ?? hosts.size,
+    total: r.total || hosts.size,
+    scanned: r.results.length,
     source: "urlscan.io public scans, last 30 days: sites someone has scanned, not every site that exists",
   };
 }

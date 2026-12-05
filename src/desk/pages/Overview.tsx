@@ -152,7 +152,7 @@ export default function Overview() {
       </div>
 
       <section aria-label="all desks" className="grid gap-[14px] sm:grid-cols-2 lg:grid-cols-4">
-        {DESKS.slice(1).map((d, i) => (
+        {DESKS.slice(1).filter((d) => !d.hidden).map((d, i) => (
           <DeskCard key={d.to} to={d.to} label={d.label} blurb={d.blurb} i={i} />
         ))}
         <DeskCard to="/" label="The writing" blurb="Essays and the conversation under them. Anonymous, no accounts, free to read." i={7} />

@@ -12,6 +12,7 @@ import { PinButton } from "../pins";
 import { ShareButton } from "../share";
 import { CHANNELS } from "../streams";
 import { ChartPanel } from "./Charts";
+import { Connected } from "./CountryLinks";
 
 type Row = Record<string, string | number | null> | undefined;
 const num = (r: Row, k: string) => (r && typeof r[k] === "number" ? (r[k] as number) : null);
@@ -149,6 +150,8 @@ export default function Country() {
           </div>
         ))}
       </div>
+
+      {!b && <Connected iso={a.iso2} name={a.name} />}
 
       {!b && (
         <Panel i={6} title={`${a.name}'s own press`} sub={<a className="side-more !ml-0" href={`/global/news?country=${a.iso2}`}>choose outlets, or narrow to a state or city →</a>}>

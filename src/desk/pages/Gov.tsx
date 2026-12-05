@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
+import { toInfra, toNetwork } from "../links";
+import { useBrief } from "../report";
 import { useFeed } from "../api";
 import { COUNTRIES } from "../catalog";
 import { ago, flag, int } from "../format";
@@ -61,7 +63,7 @@ function Infrastructure({ x }: { x: Infra }) {
       <dl className="infra">
         <Row k="Addresses">{x.addresses.v4.length || x.addresses.v6.length ? [...x.addresses.v4, ...x.addresses.v6].join("  ") : none}{x.addresses.v4.length > 0 && x.addresses.v6.length === 0 && <span className="text-foreground/60">  (no IPv6)</span>}</Row>
         {x.alias && <Row k="Points to">{x.alias}</Row>}
-        <Row k="Network">{x.network ? <>{x.network.name ?? "unnamed"} <span className="text-foreground/60">{[x.network.asn, x.network.range, x.network.country && `registered in ${x.network.country}`, x.network.registry].filter(Boolean).join(" · ")}</span></> : none}</Row>
+        <Row k="Network">{x.network ? <>{x.network.asn ? <a className="hover:underline" href={toNetwork(x.network.asn)}>{x.network.name ?? "unnamed"}</a> : x.network.name ?? "unnamed"} <span className="text-foreground/60">{[x.network.asn, x.network.range, x.network.country && `registered in ${x.network.country}`, x.network.registry].filter(Boolean).join(" · ")}</span></> : none}</Row>
         {x.reverse && <Row k="Reverse name">{x.reverse}</Row>}
         <Row k="Front door">{door ? <>{door.status} <span className="text-foreground/60">{[door.cdn && `behind ${door.cdn}`, door.server && `server ${door.server}`, door.software && `built on ${door.software}`, door.redirects.length ? `after ${door.redirects.length} redirect${door.redirects.length > 1 ? "s" : ""} to ${door.url}` : null].filter(Boolean).join(" · ")}</span></> : <span className="text-foreground/60">did not answer an ordinary request ({"error" in x.door ? x.door.error : ""})</span>}</Row>
         <Row k="Certificate">{x.certificate ? <>{x.certificate.issuer} <span className="text-foreground/60">{[x.certificate.from && `issued ${x.certificate.from.slice(0, 10)}`, x.certificate.validDays && `valid ${x.certificate.validDays} days`, x.certificate.seen && `seen ${ago(x.certificate.seen)}`].filter(Boolean).join(" · ")}</span>{expired(x.certificate) && <span className="text-[#D14D41]"> · that certificate ran out on {expired(x.certificate)}; unless it was renewed since, browsers will warn visitors away</span>}</> : none}</Row>
@@ -115,6 +117,19 @@ export default function Gov() {
     return (d?.hosts ?? []).filter((h) => !n || `${h.host} ${h.title}`.toLowerCase().includes(n));
   }, [d, find]);
   const newest = d?.hosts[0]?.last;
+  const pd = pages.data?.data;
+  const inf = pd?.infra;
+  const abroad = d ? d.hosts.filter((h) => h.hostedIn && h.hostedIn !== c.iso2).length : 0;
+  useBrief(d ? {
+    subject: host ? `${host}, a ${c.name} government site` : `${c.name}'s government sites under .${suffix}`,
+    findings: [
+      `${d.hosts.length} distinct sites under .${suffix} seen in ${d.total} public scans this month; the latest ${newest ? ago(newest) : "unknown"}.`,
+      `${abroad} of them were seen answering from outside ${c.name}.`,
+      ...(host && pd ? [`${pd.pages.length} pages listed by ${host}${pd.from ? ` (from ${pd.from})` : ""}.`] : []),
+      ...(inf?.network ? [`${host} answers from ${inf.network.name ?? "an unnamed network"} (${inf.network.asn ?? "?"}), registered in ${inf.network.country ?? "?"}.`] : []),
+    ],
+    limits: ["A site no one scanned this month is not listed.", "'Seen answering from' is where the scanner reached it, which for sites behind a delivery network is the nearest edge, not the origin."],
+  } : null);
 
   return (
     <>
@@ -136,6 +151,7 @@ export default function Gov() {
                 ))}
               </select>
             </label>
+            <a className="srf-chip !h-8 !text-[12px]" href={toInfra(c.iso2)}>what they stand on</a>
             <label className="srf-search flex-1">
               <Search />
               <span className="srf-sr">Find a site</span>

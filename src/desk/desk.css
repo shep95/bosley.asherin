@@ -201,3 +201,12 @@
 .infra-key li{display:flex;align-items:center;gap:6px}
 .infra-key i{width:7px;height:7px;border-radius:50%;display:inline-block}
 .infra-key .k-gov{background:#CECDC3}.infra-key .k-co{background:#878580}.infra-key .k-home{background:#879A39}.infra-key .k-abroad{background:#DA702C}.infra-key .k-spine{background:#8B7EC8}
+
+/* saving: the desk's report and data, and each table's files */
+.desk-export{display:flex;gap:8px;margin-top:16px}
+.desk-export button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid #403E3C;border-radius:5px;background:#1C1B1A;color:#CECDC3;font:500 12px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.04em;cursor:pointer}
+.desk-export button:hover{background:#282726;border-color:#575653}
+.desk-export svg{width:14px;height:14px}
+.table-export{display:flex;align-items:center;gap:4px;margin-left:auto}
+.table-export button{height:24px;padding:0 8px;border:1px solid #343331;border-radius:4px;background:transparent;color:#878580;font:500 10.5px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.table-export button:hover{color:#CECDC3;border-color:#575653}

@@ -106,8 +106,8 @@ module.exports.govPages = (host) => ({ infra: { addresses: { v4: ["104.18.12.44"
 module.exports.article = (u) => ({ url: u, site: "Example Times", title: "A headline, read without leaving the desk", byline: "A. Reporter", published: new Date(Date.now() - 36e5).toISOString(), words: 240, blocks: [{ t: "p", text: "The first paragraph of the story, as its publisher wrote it. ".repeat(4) }, { t: "h", text: "What happened next" }, { t: "p", text: "A second paragraph that carries the detail. ".repeat(5) }, { t: "q", text: "A quoted line from someone in the story." }, { t: "p", text: "And the closing paragraph. ".repeat(6) }] });
 
 module.exports.infra = () => {
-  const site = (h, label, group) => ({ id: "site:" + h, kind: "site", label, country: "KE", group });
-  const net = (asn, label, country, backbone) => ({ id: "as:" + asn, kind: "network", label, country, registry: "arin", backbone: !!backbone });
+  const site = (h, label, group) => ({ id: "site:" + h, kind: "site", label, country: "KE", group, host: h, q: group === "company" ? "Q" + (h.length * 7) : null });
+  const net = (asn, label, country, backbone) => ({ id: "as:" + asn, kind: "network", label, country, registry: "arin", backbone: !!backbone, operator: label.split(/[ ,]/)[0] });
   const own = (q, label, country, what) => ({ id: "own:" + q, kind: "owner", label, country, what: what || "organisation" });
   const e = (from, to, kind, weight) => ({ from, to, kind, weight });
   return {
@@ -118,7 +118,32 @@ module.exports.infra = () => {
     edges: [e("site:www.sha.go.ke", "as:13335", "hosted on"), e("site:www.dha.go.ke", "as:13335", "hosted on"), e("site:societies.ecitizen.go.ke", "as:37061", "hosted on"), e("site:employee.aims.aca.go.ke", "as:30844", "hosted on"), e("site:kenya-airways.com", "as:13335", "hosted on"), e("site:safaricom.co.ke", "as:19551", "hosted on"), e("site:eabl.com", "as:16509", "hosted on"), e("site:nationmedia.com", "as:16509", "hosted on"),
       e("as:13335", "as:1299", "carried by", 7775), e("as:13335", "as:3356", "carried by", 7002), e("as:37061", "as:33771", "carried by", 8221), e("as:33771", "as:37662", "carried by", 6613), e("as:37662", "as:1299", "carried by", 12627), e("as:30844", "as:174", "carried by", 9992), e("as:16509", "as:174", "carried by", 11058), e("as:16509", "as:1299", "carried by", 10147), e("as:19551", "as:1299", "carried by", 16493), e("as:19551", "as:2914", "carried by", 6920),
       e("site:safaricom.co.ke", "own:Q1", "owned by"), e("own:Q1", "own:Q2", "owned by"), e("site:eabl.com", "own:Q3", "owned by"), e("own:Q3", "own:Q4", "owned by"), e("as:16509", "own:Q4", "owned by"), e("as:16509", "own:Q5", "owned by")],
-    counts: { sites: 8, gov: 4, companies: 4, placed: 8, abroad: 7, networks: 5, backbones: 4 }, unplaced: [], ownershipRead: true,
+    counts: { sites: 8, gov: 4, companies: 4, placed: 8, abroad: 7, govPlaced: 4, govAbroad: 3, networks: 5, backbones: 4, scans: 312 }, suffix: "go.ke", unplaced: [], ownershipRead: true,
     source: "site addresses from public DNS; the announcing network from Team Cymru; carriers from RIPEstat; owners from Wikidata",
   };
 };
+
+module.exports.infradns = () => {
+  const zones = [["sha.go.ke", "gov", "cloudflare", "microsoft"], ["dha.go.ke", "gov", "cloudflare", "microsoft"], ["ecitizen.go.ke", "gov", "kenic", "google"], ["aca.go.ke", "gov", "self", null], ["kenya-airways.com", "company", "awsdns", "microsoft"], ["safaricom.co.ke", "company", "self", "self"], ["eabl.com", "company", "azure", "microsoft"], ["nationmedia.com", "company", "cloudflare", "google"]];
+  const p = (key, name, asn, country, own) => ({ key, name, own: !!own, asn, network: name, country, zones: zones.filter((z) => z[2] === key || z[3] === key).length, gov: 1, company: 1 });
+  return { zones: zones.map(([zone, group, dns, mail]) => ({ zone, group, dns, mail, nsHosts: ["ns1." + dns + ".net", "ns2." + dns + ".net"], mxHosts: mail ? ["mx." + mail + ".com"] : [] })),
+    dns: [p("cloudflare", "Cloudflare", 13335, "US"), p("awsdns", "Amazon Route 53", 16509, "US"), p("azure", "Microsoft Azure DNS", 8075, "US"), p("kenic", "KENIC", 37578, "KE"), p("self", "run in-house", null, "KE", 1)],
+    mail: [p("microsoft", "Microsoft 365", 8075, "US"), p("google", "Google Workspace", 15169, "US"), p("self", "run in-house", null, "KE", 1)],
+    counts: { zones: 8, govZones: 4, dnsAbroad: 5, mailAbroad: 6, noMail: 1, dnsRead: 8, mailRead: 7 }, source: "name and mail servers from public DNS; their networks from Team Cymru" };
+};
+module.exports.infraworld = () => {
+  const n = (c, gov, abroad, host, dns, mail) => ({ country: c, at: new Date(Date.now() - gov * 6e5).toISOString(), gov, abroad, share: abroad / gov, host, dns, mail, dnsAt: new Date().toISOString() });
+  const nations = [n("US", 380, 41, "Amazon", "Amazon", "Microsoft"), n("KE", 75, 62, "Cloudflare", "Cloudflare", "Microsoft"), n("NG", 140, 121, "Cloudflare", "Cloudflare", "Google"), n("DE", 310, 64, "Hetzner", "run in-house", "run in-house"), n("BR", 260, 88, "Amazon", "Amazon", "Microsoft"), n("IN", 400, 92, "NIC India", "run in-house", "run in-house"), n("FR", 290, 71, "OVH", "OVH", "Microsoft"), n("ZA", 120, 66, "Microsoft", "Microsoft", "Microsoft")];
+  const lean = (op, nations, gov, registered) => ({ op, nations, gov, registered, nationList: ["KE", "NG", "BR", "ZA", "US"].slice(0, Math.min(5, nations)) });
+  return { mapped: 8, empty: 2, withDns: 8, govSites: 1975, govAbroad: 605, oldest: new Date(Date.now() - 2.6e8).toISOString(), newest: new Date(Date.now() - 6e5).toISOString(),
+    hosting: [lean("Cloudflare", 61, 412, "US"), lean("Amazon", 48, 380, "US"), lean("Microsoft", 37, 205, "US"), lean("Google", 22, 96, "US"), lean("OVH", 14, 71, "FR")],
+    jurisdictions: [{ country: "US", gov: 1120, nations: 88 }, { country: "DE", gov: 140, nations: 19 }, { country: "FR", gov: 96, nations: 14 }, { country: "GB", gov: 61, nations: 11 }, { country: "NL", gov: 44, nations: 9 }],
+    dns: [lean("Cloudflare", 54, 380, "US"), lean("Amazon", 31, 120, "US"), lean("Microsoft", 26, 91, "US")], mail: [lean("Microsoft", 71, 902, "US"), lean("Google", 33, 210, "US"), lean("Proofpoint", 9, 41, "US")],
+    nations, source: "snapshots of each nation's map, from public scans, public DNS, Team Cymru, RIPEstat and Wikidata" };
+};
+module.exports.entity = (u) => u.searchParams.get("as") ? { kind: "network", asn: 13335, name: "Cloudflare, Inc.", holder: "CLOUDFLARENET", operator: "Cloudflare", country: "US", registry: "arin", allocated: "2010-07-14", announced: true, prefixes: { v4: 1820, v6: 1510, v4Addresses: 1582336 }, backbone: false,
+  upstream: [{ asn: 1299, name: "Arelion Sweden AB", country: "SE", registry: "ripencc", allocated: "1993-09-01", power: 412, backbone: true }, { asn: 174, name: "Cogent Communications, LLC", country: "US", registry: "arin", allocated: "2001-01-01", power: 380, backbone: true }, { asn: 6939, name: "Hurricane Electric LLC", country: "US", registry: "arin", allocated: "1996-06-28", power: 211, backbone: false }],
+  downstream: 41, neighbours: 4320, company: { q: "Q4778915", name: "Cloudflare" }, owners: [], source: "registration from Team Cymru; announced address space and overview from RIPEstat; owners from Wikidata" }
+  : { kind: "company", q: "Q95", name: "Google", description: "American multinational technology company", country: "US", website: "https://www.google.com", host: "www.google.com", founded: "1998-09-04", employees: 182502, industries: ["internet industry"], listings: [], ticker: null, leaders: [{ q: "Q3503829", name: "Sundar Pichai", role: "chief executive" }], founders: [{ q: "Q4934", name: "Larry Page" }, { q: "Q92764", name: "Sergey Brin" }], wikipedia: "https://en.wikipedia.org/wiki/Google",
+  holders: [{ q: "Q20800404", name: "Alphabet Inc.", country: "US", share: 1 }], chain: [{ from: { q: "Q95", name: "Google" }, to: { q: "Q20800404", name: "Alphabet Inc.", country: "US", what: "organisation" } }, { from: { q: "Q20800404", name: "Alphabet Inc." }, to: { q: "Q219635", name: "The Vanguard Group", country: "US", what: "organisation" } }],
+  subsidiaries: [{ q: "Q866", name: "YouTube", country: "US" }, { q: "Q15241312", name: "Waymo", country: "US" }], ownsStakes: [], hosting: { ip: "142.250.80.4", asn: 15169, name: "Google LLC", country: "US", registry: "arin", allocated: "2000-03-30" }, source: "Wikidata; the website's network from public DNS and Team Cymru" };

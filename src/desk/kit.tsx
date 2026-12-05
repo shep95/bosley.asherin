@@ -7,6 +7,7 @@ import { flag } from "./format";
 import { ago, since } from "./format";
 import { useSecond } from "./live";
 import { readHere } from "./Reader";
+import { nodeText, TableExport } from "./report";
 
 /*
  * The Global Desk kit. Every piece speaks the srf vocabulary (src/styles/srf.css)
@@ -702,6 +703,8 @@ export interface Column<T> {
   label: string;
   right?: boolean;
   sort?: (r: T) => number | string | null;
+  /** what goes in an exported file for this column, when the sort value is not the plain figure */
+  value?: (r: T) => string | number | boolean | null;
   render: (r: T) => ReactNode;
 }
 
@@ -716,7 +719,11 @@ export function SortTable<T>({
   onRow,
   activeKey,
   empty = "Nothing matches.",
+  exportName,
+  exportSource,
 }: {
+  exportName?: string;
+  exportSource?: string;
   rows: T[];
   columns: Column<T>[];
   rowKey: (r: T) => string;
@@ -750,8 +757,14 @@ export function SortTable<T>({
   const cur = Math.min(p, pages - 1);
   const visible = sorted.slice(cur * page, cur * page + page);
 
+  const exportRows = () => sorted.map((r) => Object.fromEntries(columns.map((c) => [c.label || c.key, c.value ? c.value(r) : c.sort ? c.sort(r) : nodeText(c.render(r))])));
   return (
     <>
+      <div className="srf-t-toolbar pt-0">
+        <div className="srf-t-tools">
+          <TableExport name={exportName ?? (typeof document !== "undefined" ? document.title.split(" · ")[0]! : "table")} rows={exportRows} source={exportSource} />
+        </div>
+      </div>
       {(search || tools) && (
         <div className="srf-t-toolbar pt-0">
           <div className="srf-t-tools">

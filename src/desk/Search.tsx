@@ -18,7 +18,7 @@ interface Hit {
 
 /** Everything the desk knows by name, built once: the places a search can take you. */
 const INDEX: (Hit & { hay: string })[] = [
-  ...DESKS.map((d) => ({ group: "Desks", title: d.label, sub: d.blurb, href: d.to })),
+  ...DESKS.filter((d) => !d.hidden).map((d) => ({ group: "Desks", title: d.label, sub: d.blurb, href: d.to })),
   ...COUNTRIES.flatMap((c) => [
     { group: "Countries", title: `${flag(c.iso2)} ${c.name}: its own news`, sub: `${OUTLETS[c.iso2]?.length ?? 0} newsrooms`, href: `/global/news?country=${c.iso2}` },
     { group: "Countries", title: `${flag(c.iso2)} ${c.name}: its file`, sub: "figures, markets and press in one place", href: `/global/country?c=${c.iso2}` },

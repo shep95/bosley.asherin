@@ -1,5 +1,6 @@
 import { useFeed } from "./api";
 import { compactUsd, exact, pct } from "./format";
+import { useBrief } from "./report";
 import { LiveBadge, Panel, Skeleton, SortTable, Unavailable, type Column } from "./kit";
 
 export interface Whale {
@@ -29,6 +30,16 @@ export default function Whales({ i = 0 }: { i?: number }) {
   const feed = useFeed<WhalesData>("whales");
   const d = feed.data?.data;
   const holders = d?.wallets.filter((w) => w.habit !== "sends often") ?? [];
+  const total = d ? d.wallets.reduce((s, w) => s + w.usd, 0) : 0;
+  useBrief(d ? {
+    subject: "Very large crypto wallets, read live from public nodes",
+    findings: [
+      `${d.wallets.length} of ${d.watched} watched wallets hold at least $1M, together about ${compactUsd(total)}.`,
+      `${holders.length} of them rarely or never send.`,
+      `Largest: ${d.wallets.slice().sort((a, b) => b.usd - a.usd).slice(0, 3).map((w) => `${w.who ?? "owner not known"} (${w.chain}, ${compactUsd(w.usd)})`).join(", ")}.`,
+    ],
+    limits: ["Owners are named only where they have said so publicly or a public record ties the address to them; the rest are 'owner not known'.", "Dollar values use the price at the time of reading."],
+  } : null);
   const cols: Column<Whale>[] = [
     {
       key: "who", label: "Wallet", sort: (w) => w.who ?? "~",
@@ -63,7 +74,7 @@ export default function Whales({ i = 0 }: { i?: number }) {
     >
       {d ? (
         <>
-          <SortTable rows={d.wallets} columns={cols} rowKey={(w) => w.address} initial={{ key: "bal", dir: -1 }} page={12} />
+          <SortTable rows={d.wallets} columns={cols} exportName="whale wallets" exportSource={d.source} rowKey={(w) => w.address} initial={{ key: "bal", dir: -1 }} page={12} />
           <p className="mt-4 text-[12px] leading-relaxed text-foreground/60">
             "Still held" is what the wallet holds now against everything it ever received (Bitcoin only). "Times sent" counts every coin the wallet has spent on Bitcoin, and every transaction it has signed on Ethereum. Under each wallet: the kind of address, how many deposits it has received, how many of those are still unspent, and how many transactions it appears in. "Moving now" means a send is waiting to confirm. The list of wallets is kept by hand, because no public source gives the full ranking without a key, so it is not every large wallet; every figure beside a wallet is live. Source: {d.source}.
           </p>

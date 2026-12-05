@@ -30,6 +30,9 @@ export const SOURCES = {
   whales: { ttl: 300, poll: 300 },
   gov: { ttl: 3600, poll: 0 },
   infra: { ttl: 21600, poll: 0 },
+  infradns: { ttl: 21600, poll: 0 },
+  infraworld: { ttl: 1800, poll: 0 },
+  entity: { ttl: 21600, poll: 0 },
 } as const;
 
 export type Source = keyof typeof SOURCES;

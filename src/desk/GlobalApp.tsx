@@ -3,6 +3,7 @@ import type { ComponentType, LazyExoticComponent, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MARKETS } from "./catalog";
 import { DESKS } from "./desks";
+import { DeskExport } from "./report";
 import { Skeleton } from "./kit";
 import MarketTicker from "./MarketTicker";
 import { Search } from "./Search";
@@ -32,6 +33,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   "/global/founders": () => import("./pages/Founders"),
   "/global/gov": () => import("./pages/Gov"),
   "/global/infra": () => import("./pages/Infra"),
+  "/global/entity": () => import("./pages/Entity"),
   "/global/agencies": () => import("./pages/Agencies"),
 };
 const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
@@ -221,6 +223,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
                 {desk.title.split(" ").slice(0, -1).join(" ")} <em>{desk.title.split(" ").slice(-1)}</em>
               </h1>
               <p className="srf-lede">{desk.blurb}</p>
+              <DeskExport client={client} title={desk.title} />
             </div>
             <div className="lg:max-w-[560px] min-w-0 grid gap-3">
               <div className="lg:justify-self-end"><Search /></div>
@@ -235,7 +238,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
         <div className={`max-w-[1320px] mx-auto px-4 sm:px-8 mt-6 ${embedded ? "" : "desk-sticky sticky top-[64px] sm:top-[72px] z-30"}`}>
             <nav ref={tabs} aria-label="desks" className="srf-xscroll desk-tabrow -mx-4 px-4 sm:mx-0 sm:px-0 py-2">
               <div className="srf-seg desk-tabs backdrop-blur-2xl !bg-[rgb(16_15_15/0.88)] shadow-[0_12px_32px_-12px_rgb(16_15_15/0.7)]">
-                {DESKS.map((d) => (
+                {DESKS.filter((d) => !d.hidden || d.to === desk.to).map((d) => (
                   <a
                     key={d.to}
                     href={d.to}

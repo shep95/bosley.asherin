@@ -8,7 +8,9 @@ import { airlines, airports, coachCities, coaches, cruises, flights } from "../.
 import { countryByIso } from "../../desk/catalog";
 import { answerOf, fetchPage, read, safeUrl } from "../../lib/server/reader";
 import { govInfra, govPages, govSites, whales } from "../../desk/server/watch";
-import { infraMap } from "../../desk/server/infra";
+import { dnsSnap, hostSnap, infraDns, infraMap, worldView, type DnsSnap, type HostSnap } from "../../desk/server/infra";
+import { companyEntity, networkEntity } from "../../desk/server/entity";
+import { readAll, saveSnap } from "../../lib/server/snapshots";
 import { govCountryOf } from "../../desk/gov";
 import { COUNTRIES } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
@@ -220,7 +222,31 @@ export const GET: APIRoute = async ({ url }) => {
       const country = (url.searchParams.get("country") ?? "").toUpperCase();
       if (!countryByIso.has(country)) return fail(400, "country");
       key = `infra:${country}`;
-      load = () => infraMap(country);
+      // every read is also kept, so the world view grows as nations are opened
+      load = async () => { const m = await infraMap(country); await saveSnap("host", country, hostSnap(m)); return m; };
+      break;
+    }
+    case "infradns": {
+      const country = (url.searchParams.get("country") ?? "").toUpperCase();
+      if (!countryByIso.has(country)) return fail(400, "country");
+      key = `infradns:${country}`;
+      load = async () => { const d = await infraDns(country); await saveSnap("dns", country, dnsSnap(d)); return d; };
+      break;
+    }
+    case "infraworld":
+      key = "infraworld";
+      load = async () => {
+        const [h, d] = await Promise.all([readAll<HostSnap>("host"), readAll<DnsSnap>("dns")]);
+        if (!h.length) throw new Error("no nation has been mapped yet");
+        return worldView(h, d);
+      };
+      break;
+    case "entity": {
+      const as = url.searchParams.get("as") ?? "";
+      const q = url.searchParams.get("q") ?? "";
+      if (/^\d{1,10}$/.test(as)) { key = `entity:as${as}`; load = () => networkEntity(Number(as)); }
+      else if (/^Q\d{1,12}$/.test(q)) { key = `entity:${q}`; load = () => companyEntity(q); }
+      else return fail(400, "entity");
       break;
     }
     case "health": load = health; break;

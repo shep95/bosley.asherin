@@ -23,7 +23,7 @@ const desk = DESKS.find((d) => d.to === path) ?? DESKS[0]!;
       <p class="eyebrow">bosley global desk</p>
       <h1 class="serif">{desk.title}</h1>
       <p class="lede">{desk.blurb}</p>
-      <nav aria-label="desks"><ul>{DESKS.map((d) => <li><a href={d.to} aria-current={d.to === path ? "page" : undefined}>{d.label}</a></li>)}</ul></nav>
+      <nav aria-label="desks"><ul>{DESKS.filter((d) => !d.hidden).map((d) => <li><a href={d.to} aria-current={d.to === path ? "page" : undefined}>{d.label}</a></li>)}</ul></nav>
     </section>
   </div>
 </Base>

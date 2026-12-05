@@ -1,5 +1,5 @@
 /** The desks of the Global Desk, in navigation order: reading first (news, live video), then money, then who builds. */
-export const DESKS = [
+export const DESKS: { to: string; label: string; title: string; blurb: string; end?: boolean; hidden?: boolean }[] = [
   { to: "/global", label: "Overview", end: true, title: "The world, live", blurb: "Markets, money, chains and headlines from every desk, on one glass page." },
   { to: "/global/news", label: "World news", title: "Every country's news", blurb: "Any nation, straight from its own newsrooms. Choose the outlets you trust, then narrow to any state or city." },
   { to: "/global/live", label: "Livestreams", title: "Live news, everywhere", blurb: "Every newsroom broadcasting this minute, from worldwide networks to city stations. Watch any of them here." },
@@ -16,6 +16,7 @@ export const DESKS = [
   { to: "/global/founders", label: "Founders", title: "The founders' wire", blurb: "One hundred founders, each with a photograph, what their shares are worth, and the news on them, person by person." },
   { to: "/global/gov", label: "Gov sites", title: "Every government's sites", blurb: "Each nation's government domain, the sites and subdomains under it seen this month, and the pages each site says it changed last." },
   { to: "/global/infra", label: "Infra", title: "What the world stands on", blurb: "Each nation's government sites and best-known companies, followed to the networks that host them, the networks that carry those, the backbones at the end, and who owns every link." },
+  { to: "/global/entity", label: "Entity", hidden: true, title: "One name, every link", blurb: "Everything the public record holds on one network or company: who runs it, who owns it, who it carries, who depends on it, and where each link leads next." },
   { to: "/global/agencies", label: "Agencies", title: "Agencies & laboratories", blurb: "Space agencies, science funders, national labs, and every nation\'s intelligence services and cyber agencies on the public record." },
 ];
 
