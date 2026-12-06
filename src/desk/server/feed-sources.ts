@@ -828,6 +828,8 @@ export interface Story {
   spreadHours: number | null;
   /** 0 = every newsroom used the same words, 1 = no two shared a word */
   divergence: number | null;
+  /** the same kind of figure given differently by different newsrooms ("12 killed" against "30 killed") */
+  claims: { what: string; values: number[] }[];
 }
 
 /**
@@ -901,11 +903,41 @@ export function cluster(items: (NewsItem & { region?: string | null })[], minNew
           if (union) { sum += inter / union; pairsN++; }
         }
       const divergence = pairsN ? Math.round((1 - sum / pairsN) * 100) / 100 : null;
-      return { title: lead.i.title, about: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c]) => c), tellings, regions: new Set(tellings.map((t) => t.region).filter(Boolean)).size, spreadHours, divergence };
+      const claims = divergingClaims(kept.map((r) => r.i.title));
+      return { title: lead.i.title, about: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c]) => c), tellings, regions: new Set(tellings.map((t) => t.region).filter(Boolean)).size, spreadHours, divergence, claims };
     })
     .filter((s) => s.tellings.length >= minNewsrooms)
     .sort((a, b) => b.regions - a.regions || b.tellings.length - a.tellings.length)
     .slice(0, 12);
+}
+
+const COUNTED = /(\d{1,3}(?:,\d{3})+|\d+)\s+(?:(?:more|people|civilians|soldiers|children|others)\s+)?(killed|dead|deaths|died|injured|wounded|missing|arrested|detained|displaced|hostages)/gi;
+const TOLL = /(death toll|toll)\s+(?:rises|climbs|reaches|jumps|hits)?\s*(?:to|of|at)?\s*(\d{1,3}(?:,\d{3})+|\d+)/gi;
+const KILLS = /\b(kills|killing|killed|leaves)\s+(?:at least\s+|more than\s+|nearly\s+|about\s+)?(\d{1,3}(?:,\d{3})+|\d+)(?!\s*(?:%|percent|years|km|miles))/gi;
+const KIND: Record<string, string> = { kills: "dead", killing: "dead", leaves: "dead", killed: "dead", dead: "dead", deaths: "dead", died: "dead", toll: "dead", "death toll": "dead", injured: "injured", wounded: "injured", missing: "missing", arrested: "arrested", detained: "arrested", displaced: "displaced", hostages: "hostages" };
+
+/**
+ * Figures that do not agree: for each kind of count (dead, injured,
+ * missing…), the distinct numbers the headlines give. Shown only when two
+ * differ by more than a tenth: the reader sees the claims, not a verdict.
+ */
+export function divergingClaims(titles: string[]): { what: string; values: number[] }[] {
+  const by = new Map<string, Set<number>>();
+  const add = (kind: string, raw: string) => {
+    const v = Number(raw.replace(/,/g, ""));
+    if (!Number.isFinite(v) || v <= 0 || v > 10_000_000) return;
+    const k = KIND[kind.toLowerCase()] ?? kind.toLowerCase();
+    by.set(k, (by.get(k) ?? new Set()).add(v));
+  };
+  for (const t of titles) {
+    for (const m of t.matchAll(COUNTED)) add(m[2]!, m[1]!);
+    for (const m of t.matchAll(TOLL)) add(m[1]!, m[2]!);
+    // "leaves 12 dead and 40 injured" names its kind after the number: let COUNTED read those
+    for (const m of t.matchAll(KILLS)) if (m[1]!.toLowerCase() !== "leaves") add(m[1]!, m[2]!);
+  }
+  return [...by]
+    .map(([what, set]) => ({ what, values: [...set].sort((a, b) => a - b) }))
+    .filter((c) => c.values.length > 1 && c.values.at(-1)! > c.values[0]! * 1.1);
 }
 
 /** One event, every newsroom's telling: the world wire's last day and a half, grouped by event. */

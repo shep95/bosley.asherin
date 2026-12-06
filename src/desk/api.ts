@@ -110,6 +110,8 @@ export interface NewsItem {
   url: string;
   source: string;
   published: string | null;
+  /** when the title shown is the reader's own browser's translation: the headline as published */
+  original?: string;
 }
 export interface NewsData {
   items: NewsItem[];

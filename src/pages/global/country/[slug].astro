@@ -1,0 +1,72 @@
+---
+import Page from "../../../layouts/Page.astro";
+import { COUNTRIES } from "../../../desk/catalog";
+import { OUTLETS } from "../../../desk/outlets";
+import { INDEXES } from "../../../desk/markets";
+import { CURRENCY } from "../../../desk/currencies";
+import { macro } from "../../../desk/server/feed-sources";
+import { countrySlug } from "../../../lib/countrySlug";
+
+/**
+ * A plain, fast page for every country, written at build time with its
+ * latest World Bank figures, so a search for "Kenya economy" finds a real
+ * page that answers, then leads into the live file. Figures change once a
+ * year; every deploy rewrites them. If the World Bank does not answer during
+ * a build, the page still ships, with its links and without numbers.
+ */
+type Row = Record<string, string | number | null>;
+let rows: Promise<Row[]> | null = null;
+const table = () => (rows ??= macro().then((r) => r as unknown as Row[]).catch(() => []));
+
+export async function getStaticPaths() {
+  return COUNTRIES.map((c) => ({ params: { slug: countrySlug(c.name) }, props: { iso2: c.iso2 } }));
+}
+const { iso2 } = Astro.props as { iso2: string };
+const c = COUNTRIES.find((x) => x.iso2 === iso2)!;
+const all = await table();
+const r = all.find((x) => x.iso2 === iso2);
+const num = (k: string) => (r && typeof r[k] === "number" ? (r[k] as number) : null);
+const year = (k: string) => (r && r[`${k}Year`] ? String(r[`${k}Year`]) : "");
+const rank = (k: string) => {
+  const v = num(k);
+  if (v == null) return null;
+  const vals = all.map((x) => x[k]).filter((x): x is number => typeof x === "number").sort((a, b) => b - a);
+  return { n: vals.indexOf(v) + 1, of: vals.length };
+};
+const usd = (v: number) => (v >= 1e12 ? `$${(v / 1e12).toFixed(2)} trillion` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)} billion` : `$${Math.round(v).toLocaleString("en-US")}`);
+const pct = (v: number) => `${v.toFixed(1)}%`;
+const facts = [
+  { label: "Economy (GDP)", k: "gdp", show: usd },
+  { label: "GDP per person", k: "perCapita", show: usd },
+  { label: "Real growth", k: "growth", show: pct },
+  { label: "Inflation", k: "inflation", show: pct },
+  { label: "Unemployment", k: "unemployment", show: pct },
+  { label: "Government debt, share of GDP", k: "debt", show: pct },
+  { label: "Population", k: "population", show: (v: number) => Math.round(v).toLocaleString("en-US") },
+].filter((f) => num(f.k) != null);
+const gdp = num("gdp");
+const description = gdp
+  ? `${c.name}: an economy of ${usd(gdp)}${rank("gdp") ? ` (#${rank("gdp")!.n} of ${rank("gdp")!.of})` : ""}, growth ${num("growth") != null ? pct(num("growth")!) : "not reported"}, inflation ${num("inflation") != null ? pct(num("inflation")!) : "not reported"}. Its figures, markets and own press, live.`
+  : `${c.name}: its figures, markets and own press, live on the Bosley global desk.`;
+const live = `/global/country?c=${iso2}`;
+---
+<Page path={`/global/country/${countrySlug(c.name)}`} eyebrow={`country · ${c.region}`} title={c.name} description={description}>
+  <p><strong>{description}</strong></p>
+  {facts.length > 0 && (
+    <>
+      <h2>the figures</h2>
+      <ul>
+        {facts.map((f) => (
+          <li>{f.label}: <strong>{f.show(num(f.k)!)}</strong>{year(f.k) && ` (${year(f.k)})`}{rank(f.k) && ` · #${rank(f.k)!.n} of ${rank(f.k)!.of} countries`}</li>
+        ))}
+      </ul>
+      <p>From the World Bank, each figure for the latest year {c.name} has reported. Written when this page was built.</p>
+    </>
+  )}
+  <h2>live on the desk</h2>
+  <ul>
+    <li><a href={live}>{c.name}'s live file</a>: figures, {INDEXES[iso2] ? `${INDEXES[iso2]!.name}, ` : ""}{CURRENCY[iso2] ? `its currency (${CURRENCY[iso2]}), ` : ""}and its own press</li>
+    {(OUTLETS[iso2]?.length ?? 0) > 0 && <li><a href={`/global/news?country=${iso2}`}>news from {OUTLETS[iso2]!.length} of its own newsrooms</a></li>}
+    <li><a href={`/global/elections`}>its elections</a> · <a href={`/global/charts?country=${iso2}`}>its markets, with unusual days marked</a> · <a href={`/global/gov?country=${iso2}`}>its government's sites</a></li>
+  </ul>
+</Page>

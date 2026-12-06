@@ -156,6 +156,12 @@ const SHOTS = [
       });
       console.log(`  perf ${name}: load long tasks [${m.long.join(", ")}] ms · scroll ${m.frames} frames, p50 ${m.p50.toFixed(1)} p95 ${m.p95.toFixed(1)} worst ${m.worst.toFixed(0)} ms, long [${m.scrollLong.join(", ")}] · ${m.dom} elements`);
     }
+    // no desk may open on an empty state: a broken source shows here before a reader meets it
+    const empty = await page.evaluate(() => {
+      const t = document.body.innerText;
+      return ["Nothing matches.", "This desk could not be drawn", "The wire is quiet for a moment"].filter((s) => t.includes(s));
+    });
+    if (empty.length) issues.push(`empty state on load: ${empty.join(", ")}`);
     // nothing may scroll sideways
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (overflow > 1) issues.push(`page is ${overflow}px wider than the screen`);
@@ -184,10 +190,16 @@ const SHOTS = [
     });
     if (name === "desk-overview") {
       await page.evaluate(() => window.scrollTo(0, 2400));
-      await page.click('.desk-tabs a[href="/global/crypto"]');
+      // the sections row: "Markets" opens its first desk, Charts, in place
+      await page.click('.desk-groups a[href="/global/charts"]');
       await page.waitForTimeout(900);
-      const at = await page.evaluate(() => ({ path: location.pathname, y: scrollY, h1: document.querySelector(".srf-h1")?.textContent ?? "" }));
-      if (at.path !== "/global/crypto" || !/Blockchains/.test(at.h1)) issues.push(`tab did not switch: ${JSON.stringify(at)}`);
+      const at = await page.evaluate(() => ({ path: location.pathname, y: scrollY, h1: document.querySelector(".desk-title")?.textContent ?? "" }));
+      if (at.path !== "/global/charts" || !/Every market/.test(at.h1)) issues.push(`tab did not switch: ${JSON.stringify(at)}`);
+      // then a desk within the section, from the second row
+      await page.click('.desk-subtabs a[href="/global/crypto"]');
+      await page.waitForTimeout(900);
+      const sub = await page.evaluate(() => ({ path: location.pathname, h1: document.querySelector(".desk-title")?.textContent ?? "" }));
+      if (sub.path !== "/global/crypto" || !/Blockchains/.test(sub.h1)) issues.push(`desk tab did not switch: ${JSON.stringify(sub)}`);
       if (at.y > 600) issues.push(`new desk opened ${at.y}px down instead of at its top`);
       await ctx.setOffline(true);
       await page.waitForTimeout(300);

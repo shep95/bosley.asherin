@@ -128,7 +128,7 @@ export default function WorldNews() {
   const foreign = useMemo(() => (raw ?? []).slice(0, 30).filter((n) => langOf.has(n.source) && langOf.get(n.source) !== readerLanguage()).map((n) => ({ text: n.title, lang: langOf.get(n.source)! })), [raw, langOf]);
   const [translate, setTranslate] = useState(false);
   const tr = useTranslated(foreign, translate);
-  const shown = useMemo(() => (translate && tr.map.size ? raw?.map((n) => (tr.map.has(n.title) ? { ...n, title: tr.map.get(n.title)! } : n)) : raw), [raw, translate, tr.map]);
+  const shown = useMemo(() => (translate && tr.map.size ? raw?.map((n) => (tr.map.has(n.title) ? { ...n, title: tr.map.get(n.title)!, original: n.title } : n)) : raw), [raw, translate, tr.map]);
   const [editOutlets, setEditOutlets] = useState(false);
   const [span, setSpan] = useState<"all" | "1h" | "6h" | "24h">("all");
   const [storiesOnly, setStoriesOnly] = useState(false);
@@ -312,7 +312,7 @@ export default function WorldNews() {
                     ? "Translating on your device…"
                     : tr.state === "unavailable"
                       ? "Your browser has no translator for this language pair."
-                      : "Translated by your browser, on your device. Nothing was sent anywhere; each link opens the original."}
+                      : "Translated by your browser, on your device, with each original beneath. Nothing was sent anywhere; each link opens the original."}
               </span>
             </p>
           )}

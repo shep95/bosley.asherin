@@ -1,3 +1,4 @@
+import { WatchButton } from "../pins";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { useFeed, type NewsData } from "../api";
@@ -182,7 +183,7 @@ export default function Founders() {
                   {list.map((f) => (
                     <tr key={f.id} className={who?.id === f.id ? "is-active cursor-pointer" : "cursor-pointer"} onClick={() => setWhoId(who?.id === f.id ? null : f.id)}>
                       <td className="font-mono text-foreground/60">{places.get(f.id) ?? "—"}</td>
-                      <td><button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); setWhoId(who?.id === f.id ? null : f.id); }}>{f.iso2 ? `${flag(f.iso2)} ` : ""}{f.name}</button></td>
+                      <td><WatchButton kind="founder" id={f.id} label={f.name} /> <button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); setWhoId(who?.id === f.id ? null : f.id); }}>{f.iso2 ? `${flag(f.iso2)} ` : ""}{f.name}</button></td>
                       <td className="text-foreground/75">{f.company}</td>
                       <td className="text-right font-mono">{short(f.worth)}</td>
                       <td className="text-right font-mono">{f.equity != null ? short(f.equity) : "—"}</td>
@@ -219,9 +220,12 @@ export default function Founders() {
               </span>
             }
             actions={
-              <button className="srf-clear" onClick={() => setWhoId(null)}>
-                all founders
-              </button>
+              <span className="flex items-center gap-2">
+                <WatchButton kind="founder" id={who.id} label={who.name} />
+                <button className="srf-clear" onClick={() => setWhoId(null)}>
+                  all founders
+                </button>
+              </span>
             }
           >
             <dl className="worth">

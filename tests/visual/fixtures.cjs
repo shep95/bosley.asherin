@@ -147,3 +147,14 @@ module.exports.entity = (u) => u.searchParams.get("as") ? { kind: "network", asn
   : { kind: "company", q: "Q95", name: "Google", description: "American multinational technology company", country: "US", website: "https://www.google.com", host: "www.google.com", founded: "1998-09-04", employees: 182502, industries: ["internet industry"], listings: [], ticker: null, leaders: [{ q: "Q3503829", name: "Sundar Pichai", role: "chief executive" }], founders: [{ q: "Q4934", name: "Larry Page" }, { q: "Q92764", name: "Sergey Brin" }], wikipedia: "https://en.wikipedia.org/wiki/Google",
   holders: [{ q: "Q20800404", name: "Alphabet Inc.", country: "US", share: 1 }], chain: [{ from: { q: "Q95", name: "Google" }, to: { q: "Q20800404", name: "Alphabet Inc.", country: "US", what: "organisation" } }, { from: { q: "Q20800404", name: "Alphabet Inc." }, to: { q: "Q219635", name: "The Vanguard Group", country: "US", what: "organisation" } }],
   subsidiaries: [{ q: "Q866", name: "YouTube", country: "US" }, { q: "Q15241312", name: "Waymo", country: "US" }], ownsStakes: [], hosting: { ip: "142.250.80.4", asn: 15169, name: "Google LLC", country: "US", registry: "arin", allocated: "2000-03-30" }, source: "Wikidata; the website's network from public DNS and Team Cymru" };
+
+// the earth this week: two significant earthquakes
+module.exports.FEEDS.quakes = {
+  significant: [
+    { id: "us7000a", mag: 6.4, place: "120 km SE of Hualien City, Taiwan", time: new Date(Date.now() - 5 * 3_600_000).toISOString(), url: "https://earthquake.usgs.gov/earthquakes/eventpage/us7000a", tsunami: false, alert: "green", felt: 214, lon: 122.1, lat: 23.4, depthKm: 18 },
+    { id: "us7000b", mag: 5.1, place: "central Chile", time: new Date(Date.now() - 50 * 3_600_000).toISOString(), url: "https://earthquake.usgs.gov/earthquakes/eventpage/us7000b", tsunami: false, alert: null, felt: null, lon: -71.2, lat: -33.1, depthKm: 40 },
+  ],
+  strongToday: 9,
+  strongest: null,
+  source: "U.S. Geological Survey, earthquake.usgs.gov",
+};

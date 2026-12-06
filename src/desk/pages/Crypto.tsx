@@ -1,3 +1,4 @@
+import { WatchButton } from "../pins";
 import { THIN } from "../format";
 import { useMemo } from "react";
 import { useFeed, type ChainData, type Coin, type CryptoData, type DefiData, type NewsData } from "../api";
@@ -48,6 +49,7 @@ export default function Crypto() {
       sort: (c) => c.rank,
       render: (c) => (
         <span className="flex items-center gap-3">
+          <WatchButton kind="coin" id={c.id} label={c.name} />
           <span className="font-mono text-[11px] text-foreground/50 w-6 text-right">{c.rank}</span>
           <span className="w-6 h-6 rounded-full grid place-items-center font-mono text-[9.5px] bg-[hsl(var(--gold-mid)/0.3)] border border-[hsl(var(--gold-hi)/0.4)]">
             {c.symbol.slice(0, 3)}

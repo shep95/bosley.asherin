@@ -85,17 +85,94 @@ function IndexMove({ iso }: { iso: string }) {
   );
 }
 
+/* ---- watching: coins and founders, beside the pinned countries (this browser only) ---- */
+
+type WatchKind = "coin" | "founder";
+const WKEY = "bosley:watch";
+const wl = new Set<() => void>();
+let wcache: Record<WatchKind, string[]> | null = null;
+const WEMPTY: Record<WatchKind, string[]> = { coin: [], founder: [] };
+function wread(): Record<WatchKind, string[]> {
+  if (wcache) return wcache;
+  try {
+    const raw = JSON.parse(localStorage.getItem(WKEY) ?? "{}") as Partial<Record<WatchKind, unknown>>;
+    const clean = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && /^[\w.-]{1,40}$/.test(x)).slice(0, 24) : []);
+    wcache = { coin: clean(raw.coin), founder: clean(raw.founder) };
+  } catch {
+    wcache = { coin: [], founder: [] };
+  }
+  return wcache;
+}
+function wwrite(next: Record<WatchKind, string[]>) {
+  wcache = next;
+  try {
+    localStorage.setItem(WKEY, JSON.stringify(next));
+  } catch {
+    /* private mode */
+  }
+  wl.forEach((l) => l());
+}
+export function useWatch(kind: WatchKind) {
+  const all = useSyncExternalStore((l) => (wl.add(l), () => wl.delete(l)), wread, () => WEMPTY);
+  const list = all[kind];
+  return { list, toggle: (id: string) => wwrite({ ...all, [kind]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] }) };
+}
+
+/** A star to watch a coin or a founder from My desk. */
+export function WatchButton({ kind, id, label }: { kind: WatchKind; id: string; label: string }) {
+  const { list, toggle } = useWatch(kind);
+  const on = list.includes(id);
+  return (
+    <button type="button" className="watch-btn" aria-pressed={on} onClick={(e) => { e.stopPropagation(); toggle(id); }} title={on ? `watching ${label}: tap to stop` : `watch ${label} on my desk`} aria-label={on ? `stop watching ${label}` : `watch ${label}`}>
+      <Star />
+    </button>
+  );
+}
+
+interface Coin { id: string; symbol: string; name: string; price: number; h24: number | null }
+interface Person { id: string; name: string; company: string; worth: number }
+interface Vote { date: string | null; iso2: string | null; country: string; what: string; url: string }
+
+function Watched() {
+  const coins = useWatch("coin");
+  const people = useWatch("founder");
+  const { pins } = usePins();
+  const crypto = useFeed<{ coins: Coin[] }>("crypto", {}, coins.list.length > 0);
+  const founders = useFeed<{ people: Person[] }>("founders", {}, people.list.length > 0);
+  const votes = useFeed<{ elections: Vote[] }>("elections", {}, pins.length > 0);
+  const today = new Date().toISOString().slice(0, 10);
+  const next = (votes.data?.data.elections ?? []).filter((e) => e.iso2 && pins.includes(e.iso2) && e.date && e.date >= today).slice(0, 4);
+  const cs = (crypto.data?.data.coins ?? []).filter((c) => coins.list.includes(c.id));
+  const ps = (founders.data?.data.people ?? []).filter((p) => people.list.includes(p.id));
+  if (!cs.length && !ps.length && !next.length) return null;
+  return (
+    <div className="watched">
+      {next.length > 0 && (
+        <p><span className="srf-flabel !mb-0 mr-2">votes ahead</span>{next.map((e) => <a key={e.url + e.date} className="watch-chip" href={e.url} target="_blank" rel="noopener noreferrer nofollow">{flag(e.iso2!)} {e.country} · {e.what} · {e.date}</a>)}</p>
+      )}
+      {cs.length > 0 && (
+        <p><span className="srf-flabel !mb-0 mr-2">coins</span>{cs.map((c) => <a key={c.id} className="watch-chip" href="/global/crypto">{c.symbol} ${c.price < 1 ? c.price.toPrecision(3) : c.price.toLocaleString("en-US", { maximumFractionDigits: 2 })} <span className={`move-pct ${(c.h24 ?? 0) < 0 ? "down" : "up"}`}>{c.h24 != null ? `${c.h24 > 0 ? "+" : ""}${c.h24.toFixed(2)}%` : ""}</span></a>)}</p>
+      )}
+      {ps.length > 0 && (
+        <p><span className="srf-flabel !mb-0 mr-2">founders</span>{ps.map((p) => <a key={p.id} className="watch-chip" href="/global/founders">{p.name} · ${(p.worth / 1e9).toFixed(1)}B</a>)}</p>
+      )}
+    </div>
+  );
+}
+
 /** The reader's own front page: each pinned country, its market today, and the ways in. */
 export function MyDesk() {
   const { pins, remove } = usePins();
+  const coins = useWatch("coin");
+  const people = useWatch("founder");
   const alerts = useAlerts();
-  if (!pins.length) return null;
+  if (!pins.length && !coins.list.length && !people.list.length) return null;
   const link = `${location.origin}/global?pins=${pins.join(",")}`;
   return (
     <Panel
       i={0}
       title="My desk"
-      sub="The countries you keep an eye on. Kept in this browser only."
+      sub="The countries, coins and founders you keep an eye on. Kept in this browser only."
       actions={
         <span className="flex flex-wrap items-center gap-3">
           {alertsSupported() && (
@@ -109,6 +186,7 @@ export function MyDesk() {
         </span>
       }
     >
+      <Watched />
       <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {pins.map((iso) => {
           const c = countryByIso.get(iso)!;

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/scrub-images.mjs && astro build && node scripts/scrub-images.mjs --roots=dist/client,.vercel/output/static && node scripts/check-dist.mjs",
+    "build": "node scripts/make-og.mjs && node scripts/scrub-images.mjs && astro build && node scripts/scrub-images.mjs --roots=dist/client,.vercel/output/static && node scripts/check-dist.mjs",
     "preview": "astro preview",
     "typecheck": "astro check && tsc -p src/desk/tsconfig.json",
     "test": "vitest run",

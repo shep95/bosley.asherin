@@ -43,6 +43,9 @@ export const prerender = false;
 const TTL: Record<string, number> = Object.fromEntries(Object.entries({ ...SOURCES, ...UPKEEP }).map(([k, v]) => [k, v.ttl]));
 const WINDOWS = new Set(["1h", "12h", "1d", "2d", "7d"]);
 const memo = new Map<string, { at: number; body: unknown }>();
+/** failed upstream reads per source since this server instance started, for /status (in memory only) */
+const failures = new Map<string, number>();
+const started = new Date().toISOString();
 const inflight = new Map<string, Promise<unknown>>();
 
 /**
@@ -250,7 +253,7 @@ export const GET: APIRoute = async ({ url }) => {
       else return fail(400, "entity");
       break;
     }
-    case "health": load = health; break;
+    case "health": load = async () => ({ ...(await health()), relay: { since: started, failures: Object.fromEntries(failures) } }); break;
     case "dayrecord": {
       const date = url.searchParams.get("date") ?? "";
       const country = (url.searchParams.get("country") ?? "").toUpperCase();
@@ -292,6 +295,7 @@ export const GET: APIRoute = async ({ url }) => {
 
   try {
     const { at, body, stale } = await cached(key, ttl, load);
+    if (stale) failures.set(src, (failures.get(src) ?? 0) + 1);
     const shared = Object.hasOwn(SOURCES, src);
     return json({ ok: true, at: new Date(at).toISOString(), ...(stale ? { stale: true } : {}), data: body }, 200, {
       // a stale answer is kept only briefly, so the next reader gets the fresh one as soon as the source is back
@@ -306,6 +310,7 @@ export const GET: APIRoute = async ({ url }) => {
       const shared = Object.hasOwn(SOURCES, src);
       return json({ ok: false, error: e.message }, 404, shared ? { "cache-control": "public, max-age=60", "vercel-cdn-cache-control": "max-age=300" } : {});
     }
+    failures.set(src, (failures.get(src) ?? 0) + 1);
     return json({ ok: false, error: e instanceof Error ? e.message : "upstream" }, 502);
   }
 };

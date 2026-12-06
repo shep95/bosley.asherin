@@ -205,13 +205,25 @@ export function LiveFlow({ series, format, height = 220, windowSec = 300 }: { se
   useEffect(() => {
     if (reducedMotion()) return;
     let raf = 0;
+    let visible = true;
     const loop = () => {
       frame((n) => (n + 1) % 1e6);
       raf = requestAnimationFrame(loop);
     };
+    // redrawing 60 times a second is worth it only while the chart is on screen
+    const el = ref.current;
+    const io = el && "IntersectionObserver" in window
+      ? new IntersectionObserver(([e]) => {
+          const on = !!e?.isIntersecting;
+          if (on && !visible) raf = requestAnimationFrame(loop);
+          if (!on) cancelAnimationFrame(raf);
+          visible = on;
+        })
+      : null;
+    if (el && io) io.observe(el);
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+    return () => (cancelAnimationFrame(raf), io?.disconnect());
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const now = Date.now();
   // the window grows with the data (30 s minimum) so the line always fills the chart
   const span = Math.min(windowSec, Math.max(30, series.length ? (now - series[0]![0]) / 1000 + 2 : 30));
@@ -935,6 +947,7 @@ export function NewsList({
               <ArrowUpRight className="inline w-3.5 h-3.5 ml-1 -mt-0.5 text-foreground/0 group-hover:text-[hsl(var(--gold-mid))] transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
             <span className="text-[11px] font-mono text-foreground/35 whitespace-nowrap pt-0.5">{ago(n.published)}</span>
+            {n.original && n.original !== n.title && <span className="col-span-2 mt-1 text-[12.5px] text-foreground/50 leading-snug" lang="und">{n.original}</span>}
             <span className="col-span-2 mt-1 text-[11.5px] uppercase tracking-[0.14em] text-foreground/70 truncate">{n.source}<OwnerTag source={n.source} /></span>
           </a>
           <OtherSides item={n} />

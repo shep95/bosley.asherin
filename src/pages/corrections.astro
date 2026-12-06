@@ -1,0 +1,21 @@
+---
+import Page from "../layouts/Page.astro";
+
+/**
+ * Every correction, in the open: a source that was wrong or removed, a label
+ * that changed, a figure the desk showed incorrectly. Newest first. To add
+ * one, add a row to CORRECTIONS below and deploy; the git history is the
+ * record of when.
+ */
+const CORRECTIONS: { date: string; what: string; detail: string }[] = [
+  { date: "2026-12-06", what: "Living desk showed no ranking", detail: "A World Bank request failed and the empty answer was cached for six hours, so the cheapest-and-safest ranking was blank. Empty answers are now treated as failures and the last good answer is kept." },
+  { date: "2026-12-06", what: "Global banks and the founders' wire were often empty", detail: "When the GDELT index did not answer, the fallback search required every quoted name instead of any of them. It now matches any." },
+];
+---
+<Page path="/corrections" eyebrow="corrections" title="what we got wrong, and fixed." description="Every correction to the Bosley global desk: sources removed, labels changed and figures shown incorrectly, newest first." summary={["When the desk shows something wrong, it is fixed and logged here, newest first.", "Report a mistake to asher@bosley.app with the page and what looked wrong."]}>
+  <ul>
+    {CORRECTIONS.map((c) => (
+      <li><strong>{c.date} · {c.what}.</strong> {c.detail}</li>
+    ))}
+  </ul>
+</Page>

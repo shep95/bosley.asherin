@@ -12,12 +12,12 @@ const year = new Date().getUTCFullYear();
 // the full footer (the way around, the partners, the wordmark) is the home page's signature;
 // every other page ends on one quiet line, so the page is the data, not the padding
 const full = (Astro.url.pathname.replace(/\/$/, "") || "/") === "/";
-const quick = [["today", "/"], ["global desk", "/global"], ["topics", "/tags"], ["about", "/about"], ["rules", "/rules"], ["privacy", "/privacy"], ["source status", "/status"]];
+const quick = [["today", "/"], ["global desk", "/global"], ["topics", "/tags"], ["about", "/about"], ["rules", "/rules"], ["privacy", "/privacy"], ["how it's made", "/methodology"], ["corrections", "/corrections"], ["source status", "/status"]];
 const cols = [
   { title: "read", links: [["the writing", "/"], ["topics", "/tags"]] },
   { title: "global desk", links: [["the world, live", "/global"], ["charts, marked", "/global/charts"], ["world wealth", "/global/wealth"], ["every country's news", "/global/news"], ["livestreams", "/global/live"], ["markets & crypto", "/global/crypto"]] },
   { title: "the room", links: [["about", "/about"], ["rules", "/rules"]] },
-  { title: "trust", links: [["privacy", "/privacy"], ["security", "/.well-known/security.txt"], ["source status", "/status"]] },
+  { title: "trust", links: [["privacy", "/privacy"], ["how it's made", "/methodology"], ["corrections", "/corrections"], ["security", "/.well-known/security.txt"], ["source status", "/status"], ["daily briefing (rss)", "/briefing.xml"]] },
 ];
 const promises = ["no accounts", "no ads", "no tracking", "no database"];
 const partners = [

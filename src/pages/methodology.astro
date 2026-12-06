@@ -1,0 +1,68 @@
+---
+import Page from "../layouts/Page.astro";
+import { OWNERSHIP } from "../desk/ownership";
+import { SOURCES } from "../desk/sources";
+
+/**
+ * How every number on the desk is made: the formula, the source, how often
+ * it is read and what it cannot tell you. One page, one section a desk, so a
+ * reader can check any figure, and so the propaganda question ("whose voice
+ * is this?") has a written answer.
+ */
+const owners = Object.entries(OWNERSHIP).reduce<Record<string, string[]>>((m, [name, o]) => ((m[o] ??= []).push(name), m), {});
+const every = (s: number) => (s >= 86_400 ? `${Math.round(s / 3600)} hours` : s >= 3600 ? `${Math.round(s / 3600)} hour${s >= 7200 ? "s" : ""}` : s >= 60 ? `${Math.round(s / 60)} minutes` : `${s} seconds`);
+---
+<Page path="/methodology" eyebrow="methodology" title="how every number is made." description="Formulas, sources, refresh times and known gaps for every desk on the Bosley global desk, how outlet ownership is labelled, and the public data API." summary={["Every figure comes from the publisher's or institution's own feed or data portal, read by our server and cached; nothing is estimated or added.", "Each desk below states its formula, source, refresh time and what it cannot tell you.", "Newsrooms carry an ownership label (state, state-funded, public, private) so you can weigh whose voice a headline is."]}>
+  <h2>sources and how often they are read</h2>
+  <p>The server asks each source at most once per window below; answers are then served from the CDN. When a source fails, the last good answer is served for up to a day and marked <strong>last good</strong> in orange with when it was read. Live state of every source: <a href="/status">/status</a>.</p>
+  <ul>{Object.entries(SOURCES).map(([k, v]) => <li><code>{k}</code>: read at most every {every(v.ttl)}</li>)}</ul>
+
+  <h2 id="ownership">who owns the voice</h2>
+  <p>Next to a newsroom's name, a small label says who controls or pays for it. Nothing is hidden or down-ranked because of its label; the label is there so you can weigh it.</p>
+  <ul>
+    <li><strong>state</strong>: run or editorially controlled by a government. {owners.state?.join(", ")}.</li>
+    <li><strong>state-funded</strong>: paid for by a government, with a stated editorial independence. {owners["state-funded"]?.join(", ")}.</li>
+    <li><strong>public</strong>: a public-service broadcaster, publicly funded and independent by law or charter. {owners.public?.join(", ")}.</li>
+    <li><strong>private</strong>: privately owned (company, trust, family or non-profit). {owners.private?.join(", ")}.</li>
+  </ul>
+  <p>Assigned from each outlet's own ownership pages and the public record (Wikidata "owned by" and "funded by"). An outlet with no label is unknown, not private. To dispute a label, write to <a href="mailto:asher@bosley.app">asher@bosley.app</a>; changes are logged on <a href="/corrections">/corrections</a>.</p>
+
+  <h2>world pulse and the sixty-second brief</h2>
+  <p>Counts how many headlines on the world wire name each country right now (by name, people, capital or seat of power). Once a week of days is on record, each country's count is divided by its own mean daily count over that week: "3.0×" means three times its usual attention. The brief is assembled from these headlines and from the day's moves in nine benchmark indexes plus gold and Brent; it adds no words of its own beyond joining them. A count of headlines is not a measure of importance.</p>
+
+  <h2>one event, every framing</h2>
+  <p>Headlines from the last 36 hours are grouped when they share three rare meaning words, or two plus a named country; adjacent word pairs count double, and a headline joins a group only within 18 hours of the others. A group is shown when three newsrooms carry it. <strong>Spread</strong> is the hours from its first telling to its latest. <strong>Framed very differently</strong> appears when two of its headlines share on average under 20% of their words. <strong>Claims diverge</strong> lists different counts of the same kind (dead, injured, missing…) given by different newsrooms; the desk shows the claims and does not pick one.</p>
+
+  <h2>the other side</h2>
+  <p>For a headline about a conflict, dispute, election, trade or legal matter, the desk offers the press of the countries it names, plus the other party in a standing dispute when only one side is named. It is offered only for contested stories and never for the publisher's own country.</p>
+
+  <h2>charts and marked days</h2>
+  <p>A day is marked when its close-to-close move is at least twice the standard deviation of the previous thirty trading days' moves (and at least 0.4%). Each mark says how many normal days it was and whether the move came at the open or during the session. The headlines shown for a day are context, not proof of cause. Prices: Yahoo Finance's public chart feed (the nearest keyless record; exchanges license their own) and, for currencies without it, the BIS daily series.</p>
+
+  <h2>economies, wealth, living, technology</h2>
+  <p>World Bank indicators, each country's latest reported year, shown with that year; figures more than three years old are dimmed and marked. Ranks count every country reporting the measure; "world middle" is the median. Price level is GDP at market rates over GDP at purchasing-power parity, set against the median country (1.000). Safety is intentional homicides per 100,000 people, the one crime figure recorded the same way everywhere. A missing figure means the country did not report it.</p>
+
+  <h2>crypto</h2>
+  <p>Coinbase Exchange order books (every USD market), Bitcoin and Ethereum public nodes, mempool.space and DefiLlama. A market with under $1 million traded in a day is labelled <strong>thin</strong>: one trade can move it, so it is kept out of the ticker.</p>
+
+  <h2>elections</h2>
+  <p>Wikipedia's national electoral calendar, read every six hours; dates move, so each row links to its record. Dot size on the timeline is the country's population.</p>
+
+  <h2>travel</h2>
+  <p>Ryanair's fare finder, FlixBus's route data and two cruise lines' sailing searches; other carriers do not publish fares openly. "Everything" compares prices in US dollars at the ECB reference rate; the final price is always the operator's.</p>
+
+  <h2>founders</h2>
+  <p>The hundred richest self-made people on Forbes' real-time list, with listed equity. One row is stated by Aureon and is labelled so. No public record gives anyone's cash alone, so "liquid" is shown as an upper limit.</p>
+
+  <h2>government sites and infrastructure</h2>
+  <p>Public certificate and crawl records for each nation's government domain; pages are labelled by what the scan shows (down or blocked, new site, sign-in, page), not by a diff of their content. Infrastructure follows public DNS, routing tables and registry ownership records.</p>
+
+  <h2>earthquakes</h2>
+  <p>The U.S. Geological Survey's significant-earthquakes feed for the week and its magnitude 4.5+ feed for the day.</p>
+
+  <h2 id="api">the public data API</h2>
+  <p>The desk's cleaned data is open: <code>GET /api/v1/&lt;source&gt;</code> returns the same JSON the desk reads, with <code>access-control-allow-origin: *</code>. Open sources: crypto, chain, defi, fx, macro, tech, banks, wealth, living, pulse, stories, founders, elections, streams, quakes, news (with <code>?wire=world|business|tech|crypto</code>) and chart (with <code>?country=JP&amp;kind=index</code>). 60 requests a minute per visitor; nothing about you is stored. The daily briefing is also an RSS feed: <a href="/briefing.xml">/briefing.xml</a>.</p>
+
+  <h2>what is counted about you</h2>
+  <p>Only page views per desk, counted on the server with no cookie, address or identifier (see <a href="/privacy">privacy</a>). Your pins, watchlists, drafts and last visit stay in your browser.</p>
+</Page>

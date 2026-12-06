@@ -52,7 +52,9 @@ const FACTS: Fact[] = [
 export default function Country() {
   const [params, setParams] = useSearchParams();
   const a = countryByIso.get(params.get("c") ?? "") ?? countryByIso.get(homeCountry())!;
-  const b = countryByIso.get(params.get("vs") ?? "") ?? null;
+  // up to three more countries beside the first: ?vs=JP,DE,BR
+  const vs = (params.get("vs") ?? "").split(",").map((x) => countryByIso.get(x.trim().toUpperCase())).filter((c): c is NonNullable<typeof c> => !!c && c.iso2 !== a.iso2).slice(0, 3);
+  const b = vs[0] ?? null;
   const macro = useFeed<CountryRow[]>("macro");
   const wealth = useFeed<WealthData>("wealth");
   const living = useFeed<CountryRow[]>("living");
@@ -63,8 +65,8 @@ export default function Country() {
       wealth: (wealth.data?.data.table as Row[] | undefined)?.find((r) => r?.iso2 === iso),
       living: living.data?.data.find((r) => r.iso2 === iso) as Row,
     });
-    return { a: find(a.iso2), b: b ? find(b.iso2) : null };
-  }, [macro.data, wealth.data, living.data, a.iso2, b]);
+    return { a: find(a.iso2), b: b ? find(b.iso2) : null, vs: vs.map((c) => find(c.iso2)) };
+  }, [macro.data, wealth.data, living.data, a.iso2, vs.map((c) => c.iso2).join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (next: Record<string, string>) => {
     const p = new URLSearchParams(params);
@@ -109,14 +111,16 @@ export default function Country() {
             <span className="text-[34px] leading-none">{flag(a.iso2)}</span> {a.name}
           </h2>
           <PinButton iso={a.iso2} />
-          <ShareButton title={b ? `${a.name} and ${b.name}, side by side` : `${a.name}: the country file`} />
+          <ShareButton title={vs.length ? `${[a, ...vs].map((c) => c.name).join(", ")}, side by side` : `${a.name}: the country file`} />
           <span className="ml-auto flex flex-wrap items-center gap-2 text-[13px] text-foreground/70">
             {picker(a.iso2, (v) => go({ c: v }), "country")}
             <span>beside</span>
-            {picker(b?.iso2 ?? "", (v) => go({ vs: v }), "compare with", "no one")}
+            {[0, 1, 2].slice(0, Math.min(3, vs.length + 1)).map((k) => (
+              <span key={k}>{picker(vs[k]?.iso2 ?? "", (v) => go({ vs: [...vs.slice(0, k).map((c) => c.iso2), v, ...vs.slice(k + 1).map((c) => c.iso2)].filter(Boolean).join(",") }), `compare with, ${k + 1}`, k === 0 ? "no one" : "no more")}</span>
+            ))}
           </span>
         </div>
-        <p className="srf-hint mt-2">{about(a.iso2)}{b ? ` — ${b.name}: ${about(b.iso2)}` : ""}</p>
+        <p className="srf-hint mt-2">{about(a.iso2)}{vs.map((c) => ` — ${c.name}: ${about(c.iso2)}`).join("")}</p>
       </Panel>
 
       {!b && (
@@ -156,7 +160,7 @@ export default function Country() {
                 <tr>
                   <th scope="col">Measure</th>
                   <th scope="col">{flag(a.iso2)} {a.name}</th>
-                  {b && <th scope="col">{flag(b.iso2)} {b.name}</th>}
+                  {vs.map((c) => <th key={c.iso2} scope="col">{flag(c.iso2)} {c.name}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -170,7 +174,7 @@ export default function Country() {
                     <tr key={f.label}>
                       <th scope="row">{f.label}{f.hint && <span className="srf-dim font-normal"> · {f.hint}</span>}</th>
                       <td>{cell(rows.a)}</td>
-                      {b && <td>{cell(rows.b)}</td>}
+                      {rows.vs.map((r, k) => <td key={vs[k]!.iso2}>{cell(r)}</td>)}
                     </tr>
                   );
                 })}
@@ -180,8 +184,8 @@ export default function Country() {
         )}
       </Panel>}
 
-      {tab === "markets" && <div className={b ? "grid gap-[18px] lg:grid-cols-2 items-start" : "grid gap-[18px]"}>
-        {[a, ...(b ? [b] : [])].map((c, k) => (
+      {tab === "markets" && <div className={vs.length ? "grid gap-[18px] lg:grid-cols-2 items-start" : "grid gap-[18px]"}>
+        {[a, ...vs].map((c, k) => (
           <div key={c.iso2} className="grid gap-[18px] min-w-0">
             {INDEXES[c.iso2] && <ChartPanel key={`i${c.iso2}`} i={3 + k} params={{ country: c.iso2, kind: "index" }} />}
             <ChartPanel key={`f${c.iso2}`} i={4 + k} params={{ country: c.iso2, kind: "fx" }} empty={`No public daily exchange rate is charted for ${c.name}.`} />
@@ -190,9 +194,9 @@ export default function Country() {
       </div>}
 
       {tab === "government" && <Connected iso={a.iso2} name={a.name} />}
-      {tab === "government" && b && <Connected iso={b.iso2} name={b.name} />}
+      {tab === "government" && vs.map((c) => <Connected key={c.iso2} iso={c.iso2} name={c.name} />)}
 
-      {tab === "press" && (b ? [a, b] : [a]).map((c) => <Press key={c.iso2} iso={c.iso2} name={c.name} />)}
+      {tab === "press" && [a, ...vs].map((c) => <Press key={c.iso2} iso={c.iso2} name={c.name} />)}
     </>
   );
 }

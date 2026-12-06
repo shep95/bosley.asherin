@@ -19,9 +19,9 @@ import Page from "../layouts/Page.astro";
   const groups = document.querySelector<HTMLElement>("[data-groups]")!;
   try {
     const res = await fetch("/api/feed?src=health", { headers: { accept: "application/json" } });
-    const body = (await res.json()) as { ok: boolean; at: string; data: { checks: Check[]; ok: number; total: number; history?: Record<string, Hist> } };
+    const body = (await res.json()) as { ok: boolean; at: string; data: { checks: Check[]; ok: number; total: number; history?: Record<string, Hist>; relay?: { since: string; failures: Record<string, number> } } };
     if (!body.ok) throw new Error("no answer");
-    const { checks, ok, total, history = {} } = body.data;
+    const { checks, ok, total, history = {}, relay } = body.data;
     const hourText = (h: string) => new Date(`${h}:00:00Z`).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
     summary.textContent = ok === total ? `all ${total} sources are answering. checked ${new Date(body.at).toLocaleTimeString()}.` : `${ok} of ${total} sources are answering. checked ${new Date(body.at).toLocaleTimeString()}.`;
     let n = 0;
@@ -67,6 +67,16 @@ import Page from "../layouts/Page.astro";
         ul.append(li);
       }
       groups.append(h, ul);
+    }
+    // the relay's own count: reads that failed since this server instance started
+    if (relay) {
+      const p = document.createElement("p");
+      p.className = "fine";
+      const bad = Object.entries(relay.failures).sort((a, b) => b[1] - a[1]);
+      p.textContent = bad.length
+        ? `failed reads on this server since ${new Date(relay.since).toLocaleString()}: ${bad.map(([s, n]) => `${s} ${n}`).join(", ")}. each was answered with the last good figures where there were any.`
+        : `no failed read on this server since ${new Date(relay.since).toLocaleString()}.`;
+      groups.append(p);
     }
   } catch {
     summary.textContent = "the check itself could not run just now. try again in a minute.";

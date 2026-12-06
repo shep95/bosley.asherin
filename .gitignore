@@ -34,3 +34,4 @@ dist-ssr
 
 # screenshots from the visual check
 tests/visual/out
+public/og/

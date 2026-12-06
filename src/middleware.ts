@@ -18,7 +18,7 @@
 import { defineMiddleware } from "astro:middleware";
 
 // static assets (content-hashed, harmless to fetch) skip the checks.
-const SKIP = /^\/(_astro\/|favicon|apple-touch-icon|icon-maskable|og-image|manifest|robots\.txt|sitemap|llms\.txt|\.well-known\/|[0-9a-f]{32}\.txt)/;
+const SKIP = /^\/(_astro\/|favicon|apple-touch-icon|icon-maskable|og-image|manifest|robots\.txt|sitemap|briefing\.xml|llms\.txt|\.well-known\/|[0-9a-f]{32}\.txt)/;
 
 const BLOCKED_UA = [
   // AI training / LLM retrieval crawlers
@@ -90,6 +90,9 @@ export const onRequest = defineMiddleware((context, next) => {
     return deny(405, "Method not allowed");
   }
   if (RETIRED.test(url.pathname)) return deny(410, "Gone");
+
+  // the public API (/api/v1) is for scripts and other sites: no browser checks, it has its own rate limit
+  if (url.pathname.startsWith("/api/v1/")) return next();
 
   const allowed = ALLOWED_UA.some((re) => re.test(ua));
   if (!allowed) {
