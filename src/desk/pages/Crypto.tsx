@@ -1,3 +1,4 @@
+import { THIN } from "../format";
 import { useMemo } from "react";
 import { useFeed, type ChainData, type Coin, type CryptoData, type DefiData, type NewsData } from "../api";
 import { ago, compact, compactUsd, exact, exactUsd, int, num, signed, usd } from "../format";
@@ -60,7 +61,7 @@ export default function Crypto() {
     },
     { key: "price", label: "Last", right: true, sort: (c) => priceOf(c), render: (c) => <span className="srf-strong"><LiveNumber value={priceOf(c)} format={exactUsd} /></span> },
     { key: "h1", label: "1h", right: true, sort: (c) => c.h1, render: (c) => <Delta value={c.h1} /> },
-    { key: "h24", label: "24h", right: true, sort: (c) => chgOf(c), render: (c) => <Delta value={chgOf(c)} /> },
+    { key: "h24", label: "24h", right: true, sort: (c) => chgOf(c), render: (c) => <>{c.volumeUsd < THIN && <span className="srf-dim text-[11px] mr-1.5" title="Under $1M traded in 24 hours: one trade can move it">thin</span>}<Delta value={chgOf(c)} /></> },
     { key: "d7", label: "7d", right: true, sort: (c) => c.d7, render: (c) => <Delta value={c.d7} /> },
     {
       key: "range",
@@ -114,6 +115,22 @@ export default function Crypto() {
         />
       </section>
 
+      <Panel
+        i={2}
+        pad={false}
+        title="The 100 busiest markets"
+        sub="Every USD order book on Coinbase Exchange, ranked by dollars traded in 24 hours. Refreshes each minute."
+        actions={<span className="pr-6"><LiveBadge at={crypto.data?.at} fetching={crypto.isFetching} /></span>}
+      >
+        {crypto.isLoading ? (
+          <div className="p-6"><Skeleton rows={12} /></div>
+        ) : crypto.error ? (
+          <div className="p-6"><Unavailable error={crypto.error} onRetry={crypto.refetch} /></div>
+        ) : (
+          <SortTable rows={coins} columns={cols} rowKey={(c) => c.id} initial={{ key: "rank", dir: 1 }} search={(c) => `${c.name} ${c.symbol}`} page={20} />
+        )}
+      </Panel>
+
       <div className="srf-cards2">
         {(["BTC-USD", "ETH-USD"] as const).map((id, k) => {
           const t = ticks.get(id);
@@ -130,22 +147,6 @@ export default function Crypto() {
           );
         })}
       </div>
-
-      <Panel
-        i={2}
-        pad={false}
-        title="The 100 busiest markets"
-        sub="Every USD order book on Coinbase Exchange, ranked by dollars traded in 24 hours. Refreshes each minute."
-        actions={<span className="pr-6"><LiveBadge at={crypto.data?.at} fetching={crypto.isFetching} /></span>}
-      >
-        {crypto.isLoading ? (
-          <div className="p-6"><Skeleton rows={12} /></div>
-        ) : crypto.error ? (
-          <div className="p-6"><Unavailable error={crypto.error} onRetry={crypto.refetch} /></div>
-        ) : (
-          <SortTable rows={coins} columns={cols} rowKey={(c) => c.id} initial={{ key: "rank", dir: 1 }} search={(c) => `${c.name} ${c.symbol}`} page={20} />
-        )}
-      </Panel>
 
       <div className="srf-cards3">
         <Panel i={3} title="Where the money trades" sub="Share of today's dollar volume across Coinbase USD books.">

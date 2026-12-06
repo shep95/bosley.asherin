@@ -183,6 +183,9 @@ export const WIRES: Record<string, [string, string, string?][]> = {
     ["TechCrunch", "https://techcrunch.com/feed/"],
     ["BBC News", "https://feeds.bbci.co.uk/news/technology/rss.xml"],
     ["MIT Technology Review", "https://www.technologyreview.com/feed/"],
+    ["Rest of World", "https://restofworld.org/feed/latest/"],
+    ["IEEE Spectrum", "https://spectrum.ieee.org/feeds/feed.rss"],
+    ["Wired", "https://www.wired.com/feed/rss"],
   ],
   crypto: [
     ["CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"],
@@ -233,9 +236,15 @@ export async function wire(name: string): Promise<{ items: NewsItem[]; via: stri
     items = [];
     for (let k = 0; items.length < 110 && hands.some((h) => h[k]); k++) for (const h of hands) if (h[k]) items.push(h[k]!);
   } else {
-    items = fresh(lists.flat())
-      .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
-      .slice(0, 50);
+    // newsrooms take turns too: the newest from each, then the next from each, so the
+    // busiest publisher cannot hold the top of the list (it once was 8 of the first 10)
+    const hands = lists.map((l) => fresh(l));
+    items = [];
+    for (let k = 0; items.length < 50 && hands.some((h) => h[k]); k++) {
+      const round = hands.map((h) => h[k]).filter((x): x is NewsItem => !!x).sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""));
+      items.push(...round);
+    }
+    items = items.slice(0, 50);
   }
   if (!items.length) throw new Error("no feed answered");
   const regions = new Set(feeds.map((f) => f[2]).filter(Boolean)).size;
@@ -259,7 +268,7 @@ function gdeltQuery(q: string): string {
  * Quoted phrases must appear; other words are any-of. A source country
  * matches by name inside the headline.
  */
-async function wireSearch(q: string, sourceCountry: string): Promise<{ items: NewsItem[]; via: string }> {
+export async function wireSearch(q: string, sourceCountry: string): Promise<{ items: NewsItem[]; via: string }> {
   const phrases = (q.match(/"([^"]+)"/g) ?? []).map((p) => p.slice(1, -1).toLowerCase());
   const words = q
     .replace(/"[^"]+"/g, " ")
@@ -274,8 +283,8 @@ async function wireSearch(q: string, sourceCountry: string): Promise<{ items: Ne
       const t = i.title.toLowerCase();
       const compact = t.replace(/[^a-z]/g, "");
       if (sourceCountry && !compact.includes(sourceCountry)) return false;
-      if (phrases.length && !phrases.some((p) => t.includes(p))) return false;
-      if (!phrases.length && words.length && !words.some((w) => t.includes(w))) return false;
+      // the query is an OR of its phrases and words: any one of them is a match
+      if ((phrases.length || words.length) && !phrases.some((p) => t.includes(p)) && !words.some((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(t))) return false;
       if (seen.has(i.url)) return false;
       seen.add(i.url);
       return true;

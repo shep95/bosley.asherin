@@ -4,6 +4,7 @@ import { useFeed, type NewsData } from "../api";
 import { AGENCIES, AGENCY_KINDS, COUNTRIES, placeName, type Agency } from "../catalog";
 import { flag } from "../format";
 import { Kpi, LiveBadge, NewsList, Panel } from "../kit";
+import { ValueMap } from "../viz";
 
 const label = (a: Agency) => a.short ?? a.name;
 const query = (a: Agency) => (a.short && a.short !== a.name ? `"${a.name}" OR "${a.short}"` : `"${a.name}"`);
@@ -40,6 +41,15 @@ export default function Agencies() {
         <Kpi i={3} label="Space agencies" value={AGENCIES.filter((a) => a.kind === "Space").length} foot="national & multinational" />
         <Kpi i={4} label="Research bodies" value={AGENCIES.filter((a) => a.kind === "Research institute" || a.kind === "Science funding").length} foot="institutes & funders" />
       </section>
+
+      <Panel i={2} title={kind === "all" ? "Where the agencies are" : `Where the ${kind.toLowerCase()} agencies are`} sub="How many agencies of the chosen kind each nation has on the public record. Choose a country to list them.">
+        <ValueMap
+          values={new Map(groups.filter(([iso]) => /^[A-Z]{2}$/.test(iso)).map(([iso, list]) => [iso, list.length]))}
+          format={(v) => `${v} ${v === 1 ? "agency" : "agencies"}`}
+          label={`Agencies per nation${kind === "all" ? "" : `, ${kind.toLowerCase()}`}`}
+          hrefOf={(iso) => `#agency-${iso}`}
+        />
+      </Panel>
 
       <div className="grid gap-[18px] lg:grid-cols-[1fr_1.1fr] items-start">
         <Panel i={2} className="min-w-0">
@@ -79,7 +89,7 @@ export default function Agencies() {
           </div>
           <div className="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
             {groups.map(([code, list]) => (
-              <div key={code}>
+              <div key={code} id={`agency-${code}`} className="scroll-mt-40">
                 <p className="eyebrow mb-2 flex items-center gap-2">
                   <span className="text-[15px] tracking-normal">{flag(code) || "◆"}</span> {placeName(code)}
                 </p>

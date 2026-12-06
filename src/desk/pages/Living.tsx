@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useFeed, type CountryRow } from "../api";
 import { deskRegion, REGIONS, type Region } from "../catalog";
 import { exact, exactUsd, flag, median, pct } from "../format";
+import { Scatter } from "../viz";
 import { BarList, Kpi, Panel, Skeleton, SortTable, Unavailable, type Column } from "../kit";
 
 type Row = CountryRow & { desk: Region };
@@ -90,6 +91,19 @@ export default function Living() {
         <Kpi i={4} label="Median homicide rate" value={exact(median(rows.map((r) => n(r, "homicides"))), 2)} foot="per 100,000 people a year" />
         <Kpi i={5} label="Countries ranked" value={exact(scored.length)} foot={region === "all" ? "with data for this ranking" : region} />
       </section>
+
+      <Panel i={4} title="Cost against safety" sub="Every country in view on both at once: further left is cheaper, lower is safer. The answer to 'cheap and safe' is the bottom-left corner.">
+        <Scatter
+          points={inView.filter((r) => n(r, "priceLevel") != null && n(r, "homicides") != null).map((r) => ({ key: r.iso3, iso2: r.iso2, label: r.name, x: n(r, "priceLevel")!, y: n(r, "homicides")!, href: `/global/country?c=${r.iso2}` }))}
+          xLabel="Price level (1 = the middle country)"
+          yLabel="Homicides per 100,000"
+          xFormat={(v) => exact(v, 2)}
+          yFormat={(v) => exact(v, v < 1 ? 2 : 1)}
+          logY
+          quadrants={["cheap, less safe", "dear, less safe", "dear and safe", "cheap and safe"]}
+          me={best?.iso3 ?? null}
+        />
+      </Panel>
 
       <Panel i={4} title={label} sub="The top fifteen. The bar is the ranking score: 100 is first in the world.">
         <BarList

@@ -1,3 +1,4 @@
+import { possessive } from "../rank";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { toInfra, toNetwork } from "../links";
@@ -12,6 +13,15 @@ import { readHere } from "../Reader";
 
 interface Host { host: string; title: string; last: string; pages: number; server: string | null; hostedIn: string | null; newCert: boolean; ip?: string | null; asn?: string | null; network?: string | null; issuer?: string | null }
 interface Seen { url: string; host: string; title: string; seen: string }
+
+/** What a page seen by the scans looks like it is, from its title and its host: read from the record, not guessed. */
+function kindOf(p: Seen, fresh: Set<string>): { label: string; tone: "bad" | "new" | "plain" } {
+  const t = (p.title || "").toLowerCase();
+  if (/\b(40[0-9]|50[0-9])\b|error|unavailable|not found|forbidden|access denied|attention required|timed out|maintenance/.test(t)) return { label: "down or blocked", tone: "bad" };
+  if (fresh.has(p.host)) return { label: "new site", tone: "new" };
+  if (/log ?in|sign ?in|account|password|portal/.test(t)) return { label: "sign-in", tone: "plain" };
+  return { label: "page", tone: "plain" };
+}
 interface SitesData { suffix: string; assumed: boolean; main: string[]; hosts: Host[]; pages: Seen[]; total: number; source: string }
 interface Infra {
   addresses: { v4: string[]; v6: string[] };
@@ -121,7 +131,7 @@ export default function Gov() {
   const inf = pd?.infra;
   const abroad = d ? d.hosts.filter((h) => h.hostedIn && h.hostedIn !== c.iso2).length : 0;
   useBrief(d ? {
-    subject: host ? `${host}, a ${c.name} government site` : `${c.name}'s government sites under .${suffix}`,
+    subject: host ? `${host}, a ${c.name} government site` : `${possessive(c.name)} government sites under .${suffix}`,
     findings: [
       `${d.hosts.length} distinct sites under .${suffix} seen in ${d.total} public scans this month; the latest ${newest ? ago(newest) : "unknown"}.`,
       `${abroad} of them were seen answering from outside ${c.name}.`,
@@ -134,7 +144,7 @@ export default function Gov() {
   return (
     <>
       <section className="srf-kpis" aria-label="coverage">
-        <Kpi i={1} label="Government ending" value={<span className="font-mono">.{suffix}</span>} foot={assumed ? "assumed from the country code" : `${c.name}'s government domain`} />
+        <Kpi i={1} label="Government ending" value={<span className="font-mono">.{suffix}</span>} foot={assumed ? "assumed from the country code" : `${possessive(c.name)} government domain`} />
         <Kpi i={2} label="Sites seen" value={d ? int(d.hosts.length) : "–"} foot="distinct sites in the latest scans" />
         <Kpi i={3} label="Scans this month" value={d ? int(d.total) : "–"} foot="public scans under this ending" />
         <Kpi i={4} label="Last seen" value={newest ? ago(newest) : "–"} foot="most recent scan" />
@@ -218,15 +228,19 @@ export default function Gov() {
             {d ? (
               d.pages.length ? (
                 <ul>
-                  {d.pages.map((p) => (
+                  {d.pages.map((p) => {
+                    const k = kindOf(p, new Set(d.hosts.filter((h) => h.newCert).map((h) => h.host)));
+                    return (
                     <li key={p.url} className="cv-row-sm py-2 border-b border-foreground/[0.1] last:border-0">
+                      <span className={`gov-kind is-${k.tone}`}>{k.label}</span>
                       <a href={p.url} target="_blank" rel="noopener noreferrer" onClick={readHere({ url: p.url, title: p.title || pathOf(p.url), source: p.host })} className="block text-[13.5px] hover:underline">{p.title || pathOf(p.url)}</a>
                       <span className="flex justify-between gap-3 font-mono text-[11px] text-foreground/60">
                         <span className="truncate">{p.host}{pathOf(p.url)}</span>
                         <span className="whitespace-nowrap">{ago(p.seen)}</span>
                       </span>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="text-[13px] text-foreground/60">Nothing seen this month.</p>

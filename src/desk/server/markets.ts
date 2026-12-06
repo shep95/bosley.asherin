@@ -5,6 +5,7 @@ import { findMoves, type Bar, type Move } from "../moves";
 import { OUTLETS } from "../outlets";
 import { pressOf, pulseCounts, wire, type NewsItem } from "./feed-sources";
 import { NoData } from "../../lib/server/http";
+import { dayKey, hourKey, recall, remember, surprise } from "../../lib/server/history";
 
 /**
  * Charts for the desk, each read from the nearest keyless public source
@@ -304,7 +305,13 @@ export async function pulse() {
       return { name, last, change: last / prev - 1, day: s.bars.at(-1)!.t };
     })
     .filter((m): m is NonNullable<typeof m> => m != null);
-  return { ...counts, markets };
+  // today's counts are kept (one small file a day), and each country is set against its own last week
+  const today = new Map(counts.countries.map((c) => [c.iso2, c.count]));
+  await remember("pulse", dayKey(), { counts: Object.fromEntries(today), markets: markets.map((m) => ({ name: m.name, last: m.last, change: m.change })) });
+  const past = (await recall<{ counts: Record<string, number> }>("pulse", 8)).filter((f) => f.key !== dayKey()).slice(-7);
+  const odd = surprise(today, past.map((f) => new Map(Object.entries(f.body.counts))));
+  const countries = counts.countries.map((c) => ({ ...c, usual: odd.get(c.iso2)?.usual ?? null, times: odd.get(c.iso2)?.times ?? null }));
+  return { ...counts, countries, markets, days: past.length };
 }
 
 /* ---- is every source answering? ---- */
@@ -347,5 +354,15 @@ export async function health() {
       return once();
     }),
   );
-  return { checks, ok: checks.filter((c) => c.ok).length, total: checks.length };
+  // each hour's result is kept, so the page can show the last day per source and its last error
+  await remember("health", hourKey(), checks.map((c) => ({ name: c.name, ok: c.ok, note: c.note })), 10 * 60_000);
+  const hours = (await recall<{ name: string; ok: boolean; note: string | null }[]>("health", 24)).map((f) => ({ hour: f.key, checks: f.body }));
+  const history = Object.fromEntries(
+    checks.map((c) => {
+      const marks = hours.map((h) => ({ hour: h.hour, ok: h.checks.find((x) => x.name === c.name)?.ok ?? null }));
+      const lastBad = [...hours].reverse().find((h) => h.checks.some((x) => x.name === c.name && !x.ok));
+      return [c.name, { marks, lastError: lastBad ? { hour: lastBad.hour, note: lastBad.checks.find((x) => x.name === c.name)?.note ?? null } : null }];
+    }),
+  );
+  return { checks, ok: checks.filter((c) => c.ok).length, total: checks.length, history };
 }

@@ -1,3 +1,4 @@
+import { possessive } from "../rank";
 import { homeCountry } from "../home";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Search } from "lucide-react";
@@ -143,18 +144,19 @@ export function ChartPanel({ params, i, empty }: { params: Record<string, string
         {d.rule} ▲ jump · ▼ dump. Source: {d.source}.
       </p>
 
+      <div className={move ? "lg:grid lg:grid-cols-2 lg:gap-5 items-start" : undefined}>
       {d.moves.length === 0 ? (
         <p className="text-[13px] text-foreground/70 mt-4">No day in the last year moved far enough from its usual range to be marked.</p>
       ) : (
         <div className="mt-4">
           <p className="srf-flabel">The marked days · pick one to see what happened</p>
-          <ul className="grid gap-1 sm:grid-cols-2">
+          <ul className={`grid gap-1 ${move ? "" : "sm:grid-cols-2"}`}>
             {[...d.moves].reverse().map((m) => (
               <li key={m.t}>
                 <button type="button" className="move-row" aria-expanded={picked === m.t} onClick={() => setPicked(picked === m.t ? null : m.t)}>
                   <span className={`move-pct ${m.pct < 0 ? "down" : "up"}`}>{m.pct < 0 ? "▼" : "▲"} {signedPct(m.pct)}</span>
                   <span className="text-[13px] text-foreground/85">{dayLong(m.t)}</span>
-                  <span className="text-[11.5px] text-foreground/60">{m.when}</span>
+                  <span className="text-[11.5px] text-foreground/60">{exact(m.sigmas, 1)}× a normal day · {m.when}</span>
                 </button>
               </li>
             ))}
@@ -163,7 +165,7 @@ export function ChartPanel({ params, i, empty }: { params: Record<string, string
       )}
 
       {move && (
-        <div className="side-pane mt-3" role="region" aria-label={`what happened on ${dayLong(move.t)}`}>
+        <div className="side-pane mt-3 lg:mt-9 lg:sticky lg:top-44" role="region" aria-label={`what happened on ${dayLong(move.t)}`}>
           <p className="text-[11px] uppercase tracking-[0.14em] text-[#CECDC3] mb-2">
             {dayLong(move.t)} · {move.pct < 0 ? "dumped" : "jumped"} {signedPct(move.pct)} · {exact(move.sigmas, 1)}× a typical day
           </p>
@@ -204,6 +206,7 @@ export function ChartPanel({ params, i, empty }: { params: Record<string, string
           )}
         </div>
       )}
+      </div>
     </Panel>
   );
 }
@@ -299,7 +302,7 @@ export default function Charts() {
                 </p>
               </Panel>
             )}
-            <ChartPanel key={`f${country.iso2}`} i={4} params={{ country: country.iso2, kind: "fx" }} empty={`No public daily exchange rate is published for ${country.name}'s currency.`} />
+            <ChartPanel key={`f${country.iso2}`} i={4} params={{ country: country.iso2, kind: "fx" }} empty={`No public daily exchange rate is published for ${possessive(country.name)} currency.`} />
           </div>
         </div>
       )}

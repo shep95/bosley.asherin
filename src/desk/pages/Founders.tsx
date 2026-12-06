@@ -105,6 +105,7 @@ export default function Founders() {
   const [find, setFind] = useState("");
   const [by, setBy] = useState<Order>("worth");
   const [whoId, setWhoId] = useState<string | null>(null);
+  const [dense, setDense] = useState(false);
   const people = feed.data?.data.people ?? [];
   const who = people.find((p) => p.id === whoId) ?? null;
   const sectors = useMemo(() => [...new Set(people.map((p) => p.sector))].sort(), [people]);
@@ -163,11 +164,42 @@ export default function Founders() {
             Equity wealth is the dollar value of the listed shares each person holds. Liquid wealth is harder: no public record gives anyone's cash on its own. The nearest published figure is everything a person holds outside listed shares (cash, private companies and property together), so that is what this ranking uses, shown as an upper limit (≤). People with no figure on the record are listed last, unplaced. {feed.data?.data.source}.
           </p>
         </Panel>
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          {list.map((f, i) => (
-            <FounderCard key={f.id} f={f} i={i} by={by} place={places.get(f.id) ?? null} active={who?.id === f.id} onPick={() => setWhoId(who?.id === f.id ? null : f.id)} />
-          ))}
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[12.5px] text-foreground/60">{list.length} founders</span>
+          <div className="srf-seg" role="group" aria-label="how to show them">
+            <button type="button" aria-pressed={!dense} onClick={() => setDense(false)}>cards</button>
+            <button type="button" aria-pressed={dense} onClick={() => setDense(true)}>table</button>
+          </div>
         </div>
+        {dense ? (
+          <Panel i={3} pad={false}>
+            <div className="srf-xscroll">
+              <table className="srf-table">
+                <thead>
+                  <tr><th scope="col">#</th><th scope="col">Founder</th><th scope="col">Company</th><th scope="col" className="text-right">Net worth</th><th scope="col" className="text-right">Listed equity</th><th scope="col">Sector</th></tr>
+                </thead>
+                <tbody>
+                  {list.map((f) => (
+                    <tr key={f.id} className={who?.id === f.id ? "is-active cursor-pointer" : "cursor-pointer"} onClick={() => setWhoId(who?.id === f.id ? null : f.id)}>
+                      <td className="font-mono text-foreground/60">{places.get(f.id) ?? "—"}</td>
+                      <td><button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); setWhoId(who?.id === f.id ? null : f.id); }}>{f.iso2 ? `${flag(f.iso2)} ` : ""}{f.name}</button></td>
+                      <td className="text-foreground/75">{f.company}</td>
+                      <td className="text-right font-mono">{short(f.worth)}</td>
+                      <td className="text-right font-mono">{f.equity != null ? short(f.equity) : "—"}</td>
+                      <td className="text-foreground/60">{f.sector}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        ) : (
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {list.map((f, i) => (
+              <FounderCard key={f.id} f={f} i={i} by={by} place={places.get(f.id) ?? null} active={who?.id === f.id} onPick={() => setWhoId(who?.id === f.id ? null : f.id)} />
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="lg:sticky lg:top-36">

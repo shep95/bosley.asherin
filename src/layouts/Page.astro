@@ -1,18 +1,55 @@
 ---
 import Base from "./Base.astro";
-interface Props { path: string; title: string; description: string; eyebrow: string; noindex?: boolean }
-const { eyebrow, ...rest } = Astro.props;
+interface Props { path: string; title: string; description: string; eyebrow: string; noindex?: boolean; summary?: string[] }
+const { eyebrow, summary, ...rest } = Astro.props;
 ---
 <Base {...rest}>
   <article class="col page glass">
     <p class="eyebrow reveal">{eyebrow}</p>
     <h1 class="serif reveal" data-i="1">{rest.title}</h1>
+    {summary && summary.length > 0 && (
+      <aside class="summary reveal" data-i="2" aria-label="in short">
+        <p class="eyebrow">in short</p>
+        <ul>{summary.map((line) => <li>{line}</li>)}</ul>
+      </aside>
+    )}
+    <nav class="toc reveal" data-i="2" aria-label="on this page" data-toc hidden></nav>
     <div class="body reveal" data-i="2"><slot /></div>
   </article>
 </Base>
+<script>
+  // the contents, from the page's own headings: each gets an address, and the list links to it
+  const toc = document.querySelector<HTMLElement>("[data-toc]");
+  const heads = [...document.querySelectorAll<HTMLHeadingElement>(".page .body h2")];
+  if (toc && heads.length >= 2) {
+    const ol = document.createElement("ol");
+    for (const h of heads) {
+      h.id ||= h.textContent!.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const a = document.createElement("a");
+      a.href = `#${h.id}`;
+      a.textContent = h.textContent;
+      const li = document.createElement("li");
+      li.append(a);
+      ol.append(li);
+    }
+    const label = document.createElement("p");
+    label.className = "eyebrow";
+    label.textContent = "on this page";
+    toc.append(label, ol);
+    toc.hidden = false;
+  }
+</script>
 <style>
   .page { margin-top: clamp(var(--s-7), 8vw, 7rem); padding: clamp(var(--s-5), 5vw, var(--s-7)); border-radius: calc(var(--r-surface) + 4px); }
   h1 { font-size: clamp(2.4rem, 5vw, 3.75rem); line-height: 1.02; letter-spacing: -0.02em; margin: var(--s-5) 0 var(--s-7); color: var(--ink); }
+  .summary { margin: 0 0 var(--s-5); padding: var(--s-4) var(--s-5); border-radius: 6px; border: 1px solid var(--hairline-strong); background: rgb(206 205 195 / 0.03); }
+  .summary ul { margin-top: var(--s-2); padding-left: 1.1em; color: var(--ink); }
+  .summary li + li { margin-top: 0.35em; }
+  .toc { margin: 0 0 var(--s-5); }
+  .toc :global(ol) { margin-top: var(--s-2); padding-left: 1.3em; display: grid; gap: 0.3em; font-size: var(--t-sm); }
+  .toc :global(a) { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 0.2em; }
+  .toc :global(a:hover) { color: var(--accent); }
+  .body :global(h2) { scroll-margin-top: 96px; }
   .body { border-top: 1px solid var(--hairline); padding-top: var(--s-6); color: var(--ink-2); }
   .body :global(> * + *) { margin-top: 1.15em; }
   .body :global(h2) { font-family: var(--font-display); font-size: var(--t-lg); line-height: 1.1; color: var(--ink); margin-top: 1.8em; }

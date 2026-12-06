@@ -3,7 +3,7 @@ import { Play, Search } from "lucide-react";
 import { useFeed } from "../api";
 import { countryByIso } from "../catalog";
 import { exact, flag } from "../format";
-import { Kpi, LiveBadge, Panel, Skeleton, Unavailable } from "../kit";
+import { LiveBadge, Panel, Skeleton, Unavailable } from "../kit";
 import { channelById, SCOPES, type Channel, type Scope } from "../streams";
 
 interface StreamsData {
@@ -47,14 +47,46 @@ export default function Live() {
 
   const key = (s: { id: string; u: number }) => `${s.id}.${s.u}`;
   const d = feed.data.data;
+  // the first worldwide newsroom of each language, up to four: English first
+  const starters = (() => {
+    const seen = new Set<string>();
+    const out: typeof live = [];
+    for (const s of [...live].sort((a, b) => Number((b.ch.lang ?? "en") === "en") - Number((a.ch.lang ?? "en") === "en"))) {
+      const lang = s.ch.lang ?? "en";
+      if (s.ch.scope !== "global" || seen.has(lang + s.ch.iso2)) continue;
+      seen.add(lang + s.ch.iso2);
+      out.push(s);
+      if (out.length === 4) break;
+    }
+    return out;
+  })();
   return (
     <>
-      <section className="srf-kpis" aria-label="headline">
-        <Kpi i={1} label="On air now" value={exact(live.length)} foot={`of ${exact(d.checked)} broadcasters asked`} live />
-        <Kpi i={2} label="Countries live" value={exact(countries.length)} foot="with a newsroom broadcasting" />
-        <Kpi i={3} label="Languages" value={exact(new Set(live.map((s) => s.ch.lang ?? "en")).size)} foot="among the streams on air" />
-        <Kpi i={4} label="City & state" value={exact(live.filter((s) => s.ch.scope === "local").length)} foot="local newsrooms on air" />
-      </section>
+      {/* video first: four worldwide newsrooms, one tap to watch them together. (Video plays on
+          /watch only: that route alone may load it, see vercel.json; this desk stays light.) */}
+      <Panel
+        i={1}
+        title={<>Watch the world, <em className="italic">now</em></>}
+        sub={`${exact(live.length)} newsrooms on air in ${exact(countries.length)} countries and ${exact(new Set(live.map((s) => s.ch.lang ?? "en")).size)} languages, of ${exact(d.checked)} asked.`}
+        actions={<LiveBadge at={feed.data?.at} fetching={feed.isFetching} />}
+      >
+        <div className="live-hero">
+          {starters.map((s, k) => (
+            <a key={s.id} href={`/watch?c=${key(s)}`} className={`live-hero-tile${k === 0 ? " is-lead" : ""}`}>
+              <span className="stream-live">live</span>
+              <span className="live-hero-name"><span aria-hidden="true">{flag(s.ch.iso2)}</span> {s.ch.name}</span>
+              <span className="live-hero-sub">{(s.ch.lang ?? "en").toUpperCase()} · {SCOPES.find((x) => x.id === s.ch.scope)?.label}</span>
+              <Play aria-hidden="true" className="live-hero-play" />
+            </a>
+          ))}
+        </div>
+        {starters.length > 1 && (
+          <p className="mt-3 flex flex-wrap items-center gap-3">
+            <a className="wall-go" href={`/watch?c=${starters.map(key).join(",")}`}>watch all {starters.length} together →</a>
+            <span className="text-[12.5px] text-foreground/60">or build your own wall of up to four below</span>
+          </p>
+        )}
+      </Panel>
 
       <Panel
         i={5}
@@ -119,6 +151,7 @@ export default function Live() {
                       <span className="stream-foot">
                         <span className="stream-live">live</span>
                         <span>{where}</span>
+                        <span className="srf-chip-n">{SCOPES.find((x) => x.id === s.ch.scope)?.label}</span>
                       </span>
                     </span>
                     <span className="stream-go" aria-hidden="true"><Play /></span>

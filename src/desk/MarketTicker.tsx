@@ -1,3 +1,4 @@
+import { THIN } from "./format";
 import { Link } from "./nav";
 import { useFeed, type CryptoData, type FxData } from "./api";
 import { exactUsd, num, signed } from "./format";
@@ -14,7 +15,7 @@ export default function MarketTicker() {
   const crypto = useFeed<CryptoData>("crypto");
   const fx = useFeed<FxData>("fx");
 
-  const top = (crypto.data?.data.coins ?? []).filter((x) => !x.stable).slice(0, 12);
+  const top = (crypto.data?.data.coins ?? []).filter((x) => !x.stable && x.volumeUsd >= THIN).slice(0, 12);
   const { ticks } = useLiveTicks(top.length ? top.map((c) => c.id) : ["BTC-USD", "ETH-USD"]);
   const items: { k: string; label: string; value: string; delta?: number | null }[] = [];
   for (const c of top) {

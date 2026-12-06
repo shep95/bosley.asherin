@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useFeed, type CountryRow, type NewsData } from "../api";
 import { countryByIso, deskRegion, gdeltCountry, REGIONS, type Region } from "../catalog";
 import { compact, compactUsd, flag, median, pct, usd } from "../format";
-import { BarList, Donut, Kpi, LiveBadge, NewsList, Panel, Skeleton, SortTable, Unavailable, type Column } from "../kit";
+import { Scatter, Treemap } from "../viz";
+import { BarList, Kpi, LiveBadge, NewsList, Panel, Skeleton, SortTable, Unavailable, type Column } from "../kit";
 
 type Metric = "gdp" | "growth" | "perCapita" | "inflation" | "unemployment" | "debt" | "population" | "trade";
 
@@ -170,10 +171,22 @@ export default function Countries() {
             active={picked}
           />
         </Panel>
-        <Panel i={4} title="Output by region" sub="Share of world GDP, nominal US$.">
-          <Donut items={byRegion} format={compactUsd} center="world GDP" />
+        <Panel i={4} title="Who makes the world's output" sub="Each economy in view as an area of the combined GDP, nominal US$. Choose one to open its file.">
+          <Treemap cells={inView.filter((r) => val(r, "gdp") != null).map((r) => ({ key: r.iso3, label: r.name, value: val(r, "gdp")!, group: r.desk, href: `/global/country?c=${r.iso2}` }))} format={compactUsd} />
         </Panel>
       </div>
+
+      <Panel i={5} title="Growth against inflation" sub="Every economy in view, on both at once. Up and to the left is growing with steady prices.">
+        <Scatter
+          points={inView.filter((r) => val(r, "growth") != null && val(r, "inflation") != null).map((r) => ({ key: r.iso3, iso2: r.iso2, label: r.name, x: val(r, "inflation")!, y: val(r, "growth")!, href: `/global/country?c=${r.iso2}` }))}
+          xLabel="Inflation, %"
+          yLabel="Real growth, %"
+          xFormat={(v) => pct(v, 1)}
+          yFormat={(v) => pct(v, 1)}
+          quadrants={["growing, steady prices", "growing, prices rising", "slow, prices rising", "slow, steady prices"]}
+          me={selected?.iso3 ?? null}
+        />
+      </Panel>
 
       <div id="country-file" className="scroll-mt-32">{selected && <CountryFile key={selected.iso3} row={selected} />}</div>
 

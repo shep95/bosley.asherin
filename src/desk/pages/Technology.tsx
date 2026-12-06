@@ -1,3 +1,4 @@
+import { possessive } from "../rank";
 import { useMemo, useState } from "react";
 import { useFeed, type CountryRow, type NewsData } from "../api";
 import { COUNTRIES, TECH_TOPICS, countryByIso, gdeltCountry } from "../catalog";
@@ -5,6 +6,49 @@ import { compact, flag, int, median, pct } from "../format";
 import { BarList, Kpi, LiveBadge, NewsList, Panel, Skeleton, SortTable, Unavailable, type Column } from "../kit";
 
 const FOCUS = ["US", "CN", "JP", "KR", "TW", "DE", "GB", "FR", "IN", "IL", "SG", "AE", "CA", "NL", "SE", "BR"];
+
+const MEASURES: { key: string; label: string; show: (v: number) => string }[] = [
+  { key: "rnd", label: "R&D % GDP", show: (v) => pct(v, 1) },
+  { key: "researchers", label: "Researchers / M", show: (v) => int(v) },
+  { key: "hightech", label: "High-tech exports", show: (v) => pct(v, 0) },
+  { key: "patents", label: "Patents", show: (v) => compact(v) },
+  { key: "articles", label: "Science papers", show: (v) => compact(v) },
+  { key: "internet", label: "Online", show: (v) => pct(v, 0) },
+];
+
+/** Countries × measures, each cell shaded by its percentile among every country reporting that measure. */
+function HeatGrid({ rows, all, onPick, active }: { rows: CountryRow[]; all: CountryRow[]; onPick: (iso: string) => void; active: string }) {
+  const num = (r: CountryRow, k: string) => (typeof r[k] === "number" ? (r[k] as number) : null);
+  const pctile = useMemo(() => {
+    const m = new Map<string, number[]>();
+    for (const x of MEASURES) m.set(x.key, all.map((r) => num(r, x.key)).filter((v): v is number => v != null).sort((a, b) => a - b));
+    return (k: string, v: number) => { const list = m.get(k)!; let i = 0; while (i < list.length && list[i]! <= v) i++; return list.length ? i / list.length : 0; };
+  }, [all]);
+  const sorted = [...rows].sort((a, b) => (num(b, "rnd") ?? 0) - (num(a, "rnd") ?? 0));
+  return (
+    <div className="srf-xscroll">
+      <table className="heat">
+        <thead><tr><th scope="col">Country</th>{MEASURES.map((m) => <th key={m.key} scope="col">{m.label}</th>)}</tr></thead>
+        <tbody>
+          {sorted.map((r) => (
+            <tr key={r.iso2} className={r.iso2 === active ? "is-active" : undefined}>
+              <th scope="row"><button type="button" onClick={() => onPick(r.iso2)}>{flag(r.iso2)} {r.name}</button></th>
+              {MEASURES.map((m) => {
+                const v = num(r, m.key);
+                const p = v == null ? null : pctile(m.key, v);
+                return (
+                  <td key={m.key} style={p == null ? undefined : { background: `rgb(225 179 99 / ${(0.06 + 0.6 * p * p).toFixed(3)})` }} title={p == null ? "not reported" : `top ${Math.max(1, Math.round((1 - p) * 100))}% of countries`}>
+                    {v == null ? <span className="srf-dim">—</span> : m.show(v)}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export default function Technology() {
   const [topic, setTopic] = useState<(typeof TECH_TOPICS)[number]["id"] | "all">("all");
@@ -90,7 +134,7 @@ export default function Technology() {
         <Panel
           i={3}
           title={`${t ? t.label : "Technology"} · ${country ? country.name : "worldwide"}`}
-          sub={country ? `Reported by ${country.name}'s own press, last 48 hours.` : feed.data ? `From ${feed.data.data.via}.` : "From the publishers' own feeds."}
+          sub={country ? `Reported by ${possessive(country.name)} own press, last 48 hours.` : feed.data ? `From ${feed.data.data.via}.` : "From the publishers' own feeds."}
           actions={<LiveBadge at={feed.data?.at} fetching={feed.isFetching} />}
         >
           <NewsList items={feed.data?.data.items} loading={feed.isLoading} error={feed.error} onRetry={feed.refetch} limit={16} lead />
@@ -109,6 +153,12 @@ export default function Technology() {
           </Panel>
         </div>
       </div>
+
+      {!tech.isLoading && rows.length > 0 && (
+        <Panel i={6} title="Strengths at a glance" sub="The sixteen technology nations on six measures. Brighter is higher among every country that reports it; choose a name to focus the desk on it.">
+          <HeatGrid rows={rows.filter((r) => FOCUS.includes(r.iso2))} all={rows} onPick={setIso} active={iso} />
+        </Panel>
+      )}
 
       <Panel i={6} pad={false} title="National innovation capacity" sub="Every country with research indicators. Choose a row to focus the desk on it.">
         {tech.isLoading ? <div className="p-6"><Skeleton rows={10} /></div> : (

@@ -1,9 +1,10 @@
 import { homeCountry } from "../home";
 import { useMemo } from "react";
+import { possessive, standing } from "../rank";
 import { useFeed, type CountryRow, type NewsData, type WealthData } from "../api";
 import { COUNTRIES, countryByIso } from "../catalog";
 import { CURRENCY } from "../currencies";
-import { exact, exactUsd, flag, pct } from "../format";
+import { compact, compactUsd, exact, exactUsd, flag, pct } from "../format";
 import { NewsList, Panel, Skeleton } from "../kit";
 import { INDEXES } from "../markets";
 import { useSearchParams } from "../nav";
@@ -55,7 +56,6 @@ export default function Country() {
   const macro = useFeed<CountryRow[]>("macro");
   const wealth = useFeed<WealthData>("wealth");
   const living = useFeed<CountryRow[]>("living");
-  const news = useFeed<NewsData>("outlets", { country: a.iso2, name: a.name, pubs: "", place: "" }, !b);
 
   const rows = useMemo(() => {
     const find = (iso: string) => ({
@@ -89,6 +89,17 @@ export default function Country() {
     return [`${OUTLETS[iso]?.length ?? 0} newsrooms on the desk`, live ? `${live} live channels` : null, INDEXES[iso] ? INDEXES[iso]!.name : null, CURRENCY[iso] ? `uses ${CURRENCY[iso]}` : null].filter(Boolean).join(" · ");
   };
   const loading = macro.isLoading || wealth.isLoading || living.isLoading;
+  const tab = (["economy", "markets", "press", "government"] as const).find((t) => t === params.get("tab")) ?? "economy";
+  // six numbers that say what kind of place this is, each with its rank and the world's middle
+  const HEAD: { label: string; key: string; show: (v: number) => string; low?: boolean }[] = [
+    { label: "Economy", key: "gdp", show: (v) => compactUsd(v) },
+    { label: "Per person", key: "perCapita", show: (v) => compactUsd(v) },
+    { label: "Growth", key: "growth", show: (v) => pct(v, 1) },
+    { label: "Inflation", key: "inflation", show: (v) => pct(v, 1), low: true },
+    { label: "Unemployment", key: "unemployment", show: (v) => pct(v, 1), low: true },
+    { label: "People", key: "population", show: (v) => compact(v) },
+  ];
+  const macroRows = (macro.data?.data ?? []) as unknown as Row[];
 
   return (
     <>
@@ -108,7 +119,34 @@ export default function Country() {
         <p className="srf-hint mt-2">{about(a.iso2)}{b ? ` — ${b.name}: ${about(b.iso2)}` : ""}</p>
       </Panel>
 
-      <Panel i={2} pad={false} title="The figures" sub="Exact, each with the year it describes. World Bank.">
+      {!b && (
+        <section className="srf-kpis six" aria-label={`${a.name} at a glance`}>
+          {HEAD.map((h, k) => {
+            const v = num(rows.a.macro, h.key);
+            const st = standing(macroRows, (r) => num(r, h.key), (r) => r?.iso2 === a.iso2);
+            return (
+              <div key={h.key} className="srf-kpi srf-reveal" style={{ "--i": k } as React.CSSProperties}>
+                <span className="srf-kpi-label">{h.label}</span>
+                <span className="srf-kpi-value">{v == null ? "—" : h.show(v)}</span>
+                <span className="srf-kpi-foot">
+                  {st ? <>#{st.rank} of {st.of} · world middle {h.show(st.median)}</> : loading ? "reading the World Bank…" : "not reported"}
+                  {yr(rows.a.macro, h.key) && <span className="srf-dim"> · {yr(rows.a.macro, h.key)}</span>}
+                </span>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      <nav className="srf-seg" aria-label="parts of the file" role="tablist">
+        {(["economy", "markets", "press", "government"] as const).map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => go({ tab: t === "economy" ? "" : t })}>
+            {t[0]!.toUpperCase() + t.slice(1)}
+          </button>
+        ))}
+      </nav>
+
+      {tab === "economy" && <Panel i={2} pad={false} title="The figures" sub="Exact, each with the year it describes. World Bank.">
         {loading ? (
           <Skeleton rows={10} className="srf-pad" />
         ) : (
@@ -140,24 +178,30 @@ export default function Country() {
             </table>
           </div>
         )}
-      </Panel>
+      </Panel>}
 
-      <div className={b ? "grid gap-[18px] lg:grid-cols-2 items-start" : "grid gap-[18px]"}>
+      {tab === "markets" && <div className={b ? "grid gap-[18px] lg:grid-cols-2 items-start" : "grid gap-[18px]"}>
         {[a, ...(b ? [b] : [])].map((c, k) => (
           <div key={c.iso2} className="grid gap-[18px] min-w-0">
             {INDEXES[c.iso2] && <ChartPanel key={`i${c.iso2}`} i={3 + k} params={{ country: c.iso2, kind: "index" }} />}
             <ChartPanel key={`f${c.iso2}`} i={4 + k} params={{ country: c.iso2, kind: "fx" }} empty={`No public daily exchange rate is charted for ${c.name}.`} />
           </div>
         ))}
-      </div>
+      </div>}
 
-      {!b && <Connected iso={a.iso2} name={a.name} />}
+      {tab === "government" && <Connected iso={a.iso2} name={a.name} />}
+      {tab === "government" && b && <Connected iso={b.iso2} name={b.name} />}
 
-      {!b && (
-        <Panel i={6} title={`${a.name}'s own press`} sub={<a className="side-more !ml-0" href={`/global/news?country=${a.iso2}`}>choose outlets, or narrow to a state or city →</a>}>
+      {tab === "press" && (b ? [a, b] : [a]).map((c) => <Press key={c.iso2} iso={c.iso2} name={c.name} />)}
+    </>
+  );
+}
+
+function Press({ iso, name }: { iso: string; name: string }) {
+  const news = useFeed<NewsData>("outlets", { country: iso, name, pubs: "", place: "" });
+  return (
+        <Panel i={6} title={`${possessive(name)} own press`} sub={<a className="side-more !ml-0" href={`/global/news?country=${iso}`}>choose outlets, or narrow to a state or city →</a>}>
           <NewsList items={news.data?.data.items} loading={news.isLoading} error={news.error} onRetry={news.refetch} limit={10} lead />
         </Panel>
-      )}
-    </>
   );
 }

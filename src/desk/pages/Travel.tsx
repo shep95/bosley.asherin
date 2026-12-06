@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Search } from "lucide-react";
-import { useFeed } from "../api";
+import { useFeed, type FxData } from "../api";
 import { COUNTRIES, countryByIso } from "../catalog";
 import { exact, flag } from "../format";
 import { homeCountry } from "../home";
@@ -27,6 +27,7 @@ const hours = (m: number | null) => (m == null ? "" : `${Math.floor(m / 60)}h ${
 const EXT = { target: "_blank", rel: "noopener noreferrer nofollow", referrerPolicy: "no-referrer" } as const;
 
 const MODES = [
+  { id: "all", label: "Everything" },
   { id: "flights", label: "Flights" },
   { id: "coaches", label: "Coaches" },
   { id: "cruises", label: "Cruises" },
@@ -146,6 +147,73 @@ function Flights({ from, setFrom }: { from: string; setFrom: (v: string) => void
         <p className="srf-hint mt-4">Source: Wikidata. Names and websites only: these airlines do not publish their fares openly, and the record can lag, so an airline listed here may have stopped flying.</p>
       </Panel>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------- everything */
+
+/**
+ * One search across every way to go: name a city to leave from (and, if you
+ * like, where to), and every flight and coach fare from it comes back as one
+ * list, cheapest first. Prices are compared in US dollars at the ECB's rate;
+ * each row shows the operator's own price and opens its own booking page.
+ */
+function Everything() {
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [asked, setAsked] = useState("London");
+  const ports = useFeed<{ airports: Airport[] }>("travel", { kind: "airports" });
+  const fx = useFeed<FxData>("fx");
+  const needle = asked.trim().toLowerCase();
+  const airport = (ports.data?.data.airports ?? []).find((a) => a.name.toLowerCase().includes(needle) || a.code.toLowerCase() === needle);
+  const cities = useFeed<{ cities: City[] }>("travel", { kind: "cities", q: needle }, needle.length >= 2);
+  const city = cities.data?.data.cities[0];
+  const flights = useFeed<{ fares: Fare[] }>("travel", { kind: "flights", from: airport?.code ?? "" }, !!airport);
+  const coaches = useFeed<{ routes: Coach[] }>("travel", { kind: "coaches", from: city?.id ?? "" }, !!city);
+  const usd = (v: number, c: string) => (c === "USD" ? v : fx.data?.data.rates[c] ? v / fx.data.data.rates[c]! : null);
+  const want = to.trim().toLowerCase();
+  const rows = useMemo(() => {
+    const all = [
+      ...(flights.data?.data.fares ?? []).map((f) => ({ mode: "flight", key: `f${f.code}`, to: f.to, iso2: f.iso2, price: f.price, currency: f.currency, url: f.url, sub: `${f.country} · ${dayOf(f.date)} · one way` })),
+      ...(coaches.data?.data.routes ?? []).map((r) => ({ mode: r.by.includes("flixtrain") ? "coach/train" : "coach", key: `c${r.id}`, to: r.to, iso2: r.iso2, price: r.min, currency: r.currency, url: r.url, sub: `${nameOf(r.iso2)}${r.minutes ? ` · ${hours(r.minutes)}` : ""} · lowest published` })),
+    ];
+    return all
+      .filter((r) => !want || `${r.to} ${nameOf(r.iso2)}`.toLowerCase().includes(want))
+      .map((r) => ({ ...r, usd: usd(r.price, r.currency) }))
+      .sort((a, b) => (a.usd ?? Infinity) - (b.usd ?? Infinity));
+  }, [flights.data, coaches.data, want, fx.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loading = (airport && flights.isLoading) || (city && coaches.isLoading) || cities.isLoading;
+  return (
+    <Panel i={5} title={<>From {asked || "anywhere"}{want ? <> to {to}</> : null}, <em className="italic">every way</em></>} sub="Flights and coaches in one list, cheapest first. Compared in US dollars; each row shows and opens the operator's own price.">
+      <form className="srf-filters-top mb-4" onSubmit={(e) => { e.preventDefault(); setAsked(from.trim() || asked); }}>
+        <label className="srf-search min-w-[200px] flex-1">
+          <Search />
+          <span className="srf-sr">Leave from</span>
+          <input type="search" value={from} onChange={(e) => setFrom(e.target.value)} placeholder="leave from a city or airport (e.g. Berlin, STN)" />
+        </label>
+        <label className="srf-search min-w-[200px] flex-1">
+          <Search />
+          <span className="srf-sr">Going to (optional)</span>
+          <input type="search" value={to} onChange={(e) => setTo(e.target.value)} placeholder="going to (optional)" />
+        </label>
+        <button type="submit" className="srf-chip">search</button>
+      </form>
+      <p className="text-[12.5px] text-foreground/65 mb-3">
+        {airport ? <>Flights from {airport.name} ({airport.code})</> : <>No Ryanair airport matches “{asked}”</>} · {city ? <>coaches from {city.name}</> : <>no coach city matches</>}
+      </p>
+      {loading ? (
+        <Skeleton rows={10} />
+      ) : rows.length ? (
+        <ul className="grid gap-1">
+          {rows.slice(0, 80).map((r) => (
+            <Row key={r.key} href={r.url} lead={flag(r.iso2 ?? "")} title={r.to} sub={`${r.mode} · ${r.sub}`} price={money(r.price, r.currency)} foot={r.usd != null && r.currency !== "USD" ? `≈ $${r.usd.toFixed(0)}` : undefined} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[13.5px] text-foreground/70 py-6">Nothing priced from here{want ? ` to “${to}”` : ""}. Try a bigger city nearby, or an airport code.</p>
+      )}
+      <p className="srf-hint mt-4">Sources: Ryanair's fare finder and FlixBus's route data, each asked at most every fifteen minutes; currencies at the European Central Bank's reference rate. The final price is always the operator's.</p>
+    </Panel>
   );
 }
 
@@ -277,7 +345,7 @@ function Cruises() {
  */
 export default function Travel() {
   const [params, setParams] = useSearchParams();
-  const mode = (MODES.find((m) => m.id === params.get("by"))?.id ?? "flights") as Mode;
+  const mode = (MODES.find((m) => m.id === params.get("by"))?.id ?? "all") as Mode;
   const set = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(patch)) v ? next.set(k, v) : next.delete(k);
@@ -298,12 +366,13 @@ export default function Travel() {
         <div className="flex flex-wrap items-center gap-3 justify-between">
           <div className="srf-seg" role="group" aria-label="how to travel">
             {MODES.map((m) => (
-              <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => set({ by: m.id === "flights" ? "" : m.id })}>{m.label}</button>
+              <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => set({ by: m.id === "all" ? "" : m.id })}>{m.label}</button>
             ))}
           </div>
           <ShareButton title="Travel fares, straight from the operators" />
         </div>
       </Panel>
+      {mode === "all" && <Everything />}
       {mode === "flights" && <Flights from={(params.get("from") ?? "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3)} setFrom={(v) => set({ from: v })} />}
       {mode === "coaches" && <Coaches city={/^[0-9a-f-]{36}$/.test(params.get("city") ?? "") ? params.get("city")! : ""} setCity={(id) => set({ city: id })} />}
       {mode === "cruises" && <Cruises />}

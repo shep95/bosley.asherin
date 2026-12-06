@@ -1,13 +1,13 @@
 import { MyDesk } from "../pins";
-import { Pulse } from "../Pulse";
+import { Brief, PulseList } from "../Pulse";
 import { Stories } from "../Stories";
 import { lazy, Suspense, useMemo } from "react";
 import { Link } from "../nav";
 import { ArrowUpRight } from "lucide-react";
 import { useFeed, type ChainData, type CryptoData, type DefiData, type FxData, type NewsData } from "../api";
-import { compactUsd, exact, exactUsd, int, num, signed, usd } from "../format";
+import { compactUsd, exact, exactUsd } from "../format";
 import { useLiveTicks } from "../live";
-import { AreaChart, Delta, Kpi, LiveBadge, LiveFlow, LiveNumber, NewsList, Panel, TweenNumber, Unavailable, Skeleton, usePointerGlow } from "../kit";
+import { Delta, Kpi, LiveBadge, LiveNumber, NewsList, Panel, TweenNumber, Skeleton, usePointerGlow } from "../kit";
 import { DESKS } from "../desks";
 
 const WorldMap = lazy(() => import("../WorldMap"));
@@ -40,7 +40,7 @@ export default function Overview() {
   const eth = coins.find((c) => c.symbol === "ETH");
   const ethChain = chain.data?.data.eth;
   // trades from the exchange, folded into one update per second
-  const { ticks, status } = useLiveTicks(["BTC-USD", "ETH-USD"]);
+  const { ticks } = useLiveTicks(["BTC-USD", "ETH-USD"]);
   const lb = ticks.get("BTC-USD");
   const le = ticks.get("ETH-USD");
   const chg = (t?: { price: number; open24h: number }) => (t && t.open24h ? (t.price / t.open24h - 1) * 100 : null);
@@ -48,24 +48,11 @@ export default function Overview() {
   const eurSeries = fx.data?.data.series.EUR ?? [];
   const eurusd = fx.data?.data.rates.EUR ? 1 / fx.data.data.rates.EUR : null;
 
-  const movers = useMemo(() => {
-    const ranked = coins.filter((c) => c.h24 != null && !c.stable && c.rank <= 50).sort((a, b) => (b.h24 ?? 0) - (a.h24 ?? 0));
-    return { up: ranked.slice(0, 5), down: ranked.slice(-5).reverse() };
-  }, [coins]);
 
-  const btcPoints = useMemo<[number, number][]>(() => {
-    if (!btc?.spark.length) return [];
-    const end = Date.now();
-    const step = (7 * 86_400_000) / (btc.spark.length - 1);
-    return btc.spark.map((v, i) => [end - (btc.spark.length - 1 - i) * step, v]);
-  }, [btc]);
 
   return (
     <>
       <MyDesk />
-      <Suspense fallback={<Skeleton rows={8} className="srf-card srf-pad" />}>
-        <WorldMap />
-      </Suspense>
       <section aria-label="key figures" className="srf-kpis six">
         <Kpi
           i={1}
@@ -92,51 +79,21 @@ export default function Overview() {
         <Kpi i={6} label="DeFi value locked" value={<TweenNumber value={defi.data?.data.totalTvl} format={exactUsd} />} foot={defi.data ? `≈ ${compactUsd(defi.data.data.totalTvl)} · all chains` : "all chains"} spark={defi.data?.data.history.map((h) => h[1])} trend="lit" />
       </section>
 
-      <Pulse />
+      {/* the answer first: the briefing, with the map beside it as the way into any country */}
+      <div className="grid gap-[18px] lg:grid-cols-[1fr_0.75fr] items-start">
+        <Brief i={1} />
+        <Suspense fallback={<Skeleton rows={8} className="srf-card srf-pad" />}>
+          <WorldMap />
+        </Suspense>
+      </div>
+
       <Stories />
 
-      <div className="grid gap-[18px] lg:grid-cols-[1.35fr_1fr]">
+      <div className="grid gap-[18px] lg:grid-cols-[1.35fr_1fr] items-start">
         <Panel i={2} title="Top of the wire" sub={world.data ? `Straight from ${world.data.data.via}.` : "Straight from the newsrooms' own feeds."} actions={<LiveBadge at={world.data?.at} fetching={world.isFetching} />}>
           <NewsList items={world.data?.data.items} loading={world.isLoading} error={world.error} onRetry={world.refetch} limit={9} lead />
         </Panel>
-        <Panel i={3} title="Bitcoin, seven days" sub="Every trade on the Coinbase BTC-USD book, one point a second, last five minutes; then the week in hourly closes." actions={<LiveBadge at={crypto.data?.at} fetching={crypto.isFetching} />}>
-          <div className="flex items-baseline justify-between gap-3 mb-1">
-            <span className="font-display text-[30px] tracking-[-0.03em]"><LiveNumber value={lb?.price ?? btc?.price} format={exactUsd} /></span>
-            <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-foreground/60">{status === "live" ? "streaming" : status === "down" ? "reconnecting" : "connecting"}</span>
-          </div>
-          <LiveFlow series={lb?.series ?? []} format={(v) => exact(v, 0)} height={200} />
-          <p className="eyebrow mt-4 mb-1">seven days</p>
-          {btcPoints.length ? (
-            <AreaChart
-              series={[{ label: "Bitcoin", points: btcPoints }]}
-              format={(v) => compactUsd(v)}
-              xFormat={(t) => new Date(t).toLocaleDateString("en-US", { weekday: "short", hour: "numeric" })}
-              height={180}
-            />
-          ) : crypto.error ? (
-            <Unavailable error={crypto.error} onRetry={crypto.refetch} />
-          ) : (
-            <Skeleton rows={6} />
-          )}
-          <div className="mt-5 grid grid-cols-2 gap-4">
-            {(["up", "down"] as const).map((k) => (
-              <div key={k}>
-                <p className="eyebrow mb-2">{k === "up" ? "leading" : "lagging"} · 24h</p>
-                <ul className="space-y-1.5">
-                  {movers[k].map((c) => (
-                    <li key={c.id} className="flex items-center justify-between text-[13px]">
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span className="w-4 h-4 rounded-full grid place-items-center text-[8px] font-mono bg-[hsl(var(--gold-mid)/0.35)] text-foreground">{c.symbol[0]}</span>
-                        <span className="truncate text-foreground/75">{c.symbol}</span>
-                      </span>
-                      <span className={`font-mono text-[12px] ${k === "up" ? "srf-good" : "srf-bad"}`}>{signed(c.h24)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </Panel>
+        <PulseList i={3} />
       </div>
 
       <div className="srf-cards3">

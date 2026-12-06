@@ -24,6 +24,42 @@ const FX_NAMES: Record<string, string> = {
 
 type Policy = BanksData["policy"][number];
 
+/** A dot plot: one row per central bank, a year ago to now, so the direction of the world's money reads at a glance. */
+function RateMoves({ rows }: { rows: Policy[] }) {
+  const list = [...rows].sort((a, b) => b.latest - a.latest);
+  const max = Math.max(1, ...list.flatMap((r) => [r.latest, r.yearAgo]).filter((v) => v < 60));
+  const W = 1000, L = 170, R = 60, ROW = 20;
+  const x = (v: number) => L + (Math.min(v, max) / max) * (W - L - R);
+  const H = list.length * ROW + 30;
+  return (
+    <div className="viz">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${list.length} central banks' policy rates, a year ago and now`}>
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+          <g key={f}>
+            <line x1={x(max * f)} x2={x(max * f)} y1={4} y2={H - 22} className="viz-grid" />
+            <text x={x(max * f)} y={H - 6} className="viz-tick">{pct(max * f, 0)}</text>
+          </g>
+        ))}
+        {list.map((r, k) => {
+          const y = 14 + k * ROW;
+          const d = r.latest - r.yearAgo;
+          const cls = d < -0.01 ? "rate-cut" : d > 0.01 ? "rate-up" : "rate-flat";
+          return (
+            <g key={r.area} className={cls}>
+              <text x={L - 10} y={y + 4} className="viz-tick" textAnchor="end">{areaName(r.area)}</text>
+              <line x1={x(r.yearAgo)} x2={x(r.latest)} y1={y} y2={y} className="rate-line" />
+              <circle cx={x(r.yearAgo)} cy={y} r={4} className="rate-was" />
+              <circle cx={x(r.latest)} cy={y} r={5} className="rate-now" />
+              <text x={Math.max(x(r.latest), x(r.yearAgo)) + 10} y={y + 4} className="viz-cell-value">{pct(r.latest, 2)}</text>
+              <title>{`${areaName(r.area)}: ${pct(r.yearAgo, 2)} a year ago, ${pct(r.latest, 2)} now`}</title>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
 export default function Banks() {
   const banks = useFeed<BanksData>("banks");
   const fx = useFeed<FxData>("fx");
@@ -98,6 +134,12 @@ export default function Banks() {
         <Kpi i={5} label="Median bad-loan ratio" value={pct(median(table.map((r) => n(r, "npl"))))} foot="of gross loans" />
         <Kpi i={6} label="Global reserves" value={compactUsd(table.reduce((s, r) => s + (n(r, "reserves") ?? 0), 0) || null)} foot="incl. gold, World Bank" />
       </section>
+
+      {policy.length > 0 && (
+        <Panel i={2} title="Where rates went in a year" sub="Each central bank's policy rate a year ago (hollow) and now (filled), highest first. Green arrows cut, red arrows raised.">
+          <RateMoves rows={policy} />
+        </Panel>
+      )}
 
       <div className="grid gap-[18px] lg:grid-cols-[1.25fr_1fr]">
         <Panel i={2} pad={false} title="Policy rates" sub="Every central bank the Bank for International Settlements publishes, with the last twelve months.">

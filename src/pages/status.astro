@@ -14,14 +14,21 @@ import Page from "../layouts/Page.astro";
 
 <script>
   interface Check { group: string; name: string; ok: boolean; ms: number; note: string | null }
+  interface Hist { marks: { hour: string; ok: boolean | null }[]; lastError: { hour: string; note: string | null } | null }
   const summary = document.querySelector<HTMLElement>("[data-summary]")!;
   const groups = document.querySelector<HTMLElement>("[data-groups]")!;
   try {
     const res = await fetch("/api/feed?src=health", { headers: { accept: "application/json" } });
-    const body = (await res.json()) as { ok: boolean; at: string; data: { checks: Check[]; ok: number; total: number } };
+    const body = (await res.json()) as { ok: boolean; at: string; data: { checks: Check[]; ok: number; total: number; history?: Record<string, Hist> } };
     if (!body.ok) throw new Error("no answer");
-    const { checks, ok, total } = body.data;
+    const { checks, ok, total, history = {} } = body.data;
+    const hourText = (h: string) => new Date(`${h}:00:00Z`).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
     summary.textContent = ok === total ? `all ${total} sources are answering. checked ${new Date(body.at).toLocaleTimeString()}.` : `${ok} of ${total} sources are answering. checked ${new Date(body.at).toLocaleTimeString()}.`;
+    let n = 0;
+    if (ok === total) {
+      const h1 = document.querySelector("h1");
+      if (h1) h1.textContent = "every source is answering.";
+    }
     for (const name of [...new Set(checks.map((c) => c.group))]) {
       const h = document.createElement("h2");
       h.textContent = name.toLowerCase();
@@ -29,6 +36,7 @@ import Page from "../layouts/Page.astro";
       ul.className = "checks";
       for (const c of checks.filter((x) => x.group === name)) {
         const li = document.createElement("li");
+        li.style.animationDelay = `${(n++) * 60}ms`;
         const dot = document.createElement("span");
         dot.className = `dot ${c.ok ? "ok" : "down"}`;
         const label = document.createElement("span");
@@ -37,6 +45,25 @@ import Page from "../layouts/Page.astro";
         note.className = "note";
         note.textContent = c.ok ? `answered in ${c.ms} ms` : c.note ?? "not answering";
         li.append(dot, label, note);
+        // the last day, an hour a cell: green answered, red did not, grey not checked that hour
+        const h = history[c.name];
+        if (h && h.marks.length) {
+          const bar = document.createElement("span");
+          bar.className = "uptime";
+          bar.setAttribute("role", "img");
+          const up = h.marks.filter((m) => m.ok).length;
+          bar.setAttribute("aria-label", `answered in ${up} of the last ${h.marks.length} hourly checks`);
+          for (const m of h.marks) {
+            const cell = document.createElement("i");
+            cell.className = m.ok == null ? "" : m.ok ? "up" : "down";
+            cell.title = `${hourText(m.hour)}: ${m.ok == null ? "not checked" : m.ok ? "answered" : "did not answer"}`;
+            bar.append(cell);
+          }
+          const meta = document.createElement("span");
+          meta.className = "note last";
+          meta.textContent = h.lastError ? `last failed ${hourText(h.lastError.hour)}${h.lastError.note ? ` (${h.lastError.note})` : ""}` : `no failure in the last ${h.marks.length} hours on record`;
+          li.append(bar, meta);
+        }
         ul.append(li);
       }
       groups.append(h, ul);
@@ -53,5 +80,13 @@ import Page from "../layouts/Page.astro";
   [data-groups] :global(.dot.ok) { background: #879A39; box-shadow: 0 0 8px rgb(135 154 57 / 0.7); }
   [data-groups] :global(.dot.down) { background: #D14D41; box-shadow: 0 0 8px rgb(209 77 65 / 0.7); }
   [data-groups] :global(.note) { font-size: var(--t-xs); color: var(--ink-3); font-family: var(--font-mono); }
+  [data-groups] :global(.uptime) { grid-column: 2 / -1; display: flex; gap: 2px; }
+  [data-groups] :global(.uptime i) { flex: 1; height: 14px; border-radius: 2px; background: rgb(206 205 195 / 0.1); }
+  [data-groups] :global(.uptime i.up) { background: rgb(135 154 57 / 0.75); }
+  [data-groups] :global(.uptime i.down) { background: #D14D41; }
+  [data-groups] :global(.note.last) { grid-column: 2 / -1; }
+  [data-groups] :global(.checks li) { animation: tick-in 260ms ease-out both; }
+  @keyframes tick-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { [data-groups] :global(.checks li) { animation: none; } }
   .fine { font-size: var(--t-sm); color: var(--ink-3); }
 </style>

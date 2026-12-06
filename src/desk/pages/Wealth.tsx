@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useFeed, type CountryRow, type WealthData } from "../api";
 import { deskRegion, REGIONS, type Region } from "../catalog";
 import { compactUsd, exactUsd, flag, pct } from "../format";
+import { ValueMap } from "../viz";
 import { BarList, Donut, Kpi, Panel, Skeleton, SortTable, TweenNumber, Unavailable, type Column } from "../kit";
 
 type Row = CountryRow & { desk: Region; liquid: number | null };
@@ -111,6 +112,15 @@ export default function Wealth() {
           <Donut items={byRegion} format={compactUsd} center={cfg.label.toLowerCase()} />
         </Panel>
       </div>
+
+      <Panel i={4} title={`${cfg.label} per person`} sub="Totals favour big countries; per person shows how rich each place is for the people in it.">
+        <ValueMap
+          values={new Map(inView.filter((r) => n(r, measure) != null && n(r, "population")).map((r) => [r.iso2, n(r, measure)! / n(r, "population")!]))}
+          format={exactUsd}
+          label={`${cfg.label} per person, US$`}
+          hrefOf={(iso) => `/global/country?c=${iso}`}
+        />
+      </Panel>
 
       <Panel i={5} pad={false} title="Every country" sub="Choose a heading to sort. The year each figure describes is beside it.">
         <SortTable rows={inView} columns={columns} rowKey={(r) => r.iso3} initial={{ key: measure, dir: -1 }} search={(r) => `${r.name} ${r.region}`} page={20} />

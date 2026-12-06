@@ -74,6 +74,10 @@ function useChosen(iso: string) {
  * (optionally) which state or city. Nothing to configure before the first
  * story appears; every choice is one tap and is remembered on this device.
  */
+/** A news story, as against a list, a quiz, a deal, a review, a recipe or an opinion piece. */
+export const isStory = (title: string) =>
+  !/^\s*\d+\s+(?:things|ways|reasons|best|tips|of the|great|signs)\b|\b(?:quiz|horoscope|crossword|wordle|recipe|how to|what to watch|deals?\b|best .{0,30} (?:of|for) 20\d\d|review:|opinion:|op-ed|podcast|newsletter|sponsored|gift guide|\bwatch live\b)/i.test(title);
+
 export default function WorldNews() {
   const [params, setParams] = useSearchParams();
   const iso = params.get("country") ?? homeCountry();
@@ -124,7 +128,14 @@ export default function WorldNews() {
   const foreign = useMemo(() => (raw ?? []).slice(0, 30).filter((n) => langOf.has(n.source) && langOf.get(n.source) !== readerLanguage()).map((n) => ({ text: n.title, lang: langOf.get(n.source)! })), [raw, langOf]);
   const [translate, setTranslate] = useState(false);
   const tr = useTranslated(foreign, translate);
-  const items = useMemo(() => (translate && tr.map.size ? raw?.map((n) => (tr.map.has(n.title) ? { ...n, title: tr.map.get(n.title)! } : n)) : raw), [raw, translate, tr.map]);
+  const shown = useMemo(() => (translate && tr.map.size ? raw?.map((n) => (tr.map.has(n.title) ? { ...n, title: tr.map.get(n.title)! } : n)) : raw), [raw, translate, tr.map]);
+  const [editOutlets, setEditOutlets] = useState(false);
+  const [span, setSpan] = useState<"all" | "1h" | "6h" | "24h">("all");
+  const [storiesOnly, setStoriesOnly] = useState(false);
+  const items = useMemo(() => {
+    const hours = span === "all" ? null : Number(span.replace("h", ""));
+    return shown?.filter((n) => (hours == null || !n.published || Date.now() - Date.parse(n.published) <= hours * 3_600_000) && (!storiesOnly || isStory(n.title)));
+  }, [shown, span, storiesOnly]);
 
   return (
     <div className="grid gap-[18px] lg:grid-cols-[300px_1fr] items-start">
@@ -188,10 +199,18 @@ export default function WorldNews() {
           }
           actions={<LiveBadge at={feed.data?.at} fetching={feed.isFetching} />}
         >
-          {outlets.length > 0 && (
+          {outlets.length > 0 && !editOutlets && (
+            <p className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-foreground/75">
+              <span className="srf-flabel !mb-0">2 · outlets</span>
+              <span>{chosen.length === outlets.length ? `all ${outlets.length}` : `${chosen.length} of ${outlets.length}`} ✓</span>
+              <button type="button" className="srf-clear !text-[12.5px]" aria-expanded={false} onClick={() => setEditOutlets(true)}>edit</button>
+            </p>
+          )}
+          {outlets.length > 0 && editOutlets && (
             <div className="mb-5">
               <p className="srf-flabel">
-                2 · which outlets? <span className="normal-case tracking-normal text-foreground/60">tap to include or leave out · remembered on this device</span>
+                2 · which outlets? <span className="normal-case tracking-normal text-foreground/60">tap to include or leave out · remembered on this device</span>{" "}
+                <button type="button" className="srf-clear !text-[12px] normal-case tracking-normal" aria-expanded onClick={() => setEditOutlets(false)}>done</button>
               </p>
               {[
                 { label: "well known", list: outlets.filter((x) => !x.indie) },
@@ -297,6 +316,17 @@ export default function WorldNews() {
               </span>
             </p>
           )}
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <div className="srf-seg" role="group" aria-label="how recent">
+              {(["all", "1h", "6h", "24h"] as const).map((w) => (
+                <button key={w} type="button" aria-pressed={span === w} onClick={() => setSpan(w)}>{w === "all" ? "any time" : `last ${w}`}</button>
+              ))}
+            </div>
+            <button type="button" className="srf-chip" aria-pressed={storiesOnly} onClick={() => setStoriesOnly(!storiesOnly)} title="Leaves out lists, quizzes, deals, reviews, recipes and opinion">
+              {storiesOnly ? <Check /> : null} stories only
+            </button>
+            {items && raw && items.length < raw.length && <span className="text-[12px] text-foreground/55">{raw.length - items.length} left out</span>}
+          </div>
           <NewsList items={items} loading={feed.isLoading} error={feed.error} onRetry={feed.refetch} limit={30} lead />
           {items && items.length === 0 && place && (
             <p className="srf-hint">Nothing in the chosen outlets names {place} right now. Try the whole country, or more outlets.</p>

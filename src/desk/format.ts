@@ -74,3 +74,6 @@ export function since(at: string | number | null | undefined, now = Date.now()):
   const h = Math.floor(m / 60);
   return h < 48 ? `${h}h ${m % 60}m ago` : `${Math.floor(h / 24)}d ago`;
 }
+
+/** Below this many dollars traded in a day, a market is thin: one trade can move it, so its moves are labelled and kept out of "leaders". */
+export const THIN = 1_000_000;

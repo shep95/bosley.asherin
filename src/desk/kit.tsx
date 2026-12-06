@@ -994,7 +994,7 @@ function OtherSide({ side, q }: { side: Side; q: string }) {
         <Unavailable error={feed.error} onRetry={feed.refetch} />
       ) : !items?.length ? (
         <p className="text-[13px] text-foreground/70">
-          {side.name}’s own newsrooms ({feed.data?.data.via}) have nothing on this story right now.
+          {possessive(side.name)} own newsrooms ({feed.data?.data.via}) have nothing on this story right now.
         </p>
       ) : (
         <>

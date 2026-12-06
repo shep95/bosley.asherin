@@ -1,3 +1,4 @@
+import { possessive } from "../rank";
 import { useEffect, useMemo, useState } from "react";
 import { useFeed } from "../api";
 import { COUNTRIES, placeName } from "../catalog";
@@ -16,6 +17,38 @@ const HOME = "#879A39", ABROAD = "#DA702C", SPINE = "#8B7EC8", MUTE = "#878580";
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const pc = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
 const asnOf = (id: string) => Number(id.replace(/^as:/, ""));
+
+/**
+ * The first read of a nation takes about half a minute and arrives in one
+ * answer, so the steps are shown as they are usually reached, with the time
+ * so far: the reader sees work, not a blank.
+ */
+function ReadProgress({ name }: { name: string }) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    const t0 = Date.now();
+    const id = window.setInterval(() => setT(Math.floor((Date.now() - t0) / 1000)), 500);
+    return () => window.clearInterval(id);
+  }, []);
+  const steps = [
+    { at: 0, label: "government sites and best-known companies" },
+    { at: 4, label: "their DNS: who answers for each name" },
+    { at: 10, label: "the networks that host them (routing tables)" },
+    { at: 17, label: "the networks that carry those, to the backbones" },
+    { at: 23, label: "who owns each network (registry records)" },
+  ];
+  const done = steps.filter((x) => t >= x.at).length;
+  return (
+    <div className="mb-3" role="status" aria-live="polite">
+      <p className="text-[12.5px] text-foreground/70">Reading {name} · {t}s <span className="text-foreground/50">(a first read usually takes 20–40 s, then it is instant; the steps below are marked at their usual times, not measured)</span></p>
+      <ol className="infra-steps">
+        {steps.map((x, k) => (
+          <li key={x.label} className={k < done - 1 ? "is-done" : k === done - 1 ? "is-now" : undefined}>{x.label}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 export default function Infra() {
   const [params, setParams] = useSearchParams();
@@ -93,7 +126,7 @@ function Nation({ iso, pick }: { iso: string; pick: (c: string) => void }) {
   }, [d]);
 
   useBrief(d ? {
-    subject: `What ${c.name}'s government and companies stand on online`,
+    subject: `What ${possessive(c.name)} government and companies stand on online`,
     findings: [
       `${d.counts.govAbroad} of ${d.counts.govPlaced} government sites (${pc(d.counts.govAbroad, d.counts.govPlaced)}) answer from networks registered outside ${c.name}.`,
       ...(g ? [`The operators hosting the most sites: ${g.ops.slice(0, 5).map((o) => `${o.op} (${o.sites})`).join(", ")}.`] : []),
@@ -161,7 +194,7 @@ function Nation({ iso, pick }: { iso: string; pick: (c: string) => void }) {
         <Kpi i={4} label="Mail taken abroad" value={nd ? pc(nd.counts.mailAbroad, nd.counts.mailRead) : "–"} foot={nd ? `${nd.counts.mailAbroad} of ${nd.counts.mailRead} zones that take mail` : "reading mail servers"} />
       </section>
 
-      <Panel i={2} title="What it all stands on" sub={`${c.name}'s host networks, the networks that carry them, and the backbones at the end. Choose a network to trace it; open it for everything on record.`} actions={<LiveBadge at={feed.data?.at} fetching={feed.isFetching} label="read" />}>
+      <Panel i={2} title="What it all stands on" sub={`${possessive(c.name)} host networks, the networks that carry them, and the backbones at the end. Choose a network to trace it; open it for everything on record.`} actions={<LiveBadge at={feed.data?.at} fetching={feed.isFetching} label="read" />}>
         <div className="flex flex-wrap items-center gap-3 mb-4">
           <label className="srf-search">
             <span className="srf-sr">Country</span>
@@ -169,7 +202,7 @@ function Nation({ iso, pick }: { iso: string; pick: (c: string) => void }) {
               {COUNTRIES.map((x) => <option key={x.iso2} value={x.iso2} className="bg-[#100F0F]">{flag(x.iso2)} {x.name}</option>)}
             </select>
           </label>
-          <a className="srf-chip !h-8 !text-[12px]" href={toCountry(c.iso2)}>{c.name}'s file</a>
+          <a className="srf-chip !h-8 !text-[12px]" href={toCountry(c.iso2)}>{possessive(c.name)} file</a>
           <ul className="infra-key">
             <li><i className="k-home" />registered in {c.name}</li>
             <li><i className="k-abroad" />registered abroad</li>
@@ -205,7 +238,7 @@ function Nation({ iso, pick }: { iso: string; pick: (c: string) => void }) {
             ) : <p className="text-[12.5px] text-foreground/60">The drawing needs a wider screen. Every link in it is in the tables below.</p>
           ) : feed.error ? <Unavailable error={feed.error} onRetry={feed.refetch} /> : (
             <>
-              <p className="mb-3 text-[12.5px] text-foreground/60">Reading public scans, DNS, routing tables and ownership records for {c.name}. The first read of a nation takes up to half a minute.</p>
+              <ReadProgress name={c.name} />
               <Skeleton rows={10} />
             </>
           )}
