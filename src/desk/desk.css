@@ -213,3 +213,46 @@
 .table-export{display:flex;align-items:center;gap:4px;margin-left:auto}
 .table-export button{height:24px;padding:0 8px;border:1px solid #343331;border-radius:4px;background:transparent;color:#878580;font:500 10.5px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 .table-export button:hover{color:#CECDC3;border-color:#575653}
+
+/* ---- masthead: one compact row, data on the first screen --------------- */
+.desk-mast { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.desk-title { font-weight: 680; letter-spacing: -0.035em; font-size: clamp(1.6rem, 3vw, 2.25rem); line-height: 1.05; margin-top: 6px; color: var(--srf-ink); }
+.desk-title em { font-style: normal; color: #878580; }
+.desk-blurb { margin-top: 6px; font-size: 13.5px; line-height: 1.45; color: var(--srf-ink-3); max-width: 72ch; }
+@media (min-width: 1024px) { .desk-blurb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62ch; } }
+.desk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.markets-pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--srf-line); background: var(--srf-surface); color: var(--srf-ink-2); font-family: var(--font-mono); font-size: 12px; }
+.markets-pill:hover { border-color: var(--srf-line-strong); color: var(--srf-ink); }
+.markets-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; width: min(92vw, 460px); padding: 10px; border-radius: 8px; border: 1px solid var(--srf-line-strong); background: #1C1B1A; box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.6); }
+
+/* ---- sections, then desks: two rows pinned under the header ------------- */
+.desk-groups .desk-tabs { display: inline-flex; }
+.desk-groups .desk-tabs > a[aria-current="true"] { background: var(--srf-accent) !important; color: #100F0F !important; border-color: var(--srf-accent) !important; }
+.desk-subtabs { display: flex; gap: 4px; }
+.desk-subtabs > a { flex: none; padding: 6px 12px; border-radius: 4px; font-size: 13.5px; color: var(--srf-ink-3); border: 1px solid transparent; }
+.desk-subtabs > a:hover { color: var(--srf-ink); background: var(--srf-hover); }
+.desk-subtabs > a[aria-current="page"] { color: var(--srf-ink); border-color: var(--srf-line-strong); background: var(--srf-surface); box-shadow: inset 0 -2px 0 var(--srf-accent); }
+.desk-groups { padding-top: 8px; }
+
+/* ---- phone: the sections sit under the thumb ---------------------------- */
+.desk-bottombar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(6, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: rgb(16 15 15 / 0.94); backdrop-filter: blur(18px); border-top: 1px solid var(--srf-line); }
+.desk-bottombar > a { display: grid; justify-items: center; gap: 3px; padding: 4px 0; font-size: 10.5px; color: var(--srf-ink-3); }
+.desk-bottombar > a[aria-current="true"] { color: var(--srf-accent); }
+@media (max-width: 639px) { body.desk { padding-bottom: calc(64px + env(safe-area-inset-bottom)); } }
+
+/* ---- the accent marks "chosen", everywhere in the desk ------------------ */
+.srf a:focus-visible, .srf button:focus-visible, .srf select:focus-visible, .srf input:focus-visible { outline: 2px solid var(--srf-accent); outline-offset: 2px; }
+.srf-chip[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--srf-accent) !important; }
+
+/* ---- the front page ------------------------------------------------------ */
+.front-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.front-open { font-size: 14px; color: var(--srf-accent); }
+.front-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.front-grid { display: grid; gap: 18px; margin-top: 18px; }
+@media (min-width: 1024px) { .front-grid { grid-template-columns: 1fr 1.4fr; align-items: start; } }
+.front .story-grid { grid-template-columns: 1fr !important; }
+
+/* ---- stale: the last good answer of a source that is down ---------------- */
+.live-badge.is-stale { color: var(--srf-stale); }
+.desk-root .live-badge.is-stale .live-dot { background: var(--srf-stale); }
+.desk-root .live-badge.is-stale .live-dot::after { background: rgb(218 112 44 / 0.55); animation-duration: 4s; }

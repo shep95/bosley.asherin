@@ -62,16 +62,16 @@ function StoryCard({ s }: { s: StoriesData["stories"][number] }) {
  * the same event, set side by side. Grouping is by shared words, stated in
  * the footnote; nothing is rewritten.
  */
-export function Stories() {
+export function Stories({ limit = 8, more }: { limit?: number; more?: React.ReactNode }) {
   const feed = useFeed<StoriesData>("stories");
   const d = feed.data?.data;
   if (feed.isLoading) return <Skeleton rows={6} className="srf-card srf-pad" />;
   if (!d || d.stories.length === 0) return null;
   return (
     <div id="stories">
-      <Panel i={3} title={<>One event, <em className="italic">every framing</em></>} sub="The same story as newsrooms in different parts of the world headline it." actions={<LiveBadge at={feed.data?.at} fetching={feed.isFetching} />}>
+      <Panel i={3} title={<>One event, <em className="italic">every framing</em></>} sub="The same story as newsrooms in different parts of the world headline it." actions={<span className="flex items-center gap-2"><LiveBadge at={feed.data?.at} fetching={feed.isFetching} />{more}</span>}>
         <ol className="story-grid">
-          {d.stories.slice(0, 8).map((s) => (
+          {d.stories.slice(0, limit).map((s) => (
             <StoryCard key={s.tellings[0]!.url} s={s} />
           ))}
         </ol>

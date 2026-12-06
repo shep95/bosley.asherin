@@ -23,6 +23,21 @@ const ZONES: Record<string, string> = {
   "America/Los_Angeles": "US", "America/Havana": "CU", "America/Jamaica": "JM", "Australia/Sydney": "AU", "Australia/Melbourne": "AU", "Pacific/Auckland": "NZ",
 };
 
+/** The reader's own country when the device says it (time zone, then language), else null. */
+export function ownCountry(): string | null {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zone && ZONES[zone]) return ZONES[zone]!;
+    for (const tag of navigator.languages ?? [navigator.language]) {
+      const region = new Intl.Locale(tag).maximize().region;
+      if (region && countryByIso.has(region)) return region;
+    }
+  } catch {
+    /* an old browser */
+  }
+  return null;
+}
+
 export function homeCountry(): string {
   try {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;

@@ -46,6 +46,12 @@ describe("contrast (wcag 2.2)", () => {
     expect(ratio(over(token("ink-2"), scrim), scrim)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(over(token("ink-4"), scrim), scrim)).toBeGreaterThanOrEqual(3);
   });
+  it("the accent reads on black, and words read on the accent", () => {
+    expect(ratio(over(token("accent"), [0, 0, 0]), bg)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(over(token("accent"), [0, 0, 0]), streak)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(over(token("accent-ink"), [0, 0, 0]), over(token("accent"), [0, 0, 0]))).toBeGreaterThanOrEqual(7);
+  });
+
   it("words on the gold signal", () => {
     expect(ratio(over(token("gold-ink"), [0, 0, 0]), over(token("gold"), [0, 0, 0]))).toBeGreaterThanOrEqual(7);
   });

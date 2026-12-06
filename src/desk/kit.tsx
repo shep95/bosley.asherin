@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, RefreshCw, Search } from "lucide-react";
-import { useFeed, type NewsItem } from "./api";
+import { staleAt, useFeed, type NewsItem } from "./api";
 import { sidesFor, type Side } from "./sides";
 import { flag } from "./format";
 import { ago, since } from "./format";
@@ -132,13 +132,23 @@ export function Spark({ values, trend, className = "" }: { values: number[]; tre
   );
 }
 
+/**
+ * Three states, the same on every panel: live (a steady pulse), stale (the
+ * source failed and this is its last good answer: orange, slower, with the
+ * time it was read) and, by its absence, failed (the panel shows Unavailable).
+ */
 export function LiveBadge({ at, fetching, label = "live" }: { at?: string | number; fetching?: boolean; label?: string }) {
   const now = useSecond();
+  const stale = at != null && staleAt.has(String(at));
   return (
-    <span className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-foreground/70 font-mono whitespace-nowrap">
+    <span className={`live-badge inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] font-mono whitespace-nowrap ${stale ? "is-stale" : "text-foreground/70"}`} title={stale ? "The source is not answering right now; this is the last good answer it gave." : undefined}>
       <span className="live-dot" aria-hidden="true" />
-      {label}
-      {at != null && <span className="normal-case tracking-normal text-foreground/50">· {fetching ? "updating…" : `updated ${since(at, now)}`}</span>}
+      {stale ? "last good" : label}
+      {at != null && (
+        <span className="normal-case tracking-normal text-foreground/50">
+          · {fetching ? "updating…" : stale ? `read ${since(at, now)}, source down` : `updated ${since(at, now)}`}
+        </span>
+      )}
     </span>
   );
 }
@@ -287,6 +297,7 @@ export function Panel({
   className = "",
   pad = true,
   i = 0,
+  source,
 }: {
   title?: ReactNode;
   sub?: ReactNode;
@@ -295,6 +306,8 @@ export function Panel({
   className?: string;
   pad?: boolean;
   i?: number;
+  /** where the panel's figures come from: one line at its foot, the same place on every card */
+  source?: ReactNode;
 }) {
   return (
     <section className={`srf-card srf-reveal ${pad ? "srf-pad" : ""} ${className}`} style={{ "--i": i } as CSSProperties}>
@@ -308,6 +321,7 @@ export function Panel({
         </header>
       )}
       {children}
+      {source && <p className={`srf-source ${pad ? "" : "px-4 sm:px-6 pb-4"}`}>Source: {source}</p>}
     </section>
   );
 }

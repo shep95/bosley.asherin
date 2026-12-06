@@ -51,6 +51,11 @@
   --gold-ink: #100F0F;                  /* words on gold */
   --gold-line: #575653;
 
+  /* the one accent: bosley's old lamplight amber, for "you are here" and
+     "this is chosen" only. never for up/down (green/red) or stale (orange). */
+  --accent: #E1B363;
+  --accent-ink: #100F0F;               /* words on the accent */
+
   --danger: #D14D41;
   --ok: #879A39;
 

@@ -18,8 +18,9 @@
   --srf-ink: #CECDC3;
   --srf-ink-2: #B7B5AC;
   --srf-ink-3: #878580;
-  --srf-accent: #CECDC3;
-  --srf-accent-hi: #CECDC3;
+  --srf-accent: #E1B363;
+  --srf-accent-hi: #E1B363;
+  --srf-stale: #DA702C;
   --srf-good: #879A39;
   --srf-bad: #D14D41;
   --srf-warn: #D0A215;
@@ -975,3 +976,15 @@ button.srf-kpi:hover { border-color: var(--srf-line-strong); transform: translat
 .owners li { display: grid; grid-template-columns: minmax(120px, 1fr) 1.4fr; gap: 14px; padding: 6px 0; border-bottom: 1px solid rgb(206 205 195 / 0.07); font-size: 13px; }
 .owners li span:first-child { color: var(--srf-ink); }
 .owners li span:last-child { color: var(--srf-ink-2); }
+
+/* the name column stays in view while a wide table scrolls sideways (phones) */
+.srf-table th:first-child, .srf-table td:first-child { position: sticky; left: 0; z-index: 1; background: #1C1B1A; }
+.srf-table thead th:first-child { z-index: 2; }
+.wmap svg.is-zoomed { touch-action: none; cursor: grab; }
+.wmap-night { fill: #000; fill-opacity: 0.28; pointer-events: none; stroke: none; transition: d 1s; }
+.wmap path.wmap-home { stroke: var(--srf-accent); stroke-opacity: 0.7; stroke-width: 1.2; }
+.wmap-zoom { display: inline-flex; gap: 4px; }
+.wmap-zoom button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 4px; border: 1px solid var(--srf-line); background: var(--srf-surface); color: var(--srf-ink-2); }
+.wmap-zoom button:hover:not(:disabled) { color: var(--srf-ink); border-color: var(--srf-line-strong); }
+.wmap-zoom button:disabled { opacity: 0.35; }
+.srf-source { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--srf-line); font-size: 11.5px; line-height: 1.5; color: var(--srf-ink-3); }

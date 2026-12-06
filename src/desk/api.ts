@@ -14,9 +14,14 @@ export const POLL = Object.fromEntries(Object.entries(SOURCES).map(([k, v]) => [
 export interface FeedEnvelope<T> {
   ok: boolean;
   at: string;
+  /** the source failed, and this is its last good answer */
+  stale?: boolean;
   data: T;
   error?: string;
 }
+
+/** The read-times of answers the relay marked stale; LiveBadge looks its `at` up here. */
+export const staleAt = new Set<string>();
 
 export async function fetchFeed<T>(src: Source, params: Record<string, string> = {}): Promise<FeedEnvelope<T>> {
   const qs = new URLSearchParams({ src, ...params });
@@ -76,6 +81,7 @@ export function useFeed<T>(src: Source, params: Record<string, string> = {}, ena
     queryKey: ["feed", src, key],
     queryFn: async () => {
       const body = await fetchFeed<T>(src, params);
+      if (body.stale) staleAt.add(body.at);
       remember(src, key, body);
       return body;
     },

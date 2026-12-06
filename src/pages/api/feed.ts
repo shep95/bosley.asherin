@@ -50,7 +50,7 @@ const inflight = new Map<string, Promise<unknown>>();
  * ask at once. When an upstream fails, the last good answer is served for up
  * to a day (marked with the time it was read) instead of an error.
  */
-async function cached(key: string, ttl: number, load: () => Promise<unknown>): Promise<{ at: number; body: unknown }> {
+async function cached(key: string, ttl: number, load: () => Promise<unknown>): Promise<{ at: number; body: unknown; stale?: boolean }> {
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < ttl * 1000) return hit;
   let running = inflight.get(key);
@@ -70,7 +70,8 @@ async function cached(key: string, ttl: number, load: () => Promise<unknown>): P
     await running;
     return memo.get(key)!;
   } catch (e) {
-    if (hit && Date.now() - hit.at < 86_400_000) return hit;
+    // the upstream failed: serve the last good answer, and say that it is one
+    if (hit && Date.now() - hit.at < 86_400_000) return { ...hit, stale: true };
     throw e;
   }
 }
@@ -289,12 +290,14 @@ export const GET: APIRoute = async ({ url }) => {
   }
 
   try {
-    const { at, body } = await cached(key, ttl, load);
+    const { at, body, stale } = await cached(key, ttl, load);
     const shared = Object.hasOwn(SOURCES, src);
-    return json({ ok: true, at: new Date(at).toISOString(), data: body }, 200, {
-      "cache-control": shared ? `public, max-age=${Math.min(ttl, 30)}` : "private, no-store",
+    return json({ ok: true, at: new Date(at).toISOString(), ...(stale ? { stale: true } : {}), data: body }, 200, {
+      // a stale answer is kept only briefly, so the next reader gets the fresh one as soon as the source is back
+      "cache-control": stale ? "public, max-age=15" : shared ? `public, max-age=${Math.min(ttl, 30)}` : "private, no-store",
+      ...(stale && shared ? { "vercel-cdn-cache-control": "max-age=60" } : {}),
       // the cdn's own copy: fresh for the window, then served stale while one request refreshes it
-      ...(shared ? { "vercel-cdn-cache-control": `max-age=${ttl}, stale-while-revalidate=${Math.min(ttl * 20, 86_400)}, stale-if-error=86400` } : {}),
+      ...(shared && !stale ? { "vercel-cdn-cache-control": `max-age=${ttl}, stale-while-revalidate=${Math.min(ttl * 20, 86_400)}, stale-if-error=86400` } : {}),
     });
   } catch (e) {
     // "nothing to show" is an answer, not an outage: say so once and let the cdn keep it for a few minutes

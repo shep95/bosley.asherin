@@ -9,6 +9,10 @@ import { Atom, Castle, CircleDashed, Crown, PenTool, Radar, ScanEye, Ship } from
  *     the last thing you see — a signature, not a sign.
  */
 const year = new Date().getUTCFullYear();
+// the full footer (the way around, the partners, the wordmark) is the home page's signature;
+// every other page ends on one quiet line, so the page is the data, not the padding
+const full = (Astro.url.pathname.replace(/\/$/, "") || "/") === "/";
+const quick = [["today", "/"], ["global desk", "/global"], ["topics", "/tags"], ["about", "/about"], ["rules", "/rules"], ["privacy", "/privacy"], ["source status", "/status"]];
 const cols = [
   { title: "read", links: [["the writing", "/"], ["topics", "/tags"]] },
   { title: "global desk", links: [["the world, live", "/global"], ["charts, marked", "/global/charts"], ["world wealth", "/global/wealth"], ["every country's news", "/global/news"], ["livestreams", "/global/live"], ["markets & crypto", "/global/crypto"]] },
@@ -27,7 +31,8 @@ const partners = [
   { name: "Whiteboard", Icon: PenTool },
 ];
 ---
-<footer class="site-footer">
+<footer class:list={["site-footer", { slim: !full }]}>
+  {full && (<>
   <div class="wrap panel glass">
     <div class="about">
       <p class="eyebrow est">bosley · est. 2026 · an aureon software</p>
@@ -66,9 +71,14 @@ const partners = [
   </section>
 
   <div class="mark" aria-hidden="true"><span>Bosley</span></div>
+  </>)}
 
   <div class="wrap bottom">
-    <p>© {year} Bosley · an Aureon software · <a href="mailto:asher@bosley.app">asher@bosley.app</a></p>
+    {full ? (
+      <p>© {year} Bosley · an Aureon software · <a href="mailto:asher@bosley.app">asher@bosley.app</a></p>
+    ) : (
+      <p class="quick">© {year} Bosley · {quick.map(([label, href], k) => <>{k > 0 && " · "}<a href={href}>{label}</a></>)} · <span class="promise">no accounts, no ads, no tracking</span></p>
+    )}
     <a class="top" href="#main">back to top ↑</a>
   </div>
 </footer>
@@ -77,6 +87,9 @@ const partners = [
 <style>
   /* the top padding is the berth the header lands in when it docks (see Header.astro) */
   .site-footer { position: relative; margin-top: var(--s-6); overflow: hidden; padding-top: calc(52px + var(--s-3) + 14px + var(--s-2)); }
+  .site-footer.slim { padding-top: 0; margin-top: var(--s-7); }
+  .quick { line-height: 1.9; }
+  .promise { color: var(--ink-4); }
 
   .panel { display: grid; gap: var(--s-7); padding: clamp(var(--s-5), 4vw, var(--s-7)); border-radius: calc(var(--r-surface) + 6px); }
   @media (min-width: 52rem) { .panel { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--s-8); } }
