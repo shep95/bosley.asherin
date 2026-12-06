@@ -24,8 +24,15 @@ export async function fetchFeed<T>(src: Source, params: Record<string, string> =
   const type = res.headers.get("content-type") ?? "";
   if (!type.includes("json")) throw new Error("The live feed is not available on this host.");
   const body = (await res.json()) as FeedEnvelope<T>;
-  if (!res.ok || !body.ok) throw new Error(body.error || `feed ${res.status}`);
+  if (!res.ok || !body.ok) throw new FeedError(body.error || `feed ${res.status}`, res.status);
   return body;
+}
+
+/** A failed answer from the relay, with its status: 4xx means "don't ask again", 5xx means "try once more". */
+export class FeedError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
 }
 
 /*
@@ -83,7 +90,7 @@ export function useFeed<T>(src: Source, params: Record<string, string> = {}, ena
     refetchIntervalInBackground: false,
     staleTime: poll ? poll / 2 : 6 * 3_600_000,
     // an upstream that stumbles gets two more tries, 1.5 s then 4 s apart; a bad request gets none
-    retry: (n, e) => n < 2 && !/^feed 4\d\d$|unknown|query|country/.test(e instanceof Error ? e.message : ""),
+    retry: (n, e) => n < 2 && !(e instanceof FeedError && e.status >= 400 && e.status < 500) && !/^feed 4\d\d$|unknown|query|country/.test(e instanceof Error ? e.message : ""),
     retryDelay: (n) => (n === 0 ? 1500 : 4000),
   });
 }

@@ -14,7 +14,7 @@ import { readAll, saveSnap } from "../../lib/server/snapshots";
 import { govCountryOf } from "../../desk/gov";
 import { COUNTRIES } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
-import { fail, json } from "../../lib/server/http";
+import { NoData, fail, json } from "../../lib/server/http";
 
 /**
  * GET /api/feed?src=<source>[&wire=…][&q=…][&sc=…][&w=1d]
@@ -237,7 +237,7 @@ export const GET: APIRoute = async ({ url }) => {
       key = "infraworld";
       load = async () => {
         const [h, d] = await Promise.all([readAll<HostSnap>("host"), readAll<DnsSnap>("dns")]);
-        if (!h.length) throw new Error("no nation has been mapped yet");
+        if (!h.length) throw new NoData("no nation has been mapped yet");
         return worldView(h, d);
       };
       break;
@@ -297,6 +297,11 @@ export const GET: APIRoute = async ({ url }) => {
       ...(shared ? { "vercel-cdn-cache-control": `max-age=${ttl}, stale-while-revalidate=${Math.min(ttl * 20, 86_400)}, stale-if-error=86400` } : {}),
     });
   } catch (e) {
+    // "nothing to show" is an answer, not an outage: say so once and let the cdn keep it for a few minutes
+    if (e instanceof NoData) {
+      const shared = Object.hasOwn(SOURCES, src);
+      return json({ ok: false, error: e.message }, 404, shared ? { "cache-control": "public, max-age=60", "vercel-cdn-cache-control": "max-age=300" } : {});
+    }
     return json({ ok: false, error: e instanceof Error ? e.message : "upstream" }, 502);
   }
 };

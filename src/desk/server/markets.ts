@@ -4,6 +4,7 @@ import { GLOBAL, INDEXES, type Instrument } from "../markets";
 import { findMoves, type Bar, type Move } from "../moves";
 import { OUTLETS } from "../outlets";
 import { pressOf, pulseCounts, wire, type NewsItem } from "./feed-sources";
+import { NoData } from "../../lib/server/http";
 
 /**
  * Charts for the desk, each read from the nearest keyless public source
@@ -100,8 +101,8 @@ async function bisFx(area: string, cur: string): Promise<Series> {
 
 async function fxSeries(iso: string): Promise<Series & { code: string }> {
   const code = CURRENCY[iso];
-  if (!code) throw new Error("no currency on record for this country");
-  if (code === "USD") throw new Error(iso === "US" ? "the dollar is the yardstick: see the US dollar index" : "this country uses the US dollar");
+  if (!code) throw new NoData("no currency on record for this country");
+  if (code === "USD") throw new NoData(iso === "US" ? "the dollar is the yardstick: see the US dollar index" : "this country uses the US dollar");
   try {
     const s = await yahoo(`${code}=X`);
     // currencies trade round the clock: there is no open to gap at, and no session
@@ -187,7 +188,7 @@ export async function countryChart(iso: string, kind: "index" | "fx") {
   const load = () => (OUTLETS[iso]?.length ? pressOf(iso) : wire("business").then((w) => w.items));
   if (kind === "index") {
     const inst = INDEXES[iso];
-    if (!inst) throw new Error("no public stock index for this country");
+    if (!inst) throw new NoData("no public stock index for this country");
     const s = await yahoo(inst.sym);
     return shape(inst, s, await explain(findMoves(s.bars), `${inst.name} ${country} stocks`, load, whose));
   }
@@ -329,14 +330,21 @@ export async function health() {
   ];
   const checks = await Promise.all(
     targets.map(async ([group, name, url, headers]) => {
-      const t0 = Date.now();
-      try {
-        const res = await fetch(url, { headers: { "user-agent": BROWSER, accept: "*/*", ...headers }, signal: AbortSignal.timeout(9000) });
-        await res.body?.cancel();
-        return { group, name, ok: res.ok, ms: Date.now() - t0, note: res.ok ? null : `answered ${res.status}` };
-      } catch (e) {
-        return { group, name, ok: false, ms: Date.now() - t0, note: /timeout/i.test(String(e)) ? "did not answer in 9 seconds" : "could not be reached" };
-      }
+      // one blip is not an outage: a source is shown as down only when a second try, a moment later, fails too
+      const once = async () => {
+        const t0 = Date.now();
+        try {
+          const res = await fetch(url, { headers: { "user-agent": BROWSER, accept: "*/*", ...headers }, signal: AbortSignal.timeout(9000) });
+          await res.body?.cancel();
+          return { group, name, ok: res.ok, ms: Date.now() - t0, note: res.ok ? null : `answered ${res.status}` };
+        } catch (e) {
+          return { group, name, ok: false, ms: Date.now() - t0, note: /timeout/i.test(String(e)) ? "did not answer in 9 seconds" : "could not be reached" };
+        }
+      };
+      const first = await once();
+      if (first.ok || /9 seconds/.test(first.note ?? "")) return first;
+      await new Promise((r) => setTimeout(r, 1200));
+      return once();
     }),
   );
   return { checks, ok: checks.filter((c) => c.ok).length, total: checks.length };

@@ -88,14 +88,17 @@
 }
 
 /* ---- live numbers and flows ------------------------------------------ */
-.live-num { display: inline-flex; font-variant-numeric: tabular-nums lining-nums; transition: color 900ms var(--ease, ease), text-shadow 900ms; }
+/* the price itself stays neutral: only the digits that changed roll, with a
+   short tint that fades, so a number ticking every second never reads as
+   "down" while its 24h change says up. The direction lives in the Delta badge. */
+.live-num { display: inline-flex; font-variant-numeric: tabular-nums lining-nums; color: inherit; }
 .live-num > span { display: inline-block; }
-.live-num.flash-up { color: #879A39; text-shadow: 0 0 18px rgb(135 154 57 / 0.55); transition: none; }
-.live-num.flash-down { color: #D14D41; text-shadow: 0 0 18px rgb(209 77 65 / 0.5); transition: none; }
-.roll { animation: roll 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.roll-up { --from: 0.55em; }
-.roll-down { --from: -0.55em; }
+.roll { animation: roll 420ms cubic-bezier(0.22, 1, 0.36, 1) both, var(--tint) 600ms ease-out both; }
+.roll-up { --from: 0.55em; --tint: tint-up; }
+.roll-down { --from: -0.55em; --tint: tint-down; }
 @keyframes roll { from { opacity: 0; transform: translateY(var(--from)); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tint-up { from { color: #879A39; } to { color: inherit; } }
+@keyframes tint-down { from { color: #D14D41; } to { color: inherit; } }
 
 .flow-line { stroke-dasharray: 6 3; animation: flow 1.2s linear infinite; }
 .flow-line.is-down { stroke: #D14D41; filter: drop-shadow(0 0 6px rgb(209 77 65 / 0.45)); }

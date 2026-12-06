@@ -12,7 +12,11 @@ import Base from "../layouts/Base.astro";
   <section class="watch">
     <a class="back" href="/global/live">← every live newsroom</a>
     <div class="screen glass" data-screen>
-      <p class="hint" data-hint>choose a stream on the global desk's livestreams tab.</p>
+      <p class="hint" data-hint>finding the newsrooms on air…</p>
+    </div>
+    <div class="picker" data-picker hidden>
+      <p class="pick-head"><span data-pick-count>Pick up to four</span> <a class="go" data-go hidden href="/watch">watch →</a></p>
+      <ul class="pick-list" data-pick-list></ul>
     </div>
     <div class="meta">
       <h1 class="serif" data-title>Live news</h1>
@@ -31,6 +35,64 @@ import Base from "../layouts/Base.astro";
     .map((k) => { const [id, u] = k.split("."); const ch = channelById.get(id ?? ""); const url = ch?.urls[Number(u) || 0]; return ch && url ? { ch, url } : null; })
     .filter((x): x is NonNullable<typeof x> => x !== null)
     .slice(0, 4);
+
+  if (!picks.length) void showPicker();
+
+  /** No channel chosen: offer every newsroom answering right now, up to four at once. */
+  async function showPicker() {
+    const hint = document.querySelector<HTMLElement>("[data-hint]")!;
+    const box = document.querySelector<HTMLElement>("[data-picker]")!;
+    const list = document.querySelector<HTMLElement>("[data-pick-list]")!;
+    const go = document.querySelector<HTMLAnchorElement>("[data-go]")!;
+    const count = document.querySelector<HTMLElement>("[data-pick-count]")!;
+    let live: { id: string; u: number }[] = [];
+    try {
+      const res = await fetch("/api/feed?src=streams", { headers: { accept: "application/json" } });
+      const body = (await res.json()) as { ok: boolean; data?: { live: { id: string; u: number }[] } };
+      live = body.ok ? body.data?.live ?? [] : [];
+    } catch {
+      /* shown below */
+    }
+    const flag = (iso2: string) => (/^[A-Z]{2}$/.test(iso2) ? String.fromCodePoint(...[...iso2].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "");
+    const on = live.map((s) => ({ s, ch: channelById.get(s.id) })).filter((x) => x.ch);
+    if (!on.length) {
+      hint.textContent = "No newsroom's own stream is answering right now. Try again in a few minutes.";
+      return;
+    }
+    // nothing to play yet: the picker takes the screen's place instead of sitting under an empty box
+    document.querySelector<HTMLElement>("[data-screen]")!.hidden = true;
+    document.querySelector("[data-title]")!.textContent = `${on.length} newsrooms on air`;
+    document.querySelector("[data-sub]")!.textContent = "Straight from each broadcaster's own stream. Pick one to watch, or up to four side by side.";
+    const chosen: string[] = [];
+    const update = () => {
+      go.hidden = chosen.length === 0;
+      go.href = `/watch?c=${chosen.join(",")}`;
+      go.textContent = chosen.length > 1 ? `watch ${chosen.length} together →` : "watch →";
+      count.textContent = chosen.length ? `${chosen.length} of 4 chosen` : "Pick up to four";
+      for (const b of list.querySelectorAll<HTMLButtonElement>("button")) {
+        const picked = chosen.includes(b.dataset.key!);
+        b.setAttribute("aria-pressed", String(picked));
+        b.disabled = !picked && chosen.length >= 4;
+      }
+    };
+    for (const { s, ch } of on) {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.key = `${s.id}.${s.u}`;
+      b.textContent = `${flag(ch!.iso2)}  ${ch!.name}`;
+      b.addEventListener("click", () => {
+        const i = chosen.indexOf(b.dataset.key!);
+        if (i >= 0) chosen.splice(i, 1);
+        else if (chosen.length < 4) chosen.push(b.dataset.key!);
+        update();
+      });
+      li.append(b);
+      list.append(li);
+    }
+    update();
+    box.hidden = false;
+  }
 
   if (picks.length) {
     const screen = document.querySelector<HTMLElement>("[data-screen]")!;
@@ -120,7 +182,21 @@ import Base from "../layouts/Base.astro";
   .screen:is([data-count="2"], [data-count="3"], [data-count="4"]) :global(.cell) { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; }
   .screen :global(.tag) { position: absolute; left: 8px; top: 8px; margin: 0; padding: 3px 9px; border-radius: 3px; font-size: 11px; color: #100F0F; background: linear-gradient(180deg, #CECDC3, #CECDC3); pointer-events: none; }
   @media (max-width: 40rem) { .screen:is([data-count="2"], [data-count="3"], [data-count="4"]) { grid-template-columns: minmax(0, 1fr); } }
-  .hint { color: var(--ink-3); font-size: var(--t-sm); }
+  .hint { color: var(--ink-3); font-size: var(--t-sm); padding: 0 var(--s-4); text-align: center; }
+  .picker { margin-top: var(--s-4); }
+  .screen[hidden] { display: none; }
+  .watch:has(.screen[hidden]) .meta { order: -1; }
+  .watch { display: flex; flex-direction: column; }
+  .watch > .back { align-self: flex-start; }
+  .pick-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); font-size: var(--t-sm); color: var(--ink-2); }
+  .go { color: var(--ink); border: 1px solid var(--line, rgb(206 205 195 / 0.25)); border-radius: 6px; padding: 6px 12px; }
+  .go:hover { color: var(--gold-hi); }
+  .pick-list :global(li) { min-width: 0; }
+  .pick-list { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+  .pick-list :global(button) { width: 100%; text-align: left; padding: 8px 10px; border-radius: 6px; font-size: var(--t-sm); color: var(--ink-2); background: rgb(206 205 195 / 0.04); border: 1px solid rgb(206 205 195 / 0.12); cursor: pointer; }
+  .pick-list :global(button:hover:not(:disabled):not([aria-pressed="true"])) { color: var(--ink); border-color: rgb(206 205 195 / 0.3); }
+  .pick-list :global(button[aria-pressed="true"]) { color: #100F0F; background: #CECDC3; border-color: #CECDC3; }
+  .pick-list :global(button:disabled) { opacity: 0.4; cursor: not-allowed; }
   .meta { margin-top: var(--s-5); display: grid; gap: var(--s-2); }
   h1 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); }
   .sub { color: var(--ink-2); max-width: 70ch; }

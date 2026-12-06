@@ -401,7 +401,13 @@ function FitValue({ children }: { children: ReactNode }) {
     if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(fit);
     ro.observe(el);
-    return () => ro.disconnect();
+    // a number that counts up (TweenNumber, LiveNumber) grows inside a box of fixed width: refit as its text changes
+    let queued = 0;
+    const mo = new MutationObserver(() => {
+      if (!queued) queued = requestAnimationFrame(() => ((queued = 0), fit()));
+    });
+    mo.observe(el, { childList: true, characterData: true, subtree: true });
+    return () => (ro.disconnect(), mo.disconnect(), cancelAnimationFrame(queued));
   }, []);
   return (
     <span ref={ref} className="srf-kpi-value whitespace-nowrap">

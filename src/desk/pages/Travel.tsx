@@ -58,8 +58,11 @@ function Flights({ from, setFrom }: { from: string; setFrom: (v: string) => void
   const ports = useFeed<{ airports: Airport[] }>("travel", { kind: "airports" });
   const list = ports.data?.data.airports ?? [];
   const home = useMemo(homeCountry, []);
-  // start from the reader's own country when the airline flies there
-  const start = from || list.find((a) => a.iso2 === home)?.code || "";
+  // start from the reader's own country when the airline flies there; otherwise
+  // from its busiest base, so the page opens on real fares, never on an empty panel
+  const homePort = list.find((a) => a.iso2 === home)?.code;
+  const start = from || homePort || list.find((a) => a.code === "STN")?.code || list[0]?.code || "";
+  const fellBack = !from && !homePort && !!start;
   const feed = useFeed<{ fares: Fare[]; window: string[]; source: string }>("travel", { kind: "flights", from: start }, !!start);
   const [find, setFind] = useState("");
   const fares = (feed.data?.data.fares ?? []).filter((f) => !find.trim() || `${f.to} ${f.country}`.toLowerCase().includes(find.trim().toLowerCase()));
@@ -95,6 +98,11 @@ function Flights({ from, setFrom }: { from: string; setFrom: (v: string) => void
             <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="a city or country" />
           </label>
         </div>
+        {fellBack && (
+          <p className="text-[12.5px] text-foreground/60 mb-3">
+            Ryanair does not fly from {nameOf(home) || "your country"}, so this opens on {here?.name ?? "its busiest base"}. Choose any airport above, or see every airline of a country on the right.
+          </p>
+        )}
         {ports.isLoading || (start && feed.isLoading) ? (
           <Skeleton rows={10} />
         ) : ports.error ? (

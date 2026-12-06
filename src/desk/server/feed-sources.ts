@@ -578,20 +578,71 @@ async function wbCountries(): Promise<WbCountry[]> {
   return real;
 }
 
-async function wbIndicator(code: string): Promise<Map<string, { v: number; y: string }>> {
+type WbSeries = Map<string, { v: number; y: string }>;
+
+/**
+ * The last good read of each indicator. World Bank figures change about once
+ * a year, so a series read in the last day is kept, and an older one is still
+ * served when a fresh read fails (it is far better than an empty column).
+ */
+const seriesCache = new Map<string, { at: number; map: WbSeries }>();
+const SERIES_FRESH = 86_400_000;
+const SERIES_KEEP = 30 * 86_400_000;
+
+async function wbFetch(code: string): Promise<WbSeries> {
   const [, rows] = await getJson<[unknown, WbRow[] | null]>(
     `https://api.worldbank.org/v2/country/all/indicator/${code}?format=json&mrnev=1&per_page=20000`,
   );
-  const out = new Map<string, { v: number; y: string }>();
+  const out: WbSeries = new Map();
   for (const r of rows ?? []) if (r.value != null && r.countryiso3code) out.set(r.countryiso3code, { v: r.value, y: r.date });
+  // a series with no country at all is a failed read, not a fact about the world
+  if (out.size === 0) throw new Error(`api.worldbank.org ${code} came back empty`);
   return out;
 }
 
+/** One indicator for every country: cached, retried once, never silently empty. */
+export async function wbIndicator(code: string, fetchSeries: (code: string) => Promise<WbSeries> = wbFetch): Promise<WbSeries> {
+  const hit = seriesCache.get(code);
+  if (hit && Date.now() - hit.at < SERIES_FRESH) return hit.map;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const map = await fetchSeries(code);
+      seriesCache.set(code, { at: Date.now(), map });
+      return map;
+    } catch (e) {
+      if (attempt >= 1) {
+        if (hit && Date.now() - hit.at < SERIES_KEEP) return hit.map;
+        throw e;
+      }
+      await new Promise((r) => setTimeout(r, 700));
+    }
+  }
+}
+
+/** Run `jobs` with at most `limit` in flight: the World Bank refuses bursts. */
+async function pooled<T>(jobs: (() => Promise<T>)[], limit: number): Promise<T[]> {
+  const out = new Array<T>(jobs.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const i = next++;
+      out[i] = await jobs[i]!();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, jobs.length) }, worker));
+  return out;
+}
+
+/** Test hook: forget every cached World Bank series. */
+export const resetWbCache = () => seriesCache.clear();
+
 async function wbTable(indicators: Record<string, string>) {
   const keys = Object.keys(indicators);
-  const [countries, ...maps] = await Promise.all([
+  // a column that cannot be read fails the whole table, so the relay keeps
+  // serving the last good table instead of caching one with an empty column
+  const [countries, maps] = await Promise.all([
     wbCountries(),
-    ...keys.map((k) => wbIndicator(indicators[k]).catch(() => new Map<string, { v: number; y: string }>())),
+    pooled(keys.map((k) => () => wbIndicator(indicators[k]!)), 2),
   ]);
   return countries.map((c) => {
     const row: Record<string, unknown> = {

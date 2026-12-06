@@ -69,9 +69,9 @@ export default function Wealth() {
   return (
     <>
       <section className="srf-kpis" aria-label="the world">
-        <Kpi i={1} label="World equity wealth" value={<TweenNumber value={world.equity} format={exactUsd} />} foot={`≈ ${compactUsd(world.equity)} · listed companies · ${world.equityYear ?? "latest"}`} />
-        <Kpi i={2} label="World liquid wealth" value={<TweenNumber value={world.liquid} format={exactUsd} />} foot={`≈ ${compactUsd(world.liquid)} · broad money · ${world.liquidYear ?? "latest"}`} />
-        <Kpi i={3} label="World reserves" value={<TweenNumber value={world.reserves} format={exactUsd} />} foot={`≈ ${compactUsd(world.reserves)} · incl. gold · ${world.reservesYear ?? "latest"}`} />
+        <Kpi i={1} label="World equity wealth" value={<span title={exactUsd(world.equity)}><TweenNumber value={world.equity} format={compactUsd} /></span>} foot={`${exactUsd(world.equity)} · listed companies · ${world.equityYear ?? "latest"}`} />
+        <Kpi i={2} label="World liquid wealth" value={<span title={exactUsd(world.liquid)}><TweenNumber value={world.liquid} format={compactUsd} /></span>} foot={`${exactUsd(world.liquid)} · broad money · ${world.liquidYear ?? "latest"}`} />
+        <Kpi i={3} label="World reserves" value={<span title={exactUsd(world.reserves)}><TweenNumber value={world.reserves} format={compactUsd} /></span>} foot={`${exactUsd(world.reserves)} · incl. gold · ${world.reservesYear ?? "latest"}`} />
         <Kpi i={4} label="Per person on earth" value={<TweenNumber value={world.population ? (world.equity + world.liquid) / world.population : null} format={exactUsd} />} foot="equity + liquid, divided by everyone" />
       </section>
 
