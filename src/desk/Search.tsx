@@ -144,7 +144,7 @@ export function Search() {
             {all.map((h, i) => {
               const head = h.group !== last ? ((last = h.group), h.group) : null;
               return (
-                <li key={`${h.group}${h.href}${h.title}`} role="presentation">
+                <li key={`${h.group}${h.href}${h.title}`} role="presentation" className="search-row" style={{ "--k": Math.min(i, 12) } as React.CSSProperties}>
                   {head && <p className="search-group">{head}</p>}
                   <button type="button" id={`sr-${i}`} role="option" aria-selected={i === at} className="search-hit" onClick={() => go(h)} onPointerMove={() => setAt(i)}>
                     <span className="search-title">{h.title}</span>

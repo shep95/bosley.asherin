@@ -70,6 +70,11 @@ const { post } = Astro.props;
 
   .c-form { display: grid; gap: var(--s-3); border-top: 1px solid var(--hairline-strong); padding-top: var(--s-6); margin-top: var(--s-2); }
   .ink-wrap { position: relative; }
+  :global(.pow-line) { position: relative; height: 2px; margin: 6px 0 0; background: var(--hairline); border-radius: 2px; overflow: visible; }
+  :global(.pow-line span) { position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 200ms linear; border-radius: 2px; }
+  :global(.pow-line em) { position: absolute; right: 0; top: 6px; font-style: normal; font-size: var(--t-xs); font-family: var(--font-mono); color: var(--accent); opacity: 0; transition: opacity 400ms ease-out; }
+  :global(.pow-line.done em) { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { :global(.pow-line span), :global(.pow-line em) { transition: none; } }
   .ink-wrap textarea { display: block; }
   /* the ink line: fills under the words as they're written. a quiet sense of progress, never a nag */
   .ink { position: absolute; left: 1px; right: 1px; bottom: 0; height: 1px; background: var(--gold); transform-origin: left; transform: scaleX(var(--fill, 0)); transition: transform var(--d-fast) var(--ease); pointer-events: none; border-radius: 0 0 var(--r-control) var(--r-control); }

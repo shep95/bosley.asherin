@@ -256,3 +256,49 @@
 .live-badge.is-stale { color: var(--srf-stale); }
 .desk-root .live-badge.is-stale .live-dot { background: var(--srf-stale); }
 .desk-root .live-badge.is-stale .live-dot::after { background: rgb(218 112 44 / 0.55); animation-duration: 4s; }
+
+/* ---- motion (step 5): every animation plays once, 150–600 ms, ease-out, and stops for reduced motion ---- */
+.draw-in { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-in 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes draw-in { to { stroke-dashoffset: 0; } }
+.mark-in { animation: mark-in 260ms ease-out both; animation-delay: calc(620ms + var(--k, 0) * 40ms); }
+@keyframes mark-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.mc-mark.is-big path { animation: big-day 2.4s ease-in-out 1s 6; transform-box: fill-box; transform-origin: center; }
+@keyframes big-day { 50% { transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) {
+  .draw-in { animation: none; stroke-dashoffset: 0; }
+  .mark-in, .mc-mark.is-big path { animation: none; }
+}
+/* a light passing over the placeholder, left to right */
+.srf-shimmer { background: linear-gradient(90deg, rgb(206 205 195 / 0.05) 0%, rgb(206 205 195 / 0.11) 40%, rgb(206 205 195 / 0.05) 80%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .srf-shimmer { animation: none; } }
+.desk-groups .desk-tabs > a[aria-current="true"] { background: transparent !important; color: #100F0F !important; border-color: transparent !important; position: relative; z-index: 1; }
+.desk-groups .desk-tabs > a { position: relative; z-index: 1; }
+.desk-ind { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 4px; background: var(--srf-accent); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1); z-index: 0; }
+.route-enter.from-right { animation-name: route-in-right; }
+.route-enter.from-left { animation-name: route-in-left; }
+@keyframes route-in-right { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes route-in-left { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .desk-ind { transition: none; } }
+.search-dialog[open] { animation: search-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important; }
+@keyframes search-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+.search-dialog::backdrop { animation: fade-in 200ms ease-out both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.search-row { animation: fade-in 220ms ease-out both; animation-delay: calc(var(--k, 0) * 20ms); }
+@media (prefers-reduced-motion: reduce) { .search-dialog[open], .search-dialog::backdrop, .search-row { animation: none !important; } }
+.bell-ring { position: relative; }
+.bell-ring::after { content: ""; position: absolute; inset: -2px; border-radius: 999px; border: 1px solid #879A39; animation: bell 1.4s ease-out 1 both; }
+@keyframes bell { from { transform: scale(1); opacity: 1; } to { transform: scale(5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bell-ring::after { animation: none; display: none; } }
+/* a block, as it is mined, drops into the top of the list (React mounts only the new one) */
+.block-drop { animation: block-drop 420ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+@keyframes block-drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .block-drop { animation: none; } }
+.mempool-drain { animation: drain 700ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: left bottom; }
+@keyframes drain { 0% { opacity: 1; } 35% { opacity: 0.15; transform: scaleY(0.4); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mempool-drain { animation: none; } }
+.brief-line { transition: color 200ms; }
+.brief-line.is-now { color: var(--srf-ink); }
+.brief-word { background: rgb(225 179 99 / 0.28); color: var(--srf-ink); border-radius: 2px; padding: 0 1px; }
+.brief-src.is-now a { color: var(--srf-accent); text-shadow: 0 0 12px rgb(225 179 99 / 0.6); }
+.fly-flag { position: fixed; z-index: 100; width: 24px; height: 24px; font-size: 20px; line-height: 24px; text-align: center; pointer-events: none; }

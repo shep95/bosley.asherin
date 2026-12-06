@@ -70,7 +70,7 @@ const partners = [
     </div>
   </section>
 
-  <div class="mark" aria-hidden="true"><span>Bosley</span></div>
+  <div class="mark" aria-hidden="true"><span data-day-mark title="filled as far as the UTC day has gone">Bosley</span></div>
   </>)}
 
   <div class="wrap bottom">
@@ -83,6 +83,19 @@ const partners = [
   </div>
 </footer>
 
+
+<script>
+  // the wordmark fills, left to right, as far as the day has gone (UTC): almost nobody notices
+  const mark = document.querySelector<HTMLElement>("[data-day-mark]");
+  if (mark) {
+    const set = () => {
+      const n = new Date();
+      mark.style.setProperty("--day", `${(((n.getUTCHours() * 60 + n.getUTCMinutes()) / 1440) * 100).toFixed(1)}%`);
+    };
+    set();
+    window.setInterval(set, 60_000);
+  }
+</script>
 
 <style>
   /* the top padding is the berth the header lands in when it docks (see Header.astro) */
@@ -145,7 +158,10 @@ const partners = [
   .mark span {
     display: inline-block; padding: 0 0.14em; font-family: var(--font-display); font-weight: 700; letter-spacing: -0.07em;
     font-size: clamp(7rem, 26vw, 24rem); text-shadow: none;
-    background: linear-gradient(180deg, #CECDC3 0%, #CECDC3 30%, #CECDC3 55%, #575653 85%);
+    background:
+      linear-gradient(90deg, rgb(225 179 99 / 0.85) 0 var(--day, 0%), transparent var(--day, 0%)),
+      linear-gradient(180deg, #CECDC3 0%, #CECDC3 30%, #CECDC3 55%, #575653 85%);
+    background-blend-mode: multiply;
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
 

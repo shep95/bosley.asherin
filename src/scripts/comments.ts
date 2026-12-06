@@ -118,7 +118,21 @@ export function initComments(): void {
   text.addEventListener("input", onInput, { passive: true });
 
   // ── proof-of-work starts quietly the moment someone begins to write ──
-  const work = worker(post);
+  // a thin line under the box fills while the browser does its proof of work; then it says it is ready
+  const pow = document.createElement("p");
+  pow.className = "pow-line";
+  pow.setAttribute("aria-hidden", "true");
+  const bar = document.createElement("span");
+  const done = document.createElement("em");
+  pow.append(bar, done);
+  text.insertAdjacentElement("afterend", pow);
+  const work = worker(post, (share) => {
+    bar.style.transform = `scaleX(${share.toFixed(3)})`;
+    if (share >= 1) {
+      pow.classList.add("done");
+      done.textContent = isNamed ? "◆ signed and ready" : "ready";
+    }
+  });
   text.addEventListener("focus", () => { work.start().catch(() => {}); });
 
   // ── identity: anonymous by default; a name is a choice, signed by a key ──
@@ -183,6 +197,9 @@ export function initComments(): void {
       say(msg === "resting" ? "the conversation is resting for a moment. try again soon." : msg && msg !== "challenge" ? msg : "couldn't send that. try again.", "err");
     } finally {
       work.reset();
+      pow.classList.remove("done");
+      bar.style.transform = "scaleX(0)";
+      done.textContent = "";
       submit.disabled = false; submit.removeAttribute("aria-busy");
     }
   });

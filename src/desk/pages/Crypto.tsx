@@ -161,7 +161,8 @@ export default function Crypto() {
               <dl className="mt-5 grid grid-cols-2 gap-3 text-[13px]">
                 <div className="rounded-xl border border-foreground/[0.14] bg-foreground/[0.04] p-3">
                   <dt className="eyebrow !text-[9.5px]">mempool</dt>
-                  <dd className="mt-1 font-display text-[20px]">{int(ch.mempool.count)}</dd>
+                  {/* a new block takes transactions out of the queue: the figure drains and refills */}
+                  <dd key={ch.blocks[0]?.height} className="mt-1 font-display text-[20px] mempool-drain">{int(ch.mempool.count)}</dd>
                   <dd className="text-[11px] text-foreground/60">{compact(ch.mempool.vsize)} vB waiting</dd>
                 </div>
                 <div className="rounded-xl border border-foreground/[0.14] bg-foreground/[0.04] p-3">
@@ -181,7 +182,7 @@ export default function Crypto() {
           {ch ? (
             <ol className="stagger">
               {ch.blocks.slice(0, 8).map((b, i) => (
-                <li key={b.id} style={{ "--i": i } as React.CSSProperties} className="flex items-center justify-between py-2 border-b border-foreground/[0.1] last:border-0 text-[13px]">
+                <li key={b.id} style={{ "--i": i } as React.CSSProperties} className="block-drop flex items-center justify-between py-2 border-b border-foreground/[0.1] last:border-0 text-[13px]">
                   <span>
                     <span className="font-mono text-[#CECDC3]">#{int(b.height)}</span>
                     <span className="block text-[11.5px] text-foreground/60">{b.pool ?? "unknown pool"}</span>

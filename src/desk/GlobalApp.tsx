@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ComponentType, LazyExoticComponent, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MARKETS } from "./catalog";
@@ -128,6 +128,18 @@ function MarketsPill() {
   const [open, setOpen] = useState(false);
   const n = MARKETS.filter((m) => isOpen(m, now)).length;
   const box = useRef<HTMLDivElement>(null);
+  // an exchange's opening bell: the dot rings once, then rests
+  const was = useRef(n);
+  const [ring, setRing] = useState(false);
+  useEffect(() => {
+    if (n > was.current) {
+      setRing(true);
+      const id = window.setTimeout(() => setRing(false), 1600);
+      was.current = n;
+      return () => window.clearTimeout(id);
+    }
+    was.current = n;
+  }, [n]);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
@@ -143,7 +155,7 @@ function MarketsPill() {
   return (
     <div ref={box} className="relative">
       <button type="button" className="markets-pill" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className={`w-1.5 h-1.5 rounded-full ${n ? "bg-[#879A39] shadow-[0_0_8px_rgb(135_154_57/0.8)]" : "bg-foreground/30"}`} />
+        <span className={`w-1.5 h-1.5 rounded-full ${n ? "bg-[#879A39] shadow-[0_0_8px_rgb(135_154_57/0.8)]" : "bg-foreground/30"}${ring ? " bell-ring" : ""}`} />
         markets: {n} of {MARKETS.length} open
         <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
@@ -192,10 +204,20 @@ function WorldClocks() {
  */
 export default function GlobalApp({ path: initial, embedded = false }: { path: string; embedded?: boolean }) {
   const [path, setPath] = useState(initial);
+  // which way the reader moved along the desks: the new one slides in from that side
+  const [dir, setDir] = useState<"left" | "right" | null>(null);
+  const groupsRow = useRef<HTMLDivElement>(null);
+  const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
   const desk = DESKS.find((d) => d.to === path) ?? DESKS[0]!;
   const View = VIEWS[desk.to]!;
   const tabs = useRef<HTMLElement>(null);
   const main = useRef<HTMLDivElement>(null);
+  // the highlight under the sections slides to the chosen one
+  useLayoutEffect(() => {
+    const row = groupsRow.current;
+    const on = row?.querySelector<HTMLElement>('a[aria-current="true"]');
+    if (row && on) setInd({ x: on.offsetLeft, w: on.offsetWidth });
+  }, [desk.group]);
 
   // keep the chosen tab in sight on a narrow screen, without moving the page
   useEffect(() => {
@@ -220,6 +242,8 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     if (to === path) return;
+    const order = (p: string) => DESKS.findIndex((d) => d.to === p);
+    setDir(order(to) > order(path) ? "right" : "left");
     setPath(to);
     // chosen from far down a long desk: start the new one at its top, just under the tabs
     const el = main.current;
@@ -245,6 +269,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
     );
 
   const group = desk.group;
+
   const inGroup = DESKS.filter((d) => d.group === group && (!d.hidden || d.to === desk.to));
   const first = (g: Group) => DESKS.find((d) => d.group === g && !d.hidden)!.to;
   const sectionOf = (g: Group) => (g === group ? desk.to : first(g));
@@ -275,7 +300,8 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
         {/* two rows pinned under the header: the sections, then the desks of the chosen one */}
         <div className="max-w-[1320px] mx-auto px-4 sm:px-8 mt-4 desk-sticky sticky top-[64px] sm:top-[72px] z-30">
           <nav aria-label="sections" className="desk-groups hidden sm:block">
-            <div className="srf-seg desk-tabs backdrop-blur-2xl">
+            <div ref={groupsRow} className="srf-seg desk-tabs backdrop-blur-2xl relative">
+              {ind && <span className="desk-ind" aria-hidden="true" style={{ transform: `translateX(${ind.x}px)`, width: ind.w }} />}
               {GROUPS.map((g) => (
                 <a key={g.id} href={sectionOf(g.id)} aria-current={g.id === group ? "true" : undefined} onClick={choose(sectionOf(g.id))} onPointerEnter={() => preloadDesk(sectionOf(g.id))}>
                   {g.label}
@@ -302,7 +328,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
           )}
         </div>
 
-        <div key={desk.to} ref={main} className="srf-main route-enter !pt-5" role="region" aria-label={desk.label}>
+        <div key={desk.to} ref={main} className={`srf-main route-enter${dir ? ` from-${dir}` : ""} !pt-5`} role="region" aria-label={desk.label}>
           <Offline />
           <DeskBoundary>
             <Suspense fallback={<Skeleton rows={10} className="srf-card srf-pad" />}>

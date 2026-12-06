@@ -1,14 +1,27 @@
 ---
 import Base from "../layouts/Base.astro";
+// a faint grid of the earth (meridians and parallels), and one small dot drifting across it, looking for the page
+const meridians = Array.from({ length: 13 }, (_, k) => 40 + k * 70);
+const parallels = Array.from({ length: 7 }, (_, k) => 30 + k * 45);
 ---
 <Base path="/404" title="not here" description="this page doesn't exist." noindex>
   <section class="wrap lost">
+    <svg class="search-map" viewBox="0 0 920 330" aria-hidden="true">
+      {meridians.map((x) => <path d={`M ${x} 10 Q ${x + (x - 460) * 0.12} 165 ${x} 320`} class="grid" />)}
+      {parallels.map((y) => <line x1="20" x2="900" y1={y} y2={y} class="grid" />)}
+      <circle r="5" class="seeker" />
+    </svg>
     <p class="eyebrow reveal">404</p>
     <h1 class="hero-line reveal" data-i="1">this corner<br /><em>is empty.</em></h1>
     <p class="lede reveal" data-i="2">the page moved, or it was never here.</p>
-    <p class="reveal" data-i="3"><a class="btn" href="/">back to the writing</a></p>
+    <p class="reveal" data-i="3"><a class="btn" href="/">back to today</a> <a class="btn" href="/global">open the global desk</a></p>
   </section>
 </Base>
 <style>
-  .lost { padding: clamp(var(--s-8), 12vw, 10rem) 0 var(--s-8); display: grid; gap: var(--s-6); justify-items: start; }
+  .lost { padding: clamp(var(--s-7), 10vw, 8rem) 0 var(--s-8); display: grid; gap: var(--s-6); justify-items: start; }
+  .search-map { width: min(100%, 920px); height: auto; opacity: 0.9; }
+  .search-map .grid { fill: none; stroke: rgb(206 205 195 / 0.1); stroke-width: 1; }
+  .seeker { fill: var(--accent); filter: drop-shadow(0 0 8px rgb(225 179 99 / 0.8)); offset-path: path("M 60 220 C 200 60, 340 300, 470 150 S 720 40, 860 200 S 640 310, 420 260 S 120 120, 60 220"); animation: seek 18s ease-in-out 4 alternate both; }
+  @keyframes seek { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .seeker { animation: none; offset-distance: 40%; } }
 </style>

@@ -147,20 +147,26 @@ export function PulseList({ i = 1 }: { i?: number }) {
 export function Brief({ i = 2, more }: { i?: number; more?: ReactNode }) {
   const { feed, d, lines } = usePulse();
   const [speaking, setSpeaking] = useState(false);
+  // where the voice is: a character offset into the joined lines, from the speech engine's word boundaries
+  const [at, setAt] = useState<number | null>(null);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  const starts = lines.reduce<number[]>((acc, l, k) => (acc.push(k === 0 ? 0 : acc[k - 1]! + lines[k - 1]!.length + 1), acc), []);
+  const lineAt = at == null ? -1 : starts.reduce((found, s0, k) => (s0 <= at ? k : found), -1);
 
   const speak = () => {
     const synth = window.speechSynthesis;
     if (speaking) {
       synth.cancel();
       setSpeaking(false);
+      setAt(null);
       return;
     }
     const u = new SpeechSynthesisUtterance(lines.join(" "));
     u.rate = 1;
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
+    u.onboundary = (e) => setAt(e.charIndex);
+    u.onend = () => (setSpeaking(false), setAt(null));
+    u.onerror = () => (setSpeaking(false), setAt(null));
     synth.cancel();
     synth.speak(u);
     setSpeaking(true);
@@ -185,13 +191,23 @@ export function Brief({ i = 2, more }: { i?: number; more?: ReactNode }) {
       }
     >
       <ul className="grid gap-3">
-        {lines.map((l) => (
-          <li key={l} className="text-[14.5px] leading-relaxed text-foreground/90">{l}</li>
+        {lines.map((l, k) => (
+          <li key={l} className={`text-[14.5px] leading-relaxed text-foreground/90 brief-line${k === lineAt ? " is-now" : ""}`}>
+            {k === lineAt && at != null
+              ? // the word being spoken lights up, as lyrics do
+                l.split(/(\s+)/).reduce<{ out: React.ReactNode[]; pos: number }>((acc, part, j) => {
+                  const here = starts[k]! + acc.pos;
+                  acc.out.push(part.trim() && at >= here && at < here + part.length + 1 ? <mark key={j} className="brief-word">{part}</mark> : part);
+                  acc.pos += part.length;
+                  return acc;
+                }, { out: [], pos: 0 }).out
+              : l}
+          </li>
         ))}
       </ul>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-foreground/70">
-        {d.countries.slice(0, 4).flatMap((c) => c.top.slice(0, 1)).map((s) => (
-          <li key={s.url}>
+        {d.countries.slice(0, 4).flatMap((c) => c.top.slice(0, 1)).map((s, k) => (
+          <li key={s.url} className={lineAt === k + 1 ? "brief-src is-now" : "brief-src"}>
             <a className="side-more !ml-0" href={s.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">{s.source} ↗</a>
           </li>
         ))}

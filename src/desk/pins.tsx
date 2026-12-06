@@ -56,11 +56,42 @@ export function importPinsFromLink() {
   history.replaceState(null, "", `${location.pathname}${p.size ? `?${p}` : ""}`);
 }
 
+/**
+ * Pinning has a little weight: a small copy of the flag arcs from the button
+ * to where My desk lives (the desk link in the header), which bounces once.
+ */
+function flyFlag(iso: string, from: HTMLElement) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const target = document.querySelector<HTMLElement>('.site-header a[href="/global"]') ?? document.querySelector<HTMLElement>(".desk-title");
+  if (!target) return;
+  const a = from.getBoundingClientRect();
+  const b = target.getBoundingClientRect();
+  const el = document.createElement("span");
+  el.className = "fly-flag";
+  el.textContent = flag(iso);
+  el.style.left = `${a.left + a.width / 2 - 12}px`;
+  el.style.top = `${a.top + a.height / 2 - 12}px`;
+  document.body.append(el);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  el.animate(
+    [
+      { transform: "translate(0, 0) scale(1)", opacity: 1 },
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 80}px) scale(1.2)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 0.2 },
+    ],
+    { duration: 600, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+  ).onfinish = () => {
+    el.remove();
+    target.animate([{ transform: "none" }, { transform: "translateY(-4px)" }, { transform: "none" }], { duration: 300, easing: "ease-out" });
+  };
+}
+
 export function PinButton({ iso }: { iso: string }) {
   const { pins, toggle } = usePins();
   const on = pins.includes(iso);
   return (
-    <button type="button" className="pin-btn" aria-pressed={on} onClick={() => toggle(iso)} title={on ? "on my desk: tap to remove" : "keep on my desk"}>
+    <button type="button" className="pin-btn" aria-pressed={on} onClick={(e) => { if (!on) flyFlag(iso, e.currentTarget); toggle(iso); }} title={on ? "on my desk: tap to remove" : "keep on my desk"}>
       <Star /> {on ? "on my desk" : "add to my desk"}
     </button>
   );

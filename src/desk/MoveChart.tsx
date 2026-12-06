@@ -40,6 +40,7 @@ export function MoveChart({
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  const [seen, setSeen] = useState<Set<string>>(() => new Set());
   const compact = width < 520;
   const m = { t: 26, r: 14, b: 26, l: compact ? 52 : 66 };
   const iw = Math.max(40, width - m.l - m.r);
@@ -103,14 +104,14 @@ export function MoveChart({
             <text key={t.i} x={px(t.i)} y={height - 6} textAnchor="middle" className="mc-axis">{t.text}</text>
           ))}
           <path d={area} fill="url(#mc-fill)" />
-          <path d={path} className="mc-line" />
+          <path d={path} className="mc-line draw-in" pathLength={1} />
           {h && hover != null && (
             <g pointerEvents="none">
               <line x1={px(hover)} x2={px(hover)} y1={m.t} y2={m.t + ih} className="mc-cross" />
               <circle cx={px(hover)} cy={py(h[1])} r={4} className="mc-dot" />
             </g>
           )}
-          {moves.map((mv) => {
+          {moves.map((mv, k) => {
             const i = index.get(mv.t);
             if (i == null) return null;
             const up = mv.pct > 0;
@@ -126,7 +127,10 @@ export function MoveChart({
                 tabIndex={0}
                 aria-pressed={on}
                 aria-label={`${day(mv.t)}: ${up ? "jumped" : "dumped"} ${(Math.abs(mv.pct) * 100).toFixed(2)} percent, ${mv.when}`}
-                className={`mc-mark ${up ? "up" : "down"}${on ? " on" : ""}`}
+                // marks land after the line has drawn; a day of three normal days or more pulses until first looked at
+                className={`mc-mark mark-in ${up ? "up" : "down"}${on ? " on" : ""}${(mv as { sigmas?: number }).sigmas != null && (mv as { sigmas?: number }).sigmas! >= 3 && !seen.has(mv.t) ? " is-big" : ""}`}
+                style={{ "--k": k } as React.CSSProperties}
+                onPointerEnter={() => setSeen((s) => (s.has(mv.t) ? s : new Set(s).add(mv.t)))}
                 onClick={() => onSelect(on ? null : mv.t)}
                 onKeyDown={(e: KeyboardEvent<SVGGElement>) => {
                   if (e.key === "Enter" || e.key === " ") {

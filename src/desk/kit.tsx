@@ -343,7 +343,7 @@ export function Skeleton({ rows = 5, className = "" }: { rows?: number; classNam
   return (
     <div className={`space-y-3 ${className}`} aria-hidden="true">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-3.5 rounded-full bg-foreground/[0.06] animate-pulse" style={{ width: `${92 - ((i * 17) % 40)}%` }} />
+        <div key={i} className="h-3.5 rounded-full srf-shimmer" style={{ width: `${92 - ((i * 17) % 40)}%` }} />
       ))}
     </div>
   );
@@ -576,7 +576,7 @@ export function AreaChart({
               ) : (
                 <g key={s.label}>
                   <path d={`${line}L${px(s.points[s.points.length - 1][0])},${m.t + ih}L${px(s.points[0][0])},${m.t + ih}Z`} fill={`url(#g-${uid})`} />
-                  <path d={line} className="srf-line" />
+                  <path d={line} className="srf-line draw-in" pathLength={1} />
                 </g>
               );
             })}
@@ -790,6 +790,25 @@ export function SortTable<T>({
   const cur = Math.min(p, pages - 1);
   const visible = sorted.slice(cur * page, cur * page + page);
 
+  // re-sorting: each row slides from where it was to where it lands (first, last, invert, play)
+  const body = useRef<HTMLTableSectionElement>(null);
+  const tops = useRef(new Map<string, number>());
+  const sortSig = `${sort.key}:${sort.dir}`;
+  const lastSig = useRef(sortSig);
+  useLayoutEffect(() => {
+    const rows = [...(body.current?.querySelectorAll<HTMLTableRowElement>("tr[data-k]") ?? [])];
+    const next = new Map(rows.map((tr) => [tr.dataset.k!, tr.offsetTop]));
+    if (lastSig.current !== sortSig && !reducedMotion()) {
+      for (const tr of rows) {
+        const was = tops.current.get(tr.dataset.k!);
+        const now = next.get(tr.dataset.k!)!;
+        if (was != null && was !== now) tr.animate([{ transform: `translateY(${was - now}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+        else if (was == null) tr.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+      }
+    }
+    tops.current = next;
+    lastSig.current = sortSig;
+  });
   const exportRows = () => sorted.map((r) => Object.fromEntries(columns.map((c) => [c.label || c.key, c.value ? c.value(r) : c.sort ? c.sort(r) : nodeText(c.render(r))])));
   return (
     <>
@@ -856,10 +875,11 @@ export function SortTable<T>({
               })}
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={body}>
             {visible.map((r) => (
               <tr
                 key={rowKey(r)}
+                data-k={rowKey(r)}
                 className={`${onRow ? "cursor-pointer" : ""}${activeKey === rowKey(r) ? " is-active" : ""}`}
                 onClick={onRow ? () => onRow(r) : undefined}
               >
@@ -1041,9 +1061,9 @@ export function OwnerTag({ source }: { source: string }) {
   const o = ownerOf(source);
   if (!o) return null;
   return (
-    <a href="/methodology#ownership" className={`owner-tag is-${o}`} title={`${source}: ${o === "state" ? "run or editorially controlled by a government" : o === "state-funded" ? "paid for by a government, with stated editorial independence" : o === "public" ? "public-service broadcaster, independent by law or charter" : "privately owned"}. How these are assigned →`} onClick={(e) => e.stopPropagation()}>
+    <span className={`owner-tag is-${o}`} title={`${source}: ${o === "state" ? "run or editorially controlled by a government" : o === "state-funded" ? "paid for by a government, with stated editorial independence" : o === "public" ? "public-service broadcaster, independent by law or charter" : "privately owned"}. How these are assigned: /methodology#ownership`}>
       {OWNER_LABEL[o]}
-    </a>
+    </span>
   );
 }
 

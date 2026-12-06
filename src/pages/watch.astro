@@ -120,6 +120,10 @@ import Base from "../layouts/Base.astro";
         note.append(a);
       };
       cell.append(video, note);
+      // the tile you are listening to brightens; muted ones dim a little
+      const mark = () => cell.classList.toggle("is-quiet", picks.length > 1 && video.muted);
+      video.addEventListener("volumechange", mark);
+      mark();
       if (picks.length > 1) {
         const tag = document.createElement("p");
         tag.className = "tag";
@@ -175,7 +179,9 @@ import Base from "../layouts/Base.astro";
   .screen :global(video) { width: 100%; height: 100%; display: block; background: #000; object-fit: contain; }
   .screen :global(.note) { position: absolute; inset: auto 0 0 0; margin: 0; padding: 10px 14px; font-size: var(--t-sm); color: var(--ink); background: rgb(16 15 15 / 0.86); }
   .screen :global(.note a) { color: var(--gold-hi); }
-  .screen :global(.cell) { position: relative; width: 100%; height: 100%; min-height: 0; }
+  .screen :global(.cell) { position: relative; width: 100%; height: 100%; min-height: 0; transition: opacity 400ms ease-out, filter 400ms ease-out; }
+  .screen :global(.cell.is-quiet) { opacity: 0.72; filter: saturate(0.7); }
+  .screen :global(.cell.is-quiet:hover) { opacity: 0.9; }
   .screen[data-count="1"] :global(.cell) { grid-area: 1 / 1; }
   /* a wall: two side by side, three or four in a square */
   .screen:is([data-count="2"], [data-count="3"], [data-count="4"]) { aspect-ratio: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 6px; place-items: stretch; }

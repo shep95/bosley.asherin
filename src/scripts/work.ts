@@ -5,7 +5,7 @@ import { solve } from "../lib/pow";
  * starts quietly when someone begins to write and is usually done before they
  * finish, so publishing feels instant.
  */
-export function worker(target: string) {
+export function worker(target: string, onProgress?: (share: number) => void) {
   let job: Promise<{ challenge: string; nonce: string }> | null = null;
   let abort: AbortController | null = null;
   const start = () => {
@@ -18,7 +18,11 @@ export function worker(target: string) {
       const ch = (await res.json()) as { challenge?: unknown; bits?: unknown };
       // never spin on a malformed answer: a missing bit count would mean searching forever
       if (typeof ch.challenge !== "string" || typeof ch.bits !== "number" || ch.bits < 1 || ch.bits > 24) throw new Error("challenge");
-      return { challenge: ch.challenge, nonce: await solve(ch.challenge, ch.bits, { signal }) };
+      // the chance it would be found by now (2^bits tries expected): a fill that moves steadily, never backwards
+      const expected = 2 ** ch.bits;
+      const nonce = await solve(ch.challenge, ch.bits, { signal, onProgress: (tries) => onProgress?.(1 - Math.exp(-tries / expected)) });
+      onProgress?.(1);
+      return { challenge: ch.challenge, nonce };
     })();
     job.catch(() => { job = null; });
     return job;
