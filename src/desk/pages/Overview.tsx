@@ -1,6 +1,7 @@
 import { MyDesk } from "../pins";
 import { Brief, PulseList } from "../Pulse";
 import { Stories } from "../Stories";
+import { Quakes } from "../Quakes";
 import { lazy, Suspense, useMemo } from "react";
 import { Link } from "../nav";
 import { ArrowUpRight } from "lucide-react";
@@ -9,6 +10,7 @@ import { compactUsd, exact, exactUsd } from "../format";
 import { useLiveTicks } from "../live";
 import { Delta, Kpi, LiveBadge, LiveNumber, NewsList, Panel, TweenNumber, Skeleton, usePointerGlow } from "../kit";
 import { DESKS } from "../desks";
+import { ownershipMix } from "../ownership";
 
 const WorldMap = lazy(() => import("../WorldMap"));
 
@@ -90,10 +92,13 @@ export default function Overview() {
       <Stories />
 
       <div className="grid gap-[18px] lg:grid-cols-[1.35fr_1fr] items-start">
-        <Panel i={2} title="Top of the wire" sub={world.data ? `Straight from ${world.data.data.via}.` : "Straight from the newsrooms' own feeds."} actions={<LiveBadge at={world.data?.at} fetching={world.isFetching} />}>
+        <Panel i={2} title="Top of the wire" sub={world.data ? `Straight from ${world.data.data.via}. Who owns these voices: ${ownershipMix(world.data.data.items.slice(0, 30).map((n) => n.source)).map((m) => `${Math.round(m.share * 100)}% ${m.owner === "unknown" ? "unlabelled" : m.owner}`).join(", ")}.` : "Straight from the newsrooms' own feeds."} actions={<LiveBadge at={world.data?.at} fetching={world.isFetching} />}>
           <NewsList items={world.data?.data.items} loading={world.isLoading} error={world.error} onRetry={world.refetch} limit={9} lead />
         </Panel>
-        <PulseList i={3} />
+        <div className="grid gap-[18px]">
+          <PulseList i={3} />
+          <Quakes i={4} />
+        </div>
       </div>
 
       <div className="srf-cards3">

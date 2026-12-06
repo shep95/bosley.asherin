@@ -158,8 +158,16 @@ export interface Side {
   why: "named" | "other";
 }
 
+/**
+ * Words that mark a story with sides: conflict, dispute, politics, diplomacy,
+ * trade, law. A bank winning an award in four countries has no "other side";
+ * a border clash does. Without one of these, no side is offered.
+ */
+export const CONTESTED = /\b(war|wars|strike|strikes|attack\w*|kill\w*|dead|deaths?|troops?|military|army|missiles?|drones?|ceasefire|truce|peace|talks|negotiat\w*|sanction\w*|tariffs?|trade war|border|dispute\w*|clash\w*|protest\w*|coup|election\w*|vote|votes|president|prime minister|minister|government|parliament|summit|accus\w*|condemn\w*|warn\w*|threat\w*|deport\w*|refugees?|migrants?|hostages?|prisoners?|spy|espionage|nuclear|occupation|annex\w*|invasion|invade\w*|blockade|embargo|court|ruling|treaty|alliance|nato|un security council|crackdown|arrest\w*|jail\w*|regime|rebels?|insurgen\w*|militant\w*|separatist\w*)\b/i;
+
 /** The sides worth reading for one story, at most three, the other party first. */
 export function sidesFor(title: string, source: string): Side[] {
+  if (!CONTESTED.test(title)) return [];
   const home = HOME.get(source.toLowerCase());
   const inHeadline = named(title);
   const others: string[] = [];

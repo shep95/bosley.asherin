@@ -81,7 +81,9 @@ export function useFeed<T>(src: Source, params: Record<string, string> = {}, ena
     queryKey: ["feed", src, key],
     queryFn: async () => {
       const body = await fetchFeed<T>(src, params);
-      if (body.stale) staleAt.add(body.at);
+      // stale either way: the relay says its source failed, or the answer is older than twice the
+      // source's own window (a cache somewhere held it too long): the badge says so in orange
+      if (body.stale || Date.now() - Date.parse(body.at) > 2 * SOURCES[src].ttl * 1000 + 60_000) staleAt.add(body.at);
       remember(src, key, body);
       return body;
     },

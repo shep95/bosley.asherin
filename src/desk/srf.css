@@ -1044,3 +1044,19 @@ a:hover .viz-region { stroke: var(--srf-ink); stroke-width: 1; }
 .infra-steps li.is-now::before { content: "◐"; color: var(--srf-accent); animation: srf-spin 1.2s linear infinite; }
 @keyframes srf-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .infra-steps li.is-now::before { animation: none; } }
+.quake-row { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 8px 6px; border-radius: 6px; }
+.quake-row:hover { background: var(--srf-hover); }
+.quake-mag { display: grid; place-items: center; height: 34px; border-radius: 4px; font-family: var(--font-mono); font-size: 14px; color: var(--srf-ink); background: rgb(206 205 195 / 0.08); }
+.quake-mag.is-strong { background: rgb(218 112 44 / 0.25); color: #DA702C; }
+.quake-mag.is-major { background: rgb(209 77 65 / 0.3); color: #D14D41; }
+.owner-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; font-family: var(--font-mono); font-size: 9.5px; line-height: 15px; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 1px; border: 1px solid var(--srf-line-strong); color: var(--srf-ink-3); }
+.owner-tag.is-state { color: #DA702C; border-color: rgb(218 112 44 / 0.5); }
+.owner-tag.is-state-funded { color: #D0A215; border-color: rgb(208 162 21 / 0.45); }
+.owner-tag.is-public { color: #3AA99F; border-color: rgb(58 169 159 / 0.45); }
+.story-framed { padding: 0 6px; border-radius: 3px; font-family: var(--font-mono); font-size: 10.5px; color: var(--srf-accent); border: 1px solid rgb(225 179 99 / 0.45); }
+.story-own { background: rgb(225 179 99 / 0.18); color: var(--srf-ink); border-radius: 2px; padding: 0 1px; }
+.story-tellings.is-open > li { animation: fan-out 420ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--k, 0) * 45ms); transform-origin: left center; }
+@keyframes fan-out { from { opacity: 0; transform: translateY(-10px) rotate(-1.5deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .story-tellings.is-open > li { animation: none; } }
+.pulse-odd { margin-left: 6px; padding: 0 4px; border-radius: 3px; font-size: 10.5px; color: #100F0F; background: var(--srf-accent); }
+.srf-old { opacity: 0.55; }

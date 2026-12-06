@@ -24,6 +24,8 @@ import { CHANNELS } from "../streams";
  * from the browser, so this cannot be turned into an open proxy.
  */
 
+import { dayKey, remember } from "../../lib/server/history";
+
 const UA = "Mozilla/5.0 (compatible; BosleyGlobalDesk/2.0; +https://bosley.asherin.com)";
 const TIMEOUT = 9000;
 
@@ -210,6 +212,10 @@ export const WIRES: Record<string, [string, string, string?][]> = {
   ],
 };
 
+const OFF_TOPIC: Record<string, RegExp> = {
+  business: /\b(parent(?:ing|s)?|kids?|children|toddler|recipe|cook(?:ing)?|diet|sleep|wellness|workout|fitness|dating|wedding|celebrit(?:y|ies)|horoscope|vacation tips|travel tips|skincare|gift guide|best .{0,25} to buy|deals? of the day|sale on)\b/i,
+};
+
 export async function wire(name: string): Promise<{ items: NewsItem[]; via: string }> {
   const feeds = WIRES[name];
   if (!feeds) throw new Error("unknown wire");
@@ -246,6 +252,9 @@ export async function wire(name: string): Promise<{ items: NewsItem[]; via: stri
     }
     items = items.slice(0, 50);
   }
+  // a category wire keeps to its category: general feeds (CNBC's, the Guardian's) also carry
+  // parenting, travel and wellness pieces, which do not belong under "Money"
+  if (OFF_TOPIC[name]) items = items.filter((i) => !OFF_TOPIC[name]!.test(i.title));
   if (!items.length) throw new Error("no feed answered");
   const regions = new Set(feeds.map((f) => f[2]).filter(Boolean)).size;
   return { items, via: regions ? `${ok.length} newsrooms across ${regions} regions of the world, dealt in turn` : ok.join(" · ") };
@@ -815,6 +824,10 @@ export interface Story {
   /** one telling per newsroom, newest first */
   tellings: { title: string; url: string; source: string; published: string | null; iso2: string | null; region: string | null }[];
   regions: number;
+  /** hours from the first newsroom's telling to the latest */
+  spreadHours: number | null;
+  /** 0 = every newsroom used the same words, 1 = no two shared a word */
+  divergence: number | null;
 }
 
 /**
@@ -826,12 +839,18 @@ export function cluster(items: (NewsItem & { region?: string | null })[], minNew
   // a country's own name is counted as the country, not again as a shared word
   const isPlace = new Map<string, boolean>();
   const place = (w: string) => isPlace.get(w) ?? (isPlace.set(w, named(w).length > 0 || named(`${w}s`).length > 0), isPlace.get(w)!);
-  const rows = items.map((i) => ({ i, words: new Set([...keywords(i.title)].filter((w) => !place(w))), named: new Set(named(i.title)) }));
+  const rows = items.map((i) => {
+    const words = [...keywords(i.title)].filter((w) => !place(w));
+    // adjacent meaning words, in headline order
+    const order = i.title.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => words.includes(w));
+    const pairs = new Set(order.slice(1).map((w, k) => `${order[k]} ${w}`));
+    return { i, words: new Set(words), pairs, named: new Set(named(i.title)) };
+  });
   // rare words tell stories apart; a word in a tenth of all headlines tells nothing
   const seenIn = new Map<string, number>();
   for (const r of rows) for (const w of r.words) seenIn.set(w, (seenIn.get(w) ?? 0) + 1);
   const common = new Set([...seenIn].filter(([, n]) => n > Math.max(8, rows.length / 10)).map(([w]) => w));
-  const groups: { rows: typeof rows; words: Map<string, number> }[] = [];
+  const groups: { rows: typeof rows; words: Map<string, number>; pairs: Set<string> }[] = [];
   for (const r of rows) {
     let best: (typeof groups)[number] | null = null;
     let bestScore = 0;
@@ -840,7 +859,12 @@ export function cluster(items: (NewsItem & { region?: string | null })[], minNew
       // against the words at least a third of the group uses, so a group cannot drift
       for (const w of r.words) if (!common.has(w) && (g.words.get(w) ?? 0) * 3 >= g.rows.length) shared++;
       const sameCountry = g.rows.some((x) => [...x.named].some((c) => r.named.has(c)));
-      if ((shared >= 3 || (shared >= 2 && sameCountry)) && shared > bestScore) {
+      // two words side by side in both headlines ("interest rates", "peace talks") count double
+      for (const b of r.pairs) if (g.pairs.has(b)) shared++;
+      // the same event is reported within a day: a headline far in time from the group is another story
+      const t = r.i.published ? Date.parse(r.i.published) : null;
+      const near = t == null || g.rows.every((x) => !x.i.published || Math.abs(Date.parse(x.i.published) - t) <= 18 * 3_600_000);
+      if (near && (shared >= 3 || (shared >= 2 && sameCountry)) && shared > bestScore) {
         best = g;
         bestScore = shared;
       }
@@ -848,7 +872,8 @@ export function cluster(items: (NewsItem & { region?: string | null })[], minNew
     if (best) {
       best.rows.push(r);
       for (const w of r.words) best.words.set(w, (best.words.get(w) ?? 0) + 1);
-    } else groups.push({ rows: [r], words: new Map([...r.words].map((w) => [w, 1])) });
+      for (const b of r.pairs) best.pairs.add(b);
+    } else groups.push({ rows: [r], words: new Map([...r.words].map((w) => [w, 1])), pairs: new Set(r.pairs) });
   }
   return groups
     .map((g) => {
@@ -863,7 +888,20 @@ export function cluster(items: (NewsItem & { region?: string | null })[], minNew
       const counts = new Map<string, number>();
       for (const r of kept) for (const c of r.named) counts.set(c, (counts.get(c) ?? 0) + 1);
       const tellings = kept.map((r) => ({ title: r.i.title, url: r.i.url, source: r.i.source, published: r.i.published, iso2: homeOf(r.i.source), region: r.i.region ?? null }));
-      return { title: lead.i.title, about: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c]) => c), tellings, regions: new Set(tellings.map((t) => t.region).filter(Boolean)).size };
+      // how fast it spread: hours from the first newsroom to the latest in the group
+      const times = kept.map((r) => (r.i.published ? Date.parse(r.i.published) : NaN)).filter(Number.isFinite);
+      const spreadHours = times.length > 1 ? Math.round(((Math.max(...times) - Math.min(...times)) / 3_600_000) * 10) / 10 : null;
+      // how differently it is framed: 1 − the mean share of words each pair of headlines has in common
+      let sum = 0, pairsN = 0;
+      for (let a = 0; a < kept.length; a++)
+        for (let b = a + 1; b < kept.length; b++) {
+          const A = kept[a]!.words, B = kept[b]!.words;
+          const inter = [...A].filter((w) => B.has(w)).length;
+          const union = new Set([...A, ...B]).size;
+          if (union) { sum += inter / union; pairsN++; }
+        }
+      const divergence = pairsN ? Math.round((1 - sum / pairsN) * 100) / 100 : null;
+      return { title: lead.i.title, about: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c]) => c), tellings, regions: new Set(tellings.map((t) => t.region).filter(Boolean)).size, spreadHours, divergence };
     })
     .filter((s) => s.tellings.length >= minNewsrooms)
     .sort((a, b) => b.regions - a.regions || b.tellings.length - a.tellings.length)
@@ -884,7 +922,10 @@ export async function stories() {
       : [],
   );
   if (!pool.length) throw new Error("no feed answered");
-  return { stories: cluster(pool), read: pool.length, newsrooms: new Set(pool.map((i) => i.source)).size };
+  const result = { stories: cluster(pool), read: pool.length, newsrooms: new Set(pool.map((i) => i.source)).size };
+  // the day's clusters are kept (titles, sizes and scores only) for weekly recaps and "since your last visit"
+  await remember("stories", dayKey(), result.stories.map((s) => ({ title: s.title, about: s.about, newsrooms: s.tellings.length, regions: s.regions, divergence: s.divergence })), 60 * 60_000);
+  return result;
 }
 
 /* ============================================================ other side */
@@ -1121,4 +1162,39 @@ export async function streams() {
   const order = new Map(CHANNELS.map((c, i) => [c.id, i]));
   out.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   return { live: out, checked, total: CHANNELS.length };
+}
+
+/* ============================================================== hazards */
+
+interface QuakeFeature { id: string; properties: { mag: number; place: string; time: number; url: string; tsunami: number; alert: string | null; felt: number | null; sig: number }; geometry: { coordinates: [number, number, number] } }
+
+/**
+ * The earth this week, from the U.S. Geological Survey's own public feeds:
+ * every significant earthquake of the last seven days, and how many of
+ * magnitude 4.5 or more there were in the last day. No key.
+ */
+export async function quakes() {
+  const [sig, day] = await Promise.all([
+    getJson<{ features: QuakeFeature[] }>("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_week.geojson"),
+    getJson<{ features: QuakeFeature[] }>("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson").catch(() => ({ features: [] as QuakeFeature[] })),
+  ]);
+  const shape = (f: QuakeFeature) => ({
+    id: f.id,
+    mag: f.properties.mag,
+    place: f.properties.place,
+    time: new Date(f.properties.time).toISOString(),
+    url: f.properties.url,
+    tsunami: f.properties.tsunami === 1,
+    alert: f.properties.alert,
+    felt: f.properties.felt,
+    lon: f.geometry.coordinates[0],
+    lat: f.geometry.coordinates[1],
+    depthKm: f.geometry.coordinates[2],
+  });
+  return {
+    significant: sig.features.map(shape).sort((a, b) => b.time.localeCompare(a.time)),
+    strongToday: day.features.length,
+    strongest: day.features.map(shape).sort((a, b) => b.mag - a.mag)[0] ?? null,
+    source: "U.S. Geological Survey, earthquake.usgs.gov",
+  };
 }

@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, RefreshCw, Search } from "lucide-react";
 import { staleAt, useFeed, type NewsItem } from "./api";
+import { OWNER_LABEL, ownerOf } from "./ownership";
 import { sidesFor, type Side } from "./sides";
 import { flag } from "./format";
 import { ago, since } from "./format";
@@ -934,7 +935,7 @@ export function NewsList({
               <ArrowUpRight className="inline w-3.5 h-3.5 ml-1 -mt-0.5 text-foreground/0 group-hover:text-[hsl(var(--gold-mid))] transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
             <span className="text-[11px] font-mono text-foreground/35 whitespace-nowrap pt-0.5">{ago(n.published)}</span>
-            <span className="col-span-2 mt-1 text-[11.5px] uppercase tracking-[0.14em] text-foreground/70 truncate">{n.source}</span>
+            <span className="col-span-2 mt-1 text-[11.5px] uppercase tracking-[0.14em] text-foreground/70 truncate">{n.source}<OwnerTag source={n.source} /></span>
           </a>
           <OtherSides item={n} />
         </li>
@@ -1019,5 +1020,28 @@ function OtherSide({ side, q }: { side: Side; q: string }) {
         </>
       )}
     </div>
+  );
+}
+
+/** Who owns the voice: a small tag after a newsroom's name (state, state-funded, public, private); nothing when unknown. */
+export function OwnerTag({ source }: { source: string }) {
+  const o = ownerOf(source);
+  if (!o) return null;
+  return (
+    <a href="/methodology#ownership" className={`owner-tag is-${o}`} title={`${source}: ${o === "state" ? "run or editorially controlled by a government" : o === "state-funded" ? "paid for by a government, with stated editorial independence" : o === "public" ? "public-service broadcaster, independent by law or charter" : "privately owned"}. How these are assigned →`} onClick={(e) => e.stopPropagation()}>
+      {OWNER_LABEL[o]}
+    </a>
+  );
+}
+
+/** A figure with the year it describes: more than three years old, it is dimmed and says so. */
+export function Aged({ year, children }: { year?: string | number | null; children: ReactNode }) {
+  const y = Number(year);
+  const old = Number.isFinite(y) && y > 1900 && y < new Date().getUTCFullYear() - 3;
+  return (
+    <span className={old ? "srf-old" : undefined} title={old ? `From ${y}: more than three years old, the latest this country has reported` : undefined}>
+      {children}
+      {year ? <span className="srf-dim"> · {year}{old ? " (old)" : ""}</span> : null}
+    </span>
   );
 }

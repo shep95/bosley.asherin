@@ -5,10 +5,12 @@ import { countryByIso } from "./catalog";
 import { ago, flag } from "./format";
 import { LiveBadge, Panel, Skeleton } from "./kit";
 import { ShareButton } from "./share";
+import { keywords } from "./sides";
+import { OwnerTag } from "./kit";
 
 interface Telling { title: string; url: string; source: string; published: string | null; iso2: string | null; region: string | null }
 interface StoriesData {
-  stories: { title: string; about: string[]; tellings: Telling[]; regions: number }[];
+  stories: { title: string; about: string[]; tellings: Telling[]; regions: number; spreadHours?: number | null; divergence?: number | null }[];
   read: number;
   newsrooms: number;
 }
@@ -18,6 +20,17 @@ const nameOf = (iso: string) => countryByIso.get(iso)?.name ?? (iso === "HK" ? "
 function StoryCard({ s }: { s: StoriesData["stories"][number] }) {
   const [open, setOpen] = useState(false);
   const shown = open ? s.tellings : s.tellings.slice(0, 3);
+  // the words most tellings share stay plain; each newsroom's own words stand out when opened
+  const common = (() => {
+    const tally = new Map<string, number>();
+    for (const t of s.tellings) for (const w of keywords(t.title)) tally.set(w, (tally.get(w) ?? 0) + 1);
+    return new Set([...tally].filter(([, n]) => n * 2 >= s.tellings.length).map(([w]) => w));
+  })();
+  const mark = (title: string) =>
+    title.split(/(\s+)/).map((part, k) => {
+      const w = [...keywords(part)][0];
+      return w && !common.has(w) ? <mark key={k} className="story-own">{part}</mark> : part;
+    });
   return (
     <li className="story">
       <p className="story-meta">
@@ -28,19 +41,24 @@ function StoryCard({ s }: { s: StoriesData["stories"][number] }) {
         ))}
         <span>
           {s.tellings.length} newsrooms{s.regions > 1 ? ` · ${s.regions} regions` : ""}
+          {s.spreadHours != null && s.spreadHours > 0 ? ` · spread over ${s.spreadHours < 1 ? "under an hour" : `${Math.round(s.spreadHours)}h`}` : ""}
         </span>
+        {s.divergence != null && s.divergence >= 0.8 && (
+          <span className="story-framed" title={`On average two of these headlines share only ${Math.round((1 - s.divergence) * 100)}% of their words`}>framed very differently</span>
+        )}
       </p>
       <p className="story-title">{s.title}</p>
-      <ul className="story-tellings">
-        {shown.map((t) => (
-          <li key={t.url}>
+      <ul className={`story-tellings${open ? " is-open" : ""}`}>
+        {shown.map((t, k) => (
+          <li key={t.url} style={{ "--k": k } as React.CSSProperties}>
             <a href={t.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer" onClick={readHere({ url: t.url, title: t.title, source: t.source })}>
               <span className="story-src">
                 {t.iso2 && <span aria-hidden="true">{flag(t.iso2)} </span>}
                 {t.source}
+                <OwnerTag source={t.source} />
                 {t.published && <span className="story-ago"> · {ago(t.published)}</span>}
               </span>
-              <span className="story-line">{t.title}</span>
+              <span className="story-line">{open ? mark(t.title) : t.title}</span>
             </a>
           </li>
         ))}

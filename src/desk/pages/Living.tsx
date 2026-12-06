@@ -3,7 +3,7 @@ import { useFeed, type CountryRow } from "../api";
 import { deskRegion, REGIONS, type Region } from "../catalog";
 import { exact, exactUsd, flag, median, pct } from "../format";
 import { Scatter } from "../viz";
-import { BarList, Kpi, Panel, Skeleton, SortTable, Unavailable, type Column } from "../kit";
+import { Aged, BarList, Kpi, Panel, Skeleton, SortTable, Unavailable, type Column } from "../kit";
 
 type Row = CountryRow & { desk: Region };
 type View = "cheap" | "safe" | "both";
@@ -46,8 +46,8 @@ export default function Living() {
   const columns: Column<(typeof scored)[number]>[] = [
     { key: "name", label: "Country", sort: (r) => r.name, render: (r) => <><span className="srf-name-t"><span className="mr-2">{flag(r.iso2)}</span>{r.name}</span><span className="srf-end">{r.desk}</span></> },
     { key: "both", label: "Overall", right: true, sort: (r) => r.both, render: (r) => (r.both == null ? <span className="srf-dim">—</span> : <span className={view === "both" ? "srf-strong" : ""}>{exact(r.both * 100, 1)}</span>) },
-    { key: "priceLevel", label: "Price level", right: true, sort: (r) => n(r, "priceLevel"), render: (r) => (n(r, "priceLevel") == null ? <span className="srf-dim">—</span> : <span className={view === "cheap" ? "srf-strong" : ""}>{exact(n(r, "priceLevel"), 3)}<span className="srf-dim"> · {String(r["priceLevelYear"] ?? "")}</span></span>) },
-    { key: "homicides", label: "Homicides / 100k", right: true, sort: (r) => n(r, "homicides"), render: (r) => (n(r, "homicides") == null ? <span className="srf-dim">—</span> : <span className={view === "safe" ? "srf-strong" : ""}>{exact(n(r, "homicides"), 2)}<span className="srf-dim"> · {String(r["homicidesYear"] ?? "")}</span></span>) },
+    { key: "priceLevel", label: "Price level", right: true, sort: (r) => n(r, "priceLevel"), render: (r) => (n(r, "priceLevel") == null ? <span className="srf-dim">—</span> : <span className={view === "cheap" ? "srf-strong" : ""}><Aged year={String(r["priceLevelYear"] ?? "")}>{exact(n(r, "priceLevel"), 3)}</Aged></span>) },
+    { key: "homicides", label: "Homicides / 100k", right: true, sort: (r) => n(r, "homicides"), render: (r) => (n(r, "homicides") == null ? <span className="srf-dim">—</span> : <span className={view === "safe" ? "srf-strong" : ""}><Aged year={String(r["homicidesYear"] ?? "")}>{exact(n(r, "homicides"), 2)}</Aged></span>) },
     { key: "incomePpp", label: "Income per person (PPP)", right: true, sort: (r) => n(r, "incomePpp"), render: (r) => exactUsd(n(r, "incomePpp")) },
     { key: "inflation", label: "Inflation", right: true, sort: (r) => n(r, "inflation"), render: (r) => pct(n(r, "inflation"), 2) },
   ];

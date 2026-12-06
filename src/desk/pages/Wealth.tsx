@@ -3,7 +3,7 @@ import { useFeed, type CountryRow, type WealthData } from "../api";
 import { deskRegion, REGIONS, type Region } from "../catalog";
 import { compactUsd, exactUsd, flag, pct } from "../format";
 import { ValueMap } from "../viz";
-import { BarList, Donut, Kpi, Panel, Skeleton, SortTable, TweenNumber, Unavailable, type Column } from "../kit";
+import { Aged, BarList, Donut, Kpi, Panel, Skeleton, SortTable, TweenNumber, Unavailable, type Column } from "../kit";
 
 type Row = CountryRow & { desk: Region; liquid: number | null };
 type Measure = "equity" | "liquid" | "reserves";
@@ -57,8 +57,8 @@ export default function Wealth() {
         </>
       ),
     },
-    { key: "equity", label: "Equity wealth", right: true, sort: (r) => n(r, "equity"), render: (r) => (n(r, "equity") == null ? <span className="srf-dim">—</span> : <span className={measure === "equity" ? "srf-strong" : ""}>{exactUsd(n(r, "equity"))}<span className="srf-dim"> · {r.equityYear}</span></span>) },
-    { key: "liquid", label: "Liquid wealth", right: true, sort: (r) => n(r, "liquid"), render: (r) => (n(r, "liquid") == null ? <span className="srf-dim">—</span> : <span className={measure === "liquid" ? "srf-strong" : ""}>{exactUsd(n(r, "liquid"))}<span className="srf-dim"> · {r.liquidYear}</span></span>) },
+    { key: "equity", label: "Equity wealth", right: true, sort: (r) => n(r, "equity"), render: (r) => (n(r, "equity") == null ? <span className="srf-dim">—</span> : <span className={measure === "equity" ? "srf-strong" : ""}><Aged year={r.equityYear as string}>{exactUsd(n(r, "equity"))}</Aged></span>) },
+    { key: "liquid", label: "Liquid wealth", right: true, sort: (r) => n(r, "liquid"), render: (r) => (n(r, "liquid") == null ? <span className="srf-dim">—</span> : <span className={measure === "liquid" ? "srf-strong" : ""}><Aged year={r.liquidYear as string}>{exactUsd(n(r, "liquid"))}</Aged></span>) },
     { key: "reserves", label: "Reserves", right: true, sort: (r) => n(r, "reserves"), render: (r) => (n(r, "reserves") == null ? <span className="srf-dim">—</span> : <span className={measure === "reserves" ? "srf-strong" : ""}>{exactUsd(n(r, "reserves"))}</span>) },
     { key: "share", label: "Share of world", right: true, sort: (r) => n(r, measure), render: (r) => (n(r, measure) != null && total ? pct((n(r, measure)! / total) * 100, 2) : "—") },
     { key: "perHead", label: "Per person", right: true, sort: (r) => (n(r, measure) != null && n(r, "population") ? n(r, measure)! / n(r, "population")! : null), render: (r) => (n(r, measure) != null && n(r, "population") ? exactUsd(n(r, measure)! / n(r, "population")!) : "—") },

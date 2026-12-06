@@ -33,6 +33,7 @@ export const SOURCES = {
   infradns: { ttl: 21600, poll: 0 },
   infraworld: { ttl: 1800, poll: 0 },
   entity: { ttl: 21600, poll: 0 },
+  quakes: { ttl: 600, poll: 600 },
 } as const;
 
 export type Source = keyof typeof SOURCES;

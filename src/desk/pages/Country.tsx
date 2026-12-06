@@ -5,7 +5,7 @@ import { useFeed, type CountryRow, type NewsData, type WealthData } from "../api
 import { COUNTRIES, countryByIso } from "../catalog";
 import { CURRENCY } from "../currencies";
 import { compact, compactUsd, exact, exactUsd, flag, pct } from "../format";
-import { NewsList, Panel, Skeleton } from "../kit";
+import { Aged, NewsList, Panel, Skeleton } from "../kit";
 import { INDEXES } from "../markets";
 import { useSearchParams } from "../nav";
 import { OUTLETS } from "../outlets";
@@ -164,7 +164,7 @@ export default function Country() {
                   const cell = (set: (typeof rows)["a"] | null) => {
                     const v = num(set?.[f.from], f.key);
                     const y = yr(set?.[f.from], f.yearKey ?? f.key);
-                    return v == null ? <span className="srf-dim">not reported</span> : <>{f.show(v)}{y && <span className="srf-dim"> · {y}</span>}</>;
+                    return v == null ? <span className="srf-dim">not reported</span> : <Aged year={y}>{f.show(v)}</Aged>;
                   };
                   return (
                     <tr key={f.label}>
