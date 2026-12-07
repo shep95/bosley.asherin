@@ -1,10 +1,10 @@
-import { cleanName, cleanText, cleanTitle, MAX_POST } from "../lib/validate";
+import { cleanName, cleanText, cleanTitle, MAX_POST, titleFromText } from "../lib/validate";
 import { load, save, forget } from "./local";
 import { myTag, sign, signedMessage } from "./identity";
 import { worker } from "./work";
 
 interface PublicPost { id: string; key: string; title: string; text: string; name: string | null; tag: string | null; at: string }
-type Draft = { title: string; text: string };
+type Draft = { text: string };
 
 let ready = false;
 
@@ -15,14 +15,12 @@ export function openComposer(opener?: HTMLElement | null): void {
   if (!ready) { wire(dialog); ready = true; }
   if (dialog.open) return;
   dialog.showModal();
-  const title = dialog.querySelector<HTMLInputElement>("#w-title")!;
-  (title.value ? dialog.querySelector<HTMLTextAreaElement>("#w-text")! : title).focus();
+  dialog.querySelector<HTMLTextAreaElement>("#w-text")!.focus();
   dialog.addEventListener("close", () => opener?.focus(), { once: true });
 }
 
 function wire(dialog: HTMLDialogElement): void {
   const form = dialog.querySelector<HTMLFormElement>("[data-w-form]")!;
-  const title = form.querySelector<HTMLInputElement>("#w-title")!;
   const text = form.querySelector<HTMLTextAreaElement>("#w-text")!;
   const named = form.querySelector<HTMLElement>("[data-w-named]")!;
   const nameInput = form.querySelector<HTMLInputElement>("#w-name")!;
@@ -39,10 +37,10 @@ function wire(dialog: HTMLDialogElement): void {
   const say = (msg: string, kind: "" | "ok" | "err" = "") => { status.textContent = msg; status.className = `w-status ${kind}`; };
 
   // a draft survives a closed panel or a reload, on this device only
-  const draft = load<Draft>("draft", { title: "", text: "" });
-  title.value = draft.title; text.value = draft.text;
+  const draft = load<Draft>("draft", { text: "" });
+  text.value = draft.text;
   let saveTimer = 0;
-  const keep = () => { clearTimeout(saveTimer); saveTimer = window.setTimeout(() => save("draft", { title: title.value, text: text.value }), 250); };
+  const keep = () => { clearTimeout(saveTimer); saveTimer = window.setTimeout(() => save("draft", { text: text.value }), 250); };
 
   const count = () => {
     const n = text.value.length;
@@ -53,7 +51,6 @@ function wire(dialog: HTMLDialogElement): void {
   };
   count();
   const onInput = () => { keep(); count(); if (status.classList.contains("err")) say(""); work.start().catch(() => {}); };
-  title.addEventListener("input", onInput, { passive: true });
   text.addEventListener("input", onInput, { passive: true });
 
   // anonymous by default; a name is a choice, and a key signs it
@@ -78,10 +75,10 @@ function wire(dialog: HTMLDialogElement): void {
     e.preventDefault();
     if (busy) return;
     // the same rules the server applies, so what is signed is exactly what is stored
-    const t = cleanTitle(title.value);
-    if (!t.ok) { say(t.error, "err"); title.focus(); return; }
     const body = cleanText(text.value, MAX_POST, 3);
     if (!body.ok) { say(body.error, "err"); text.focus(); return; }
+    const t = cleanTitle(titleFromText(body.text));
+    if (!t.ok) { say(t.error, "err"); text.focus(); return; }
     const nm = cleanName(signing ? nameInput.value : "");
     if (!nm.ok) { say(nm.error, "err"); nameInput.focus(); return; }
     if (signing && !nm.name) { say("add a name, or post anonymously.", "err"); nameInput.focus(); return; }
@@ -106,7 +103,7 @@ function wire(dialog: HTMLDialogElement): void {
         save("mine-posts", mine);
       }
       clearTimeout(saveTimer);
-      title.value = ""; text.value = "";
+      text.value = "";
       forget("draft");
       say("published. taking you there…", "ok");
       location.assign(`/v/${data.post.key}`);
@@ -118,5 +115,5 @@ function wire(dialog: HTMLDialogElement): void {
     }
   });
 
-  window.addEventListener("pagehide", () => { save("draft", { title: title.value, text: text.value }); work.cancel(); });
+  window.addEventListener("pagehide", () => { save("draft", { text: text.value }); work.cancel(); });
 }

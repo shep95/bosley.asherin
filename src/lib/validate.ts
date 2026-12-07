@@ -38,6 +38,19 @@ export function cleanTitle(input: unknown): { ok: true; title: string } | { ok: 
   return { ok: true, title: t };
 }
 
+/** a title made from a post's own words, now that the composer has no title box:
+    the first line, cut at a word near 60 characters, at least 3 characters. */
+export function titleFromText(text: string): string {
+  const line = (text.split("\n").find((l) => l.trim()) ?? "").replace(/\s+/g, " ").trim();
+  let t = line;
+  if (t.length > 60) {
+    const cut = t.slice(0, 60);
+    const sp = cut.lastIndexOf(" ");
+    t = (sp > 30 ? cut.slice(0, sp) : cut).replace(/[\s.,;:!?-]+$/, "") + "…";
+  }
+  return t.length >= 3 ? t : "a note";
+}
+
 export function cleanName(input: unknown): { ok: true; name: string | null } | { ok: false; error: string } {
   if (input === undefined || input === null || input === "") return { ok: true, name: null };
   if (typeof input !== "string") return { ok: false, error: "names are text." };

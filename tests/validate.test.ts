@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanName, cleanText, COMMENT_ID, SLUG } from "../src/lib/validate";
+import { cleanName, cleanText, cleanTitle, COMMENT_ID, SLUG, titleFromText } from "../src/lib/validate";
 import { ulid } from "../src/lib/server/ulid";
 import { allow } from "../src/lib/server/ratelimit";
 
@@ -56,4 +56,15 @@ describe("rate limit", () => {
     expect(r.retryAfter).toBeGreaterThan(0);
     expect(allow(k, 5, 60_000, 70_000).ok).toBe(true);
   });
+});
+
+describe("titleFromText", () => {
+  it("uses the first line", () => expect(titleFromText("\n\nhello world\nmore")).toBe("hello world"));
+  it("cuts long lines at a word", () => {
+    const t = titleFromText("one two three four five six seven eight nine ten eleven twelve thirteen");
+    expect(t.endsWith("…")).toBe(true);
+    expect(t.length).toBeLessThanOrEqual(61);
+    expect(cleanTitle(t).ok).toBe(true);
+  });
+  it("falls back when too short", () => expect(titleFromText("hi")).toBe("a note"));
 });

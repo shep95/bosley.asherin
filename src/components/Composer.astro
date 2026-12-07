@@ -11,9 +11,6 @@
       </button>
     </header>
 
-    <label for="w-title" class="visually-hidden">title</label>
-    <input id="w-title" class="w-title serif" name="title" maxlength="120" autocomplete="off" spellcheck="true" required />
-
     <label for="w-text" class="visually-hidden">your words</label>
     <textarea id="w-text" class="w-text" name="text" maxlength="5000" autocomplete="off" spellcheck="true" required
       placeholder="plain words. a blank line starts a new paragraph."></textarea>
@@ -73,14 +70,8 @@
   }
   .w-close:hover { color: var(--ink); background: var(--tint); }
 
-  /* the writing surface: no boxes, a hairline under the title, words first */
-  .w-title {
-    width: 100%; padding: 0 0 var(--s-3); border: 0; border-bottom: 1px solid var(--hairline-strong); border-radius: 0;
-    background: none; color: var(--ink); font-size: var(--t-xl); line-height: 1.1;
-    transition: border-color var(--d-fast) var(--ease);
-  }
-  .w-title:focus { outline: none; border-bottom-color: var(--gold-line); }
-  .w-title::placeholder, .w-text::placeholder { color: var(--ink-4); }
+  /* the writing surface: no boxes, words first. a post's title is its first words */
+  .w-text::placeholder { color: var(--ink-4); }
   .w-text {
     flex: 1; width: 100%; min-height: 12rem; padding: 0; border: 0; background: none; resize: none;
     color: var(--ink-2); font-size: var(--t-base); font-weight: 350; line-height: 1.7;
@@ -119,7 +110,6 @@
     }
     @starting-style { .composer[open] { transform: translateY(24px); } }
     .w-form { padding: var(--s-5) var(--gutter) calc(var(--s-5) + env(safe-area-inset-bottom)); }
-    .w-title { font-size: var(--t-lg); }
     .w-actions { width: 100%; }
     .w-actions .btn { flex: 1; }
   }
