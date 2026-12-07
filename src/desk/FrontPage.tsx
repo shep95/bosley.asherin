@@ -40,9 +40,15 @@ export default function FrontPage() {
       </div>
 
       <section aria-label="markets" className="srf-kpis mt-4">
-        {moved.map((m, k) => (
-          <Kpi key={m.name} i={k + 1} label={m.name} value={exact(m.last, m.last < 100 ? 2 : 0)} foot={<><Delta value={m.change * 100} /> {m.day}</>} />
-        ))}
+        {/* two places are always held for the day's biggest market moves, so nothing jumps when they arrive */}
+        {[0, 1].map((k) => {
+          const m = moved[k];
+          return m ? (
+            <Kpi key={m.name} i={k + 1} label={m.name} value={exact(m.last, m.last < 100 ? 2 : 0)} foot={<><Delta value={m.change * 100} /> {m.day}</>} />
+          ) : (
+            <Kpi key={`wait${k}`} i={k + 1} label="market move" value="—" foot="reading the benchmarks…" />
+          );
+        })}
         <Kpi i={3} label="Bitcoin · live" value={<LiveNumber value={lb?.price ?? btc?.price} format={exactUsd} />} foot={<><Delta value={chg} /> 24h</>} live={!!lb} />
         <Kpi
           i={4}

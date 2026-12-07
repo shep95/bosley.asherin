@@ -10,7 +10,14 @@ const posts = await getPosts();
 
   <!-- the global desk, live, with its tabs: switching never leaves this page -->
   <section class="desk-home" aria-label="global desk">
-    <div data-desk data-path="/global" data-embedded="1"></div>
+    <div data-desk data-path="/global" data-embedded="1">
+      <!-- painted before any script runs (the live front page replaces it): the first screen is never blank -->
+      <div class="front-shell wrap">
+        <p class="eyebrow">today, live</p>
+        <p class="front-shell-title">The world, <em>right now</em></p>
+        <p class="meta">the day's market moves, the world in sixty seconds and the stories carried most widely, read from the newsrooms' own feeds.</p>
+      </div>
+    </div>
   </section>
 
   <section class="feed wrap glass" aria-labelledby="feed-h">
@@ -38,19 +45,18 @@ const posts = await getPosts();
 <script>
   import { initFeed } from "../scripts/feed";
   initFeed();
-  // the desk's code loads once its place on the page comes near, so the page paints first
-  const desk = document.querySelector("[data-desk]");
-  if (desk) {
-    const go = () => import("../desk/mount").then((m) => m.mount());
-    if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); void go(); } }, { rootMargin: "600px" });
-      io.observe(desk);
-    } else void go();
-  }
+  // the front page is the first screen now: its code starts at once
+  if (document.querySelector("[data-desk]")) void import("../desk/mount").then((m) => m.mount());
 </script>
 
 <style>
-  .desk-home { margin-top: var(--s-5); min-height: 40rem; }
+  /* the front page's own height is held before it draws, so the writing below never jumps (CLS) */
+  .desk-home { margin-top: var(--s-5); min-height: 2600px; }
+  @media (min-width: 40rem) { .desk-home { min-height: 1900px; } }
+  @media (min-width: 64rem) { .desk-home { min-height: 1420px; } }
+  .front-shell { padding-top: var(--s-2); display: grid; gap: var(--s-2); }
+  .front-shell-title { font-weight: 680; letter-spacing: -0.035em; font-size: clamp(1.6rem, 3vw, 2.25rem); line-height: 1.05; color: var(--ink); }
+  .front-shell-title em { font-style: normal; color: #878580; }
   .feed { margin-top: var(--s-7); padding: var(--s-6) clamp(var(--s-4), 3vw, var(--s-7)) var(--s-6); border-radius: calc(var(--r-surface) + 4px); }
   .feed-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding-bottom: var(--s-3); }
   .tabs { display: flex; gap: var(--s-5); }

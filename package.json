@@ -16,7 +16,8 @@
     "images:scrub": "node scripts/scrub-images.mjs",
     "images:check": "node scripts/scrub-images.mjs --check",
     "check": "npm run images:check && npm run typecheck && npm test && npm run build",
-    "visual": "node tests/visual/run.cjs"
+    "visual": "node tests/visual/run.cjs",
+    "visual:offline": "node tests/visual/offline.cjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",

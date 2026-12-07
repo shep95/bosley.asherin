@@ -96,7 +96,9 @@ const SHOTS = [
   const browser = await chromium.launch(process.env.CHROME_PATH || fs.existsSync(local) ? { executablePath: process.env.CHROME_PATH || local } : {});
   let failed = 0;
   for (const [name, p, w, h, y] of SHOTS.filter((s) => !only || only.some((o) => s[0].includes(o)))) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
+    // the offline worker would answer the desk's requests itself, out of reach of the fixtures below:
+    // it is checked on its own (tests/visual/offline.cjs), and blocked here
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", serviceWorkers: "block" });
     // the first-visit tour is its own check below; every other shot is of a returning reader
     await ctx.addInitScript(() => { try { localStorage.setItem("bosley:toured", "1"); } catch {} });
     const page = await ctx.newPage();

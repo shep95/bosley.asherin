@@ -8,7 +8,8 @@ import { countryByIso } from "../desk/catalog";
  * and the day's most widely carried stories, one item a day. No account and
  * no address needed: any feed reader (or an RSS-to-email service the reader
  * chooses) can follow it. Built from the same sources as the desk; nothing
- * is added. Kept at the CDN for half an hour.
+ * is added. Kept in the function's memory for half an hour (server routes
+ * are never shared-cached at the CDN: see scripts/check-dist.mjs).
  */
 export const prerender = false;
 
@@ -16,7 +17,10 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const nameOf = (iso: string) => countryByIso.get(iso)?.name ?? iso;
 const pct = (v: number) => `${Math.abs(v * 100).toFixed(2)}%`;
 
+let kept: { at: number; origin: string; xml: string } | null = null;
+
 export const GET: APIRoute = async ({ url }) => {
+  if (kept && kept.origin === url.origin && Date.now() - kept.at < 30 * 60_000) return reply(kept.xml);
   const [p, s] = await Promise.all([pulse().catch(() => null), stories().catch(() => null)]);
   const day = new Date().toISOString().slice(0, 10);
   const site = url.origin;
@@ -53,11 +57,8 @@ export const GET: APIRoute = async ({ url }) => {
 </item>
 </channel>
 </rss>`;
-  return new Response(xml, {
-    headers: {
-      "content-type": "application/rss+xml; charset=utf-8",
-      "cache-control": "public, max-age=300",
-      "vercel-cdn-cache-control": "max-age=1800, stale-while-revalidate=3600",
-    },
-  });
+  if (p || s) kept = { at: Date.now(), origin: url.origin, xml };
+  return reply(xml);
 };
+
+const reply = (xml: string) => new Response(xml, { headers: { "content-type": "application/rss+xml; charset=utf-8", "cache-control": "private, max-age=300" } });
