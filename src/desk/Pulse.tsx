@@ -206,7 +206,8 @@ export function Brief({ i = 2, more }: { i?: number; more?: ReactNode }) {
         ))}
       </ul>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-foreground/70">
-        {d.countries.slice(0, 4).flatMap((c) => c.top.slice(0, 1)).map((s, k) => (
+        {/* one link per story: a headline that names two of the top countries is listed once */}
+        {d.countries.slice(0, 4).flatMap((c) => c.top.slice(0, 1)).filter((s, k, all) => all.findIndex((x) => x.url === s.url) === k).map((s, k) => (
           <li key={s.url} className={lineAt === k + 1 ? "brief-src is-now" : "brief-src"}>
             <a className="side-more !ml-0" href={s.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">{s.source} ↗</a>
           </li>
