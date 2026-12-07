@@ -50,8 +50,8 @@ export default function Crypto() {
       render: (c) => (
         <span className="flex items-center gap-3">
           <WatchButton kind="coin" id={c.id} label={c.name} />
-          <span className="font-mono text-[11px] text-foreground/50 w-6 text-right">{c.rank}</span>
-          <span className="w-6 h-6 rounded-full grid place-items-center font-mono text-[9.5px] bg-[hsl(var(--gold-mid)/0.3)] border border-[hsl(var(--gold-hi)/0.4)]">
+          <span className="font-mono text-[12px] text-foreground/50 w-6 text-right">{c.rank}</span>
+          <span className="w-6 h-6 rounded-full grid place-items-center font-mono text-[12px] bg-[hsl(var(--gold-mid)/0.3)] border border-[hsl(var(--gold-hi)/0.4)]">
             {c.symbol.slice(0, 3)}
           </span>
           <span>
@@ -63,7 +63,7 @@ export default function Crypto() {
     },
     { key: "price", label: "Last", right: true, sort: (c) => priceOf(c), render: (c) => <span className="srf-strong"><LiveNumber value={priceOf(c)} format={exactUsd} /></span> },
     { key: "h1", label: "1h", right: true, sort: (c) => c.h1, render: (c) => <Delta value={c.h1} /> },
-    { key: "h24", label: "24h", right: true, sort: (c) => chgOf(c), render: (c) => <>{c.volumeUsd < THIN && <span className="srf-dim text-[11px] mr-1.5" title="Under $1M traded in 24 hours: one trade can move it">thin</span>}<Delta value={chgOf(c)} /></> },
+    { key: "h24", label: "24h", right: true, sort: (c) => chgOf(c), render: (c) => <>{c.volumeUsd < THIN && <span className="srf-dim text-[12px] mr-1.5" title="Under $1M traded in 24 hours: one trade can move it">thin</span>}<Delta value={chgOf(c)} /></> },
     { key: "d7", label: "7d", right: true, sort: (c) => c.d7, render: (c) => <Delta value={c.d7} /> },
     {
       key: "range",
@@ -137,7 +137,7 @@ export default function Crypto() {
         {(["BTC-USD", "ETH-USD"] as const).map((id, k) => {
           const t = ticks.get(id);
           return (
-            <Panel key={id} i={2 + k} title={<>{id.split("-")[0] === "BTC" ? "Bitcoin" : "Ether"}, <em className="text-[#CECDC3]">every second</em></>} sub="Each trade on the Coinbase book as it happens; the last five minutes." actions={<span className="text-[11px] font-mono uppercase tracking-[0.18em] text-foreground/60">{status === "live" ? "streaming" : status === "down" ? "reconnecting" : "connecting"}</span>}>
+            <Panel key={id} i={2 + k} title={<>{id.split("-")[0] === "BTC" ? "Bitcoin" : "Ether"}, <em className="text-[#CECDC3]">every second</em></>} sub="Each trade on the Coinbase book as it happens; the last five minutes." actions={<span className="text-[12px] font-mono uppercase tracking-[0.1em] text-foreground/60">{status === "live" ? "streaming" : status === "down" ? "reconnecting" : "connecting"}</span>}>
               <div className="flex items-baseline gap-4 mb-1 flex-wrap">
                 <span className="font-display text-[34px] tracking-[-0.03em]"><LiveNumber value={t?.price} format={exactUsd} /></span>
                 {t?.bid != null && t.ask != null && (
@@ -160,15 +160,15 @@ export default function Crypto() {
               <BarList items={feeTiers} format={(v) => `${v} sat/vB`} />
               <dl className="mt-5 grid grid-cols-2 gap-3 text-[13px]">
                 <div className="rounded-xl border border-foreground/[0.14] bg-foreground/[0.04] p-3">
-                  <dt className="eyebrow !text-[9.5px]">mempool</dt>
+                  <dt className="eyebrow !text-[12px]">mempool</dt>
                   {/* a new block takes transactions out of the queue: the figure drains and refills */}
                   <dd key={ch.blocks[0]?.height} className="mt-1 font-display text-[20px] mempool-drain">{int(ch.mempool.count)}</dd>
-                  <dd className="text-[11px] text-foreground/60">{compact(ch.mempool.vsize)} vB waiting</dd>
+                  <dd className="text-[12px] text-foreground/60">{compact(ch.mempool.vsize)} vB waiting</dd>
                 </div>
                 <div className="rounded-xl border border-foreground/[0.14] bg-foreground/[0.04] p-3">
-                  <dt className="eyebrow !text-[9.5px]">next retarget</dt>
+                  <dt className="eyebrow !text-[12px]">next retarget</dt>
                   <dd className="mt-1 font-display text-[20px]">{ch.difficulty ? signed(ch.difficulty.difficultyChange) : "—"}</dd>
-                  <dd className="text-[11px] text-foreground/60">{ch.difficulty ? `${int(ch.difficulty.remainingBlocks)} blocks · ${ch.difficulty.progressPercent.toFixed(0)}% through` : ""}</dd>
+                  <dd className="text-[12px] text-foreground/60">{ch.difficulty ? `${int(ch.difficulty.remainingBlocks)} blocks · ${ch.difficulty.progressPercent.toFixed(0)}% through` : ""}</dd>
                 </div>
               </dl>
             </>
@@ -185,11 +185,11 @@ export default function Crypto() {
                 <li key={b.id} style={{ "--i": i } as React.CSSProperties} className="block-drop flex items-center justify-between py-2 border-b border-foreground/[0.1] last:border-0 text-[13px]">
                   <span>
                     <span className="font-mono text-[#CECDC3]">#{int(b.height)}</span>
-                    <span className="block text-[11.5px] text-foreground/60">{b.pool ?? "unknown pool"}</span>
+                    <span className="block text-[12px] text-foreground/60">{b.pool ?? "unknown pool"}</span>
                   </span>
                   <span className="text-right">
                     <span className="font-mono">{int(b.txs)} txs</span>
-                    <span className="block text-[11.5px] text-foreground/60">{ago(b.time * 1000)}</span>
+                    <span className="block text-[12px] text-foreground/60">{ago(b.time * 1000)}</span>
                   </span>
                 </li>
               ))}

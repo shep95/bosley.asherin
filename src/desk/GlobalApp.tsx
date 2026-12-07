@@ -5,6 +5,9 @@ import { MARKETS } from "./catalog";
 import { DESKS, GROUPS, TICKER, type Group } from "./desks";
 import { ChartLine, ChevronDown, Flag, Globe, Landmark, Newspaper, Plane } from "lucide-react";
 import FrontPage from "./FrontPage";
+import { LANGS, useLang, type Lang } from "./i18n";
+import { chime, useSound } from "./sound";
+import { Tour } from "./Tour";
 import { DeskExport } from "./report";
 import { Skeleton } from "./kit";
 import MarketTicker from "./MarketTicker";
@@ -124,6 +127,8 @@ const isOpen = (m: (typeof MARKETS)[number], now: Date) => {
 
 /** One pill in the masthead, "markets: 3 of 9 open"; the clocks open under it on demand. */
 function MarketsPill() {
+  const { t } = useLang();
+  const sound = useSound();
   const now = useNow(30_000);
   const [open, setOpen] = useState(false);
   const n = MARKETS.filter((m) => isOpen(m, now)).length;
@@ -134,6 +139,7 @@ function MarketsPill() {
   useEffect(() => {
     if (n > was.current) {
       setRing(true);
+      chime(784);
       const id = window.setTimeout(() => setRing(false), 1600);
       was.current = n;
       return () => window.clearTimeout(id);
@@ -156,12 +162,15 @@ function MarketsPill() {
     <div ref={box} className="relative">
       <button type="button" className="markets-pill" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span className={`w-1.5 h-1.5 rounded-full ${n ? "bg-[#879A39] shadow-[0_0_8px_rgb(135_154_57/0.8)]" : "bg-foreground/30"}${ring ? " bell-ring" : ""}`} />
-        markets: {n} of {MARKETS.length} open
+        {n}/{MARKETS.length} {t("markets open")}
         <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="markets-pop" role="dialog" aria-label="exchange clocks">
           <WorldClocks />
+          <label className="sound-pick">
+            <input type="checkbox" checked={sound.on} onChange={sound.toggle} /> a soft tone when an exchange opens or an alert arrives
+          </label>
         </div>
       )}
     </div>
@@ -181,13 +190,13 @@ function WorldClocks() {
         const open = !weekend && h >= m.open[0] && h < m.open[1];
         return (
           <li key={m.city} className="shrink-0 rounded-xl border border-foreground/[0.14] bg-[rgb(16_15_15/0.5)] px-3 py-2 backdrop-blur-xl">
-            <p className="flex items-center gap-1.5 text-[10.5px] uppercase tracking-[0.18em] text-foreground/70">
+            <p className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.1em] text-foreground/70">
               <span className={`w-1.5 h-1.5 rounded-full ${open ? "bg-[#879A39] shadow-[0_0_8px_rgb(135_154_57/0.8)]" : "bg-foreground/30"}`} />
               {m.ex}
             </p>
             <p className="mt-0.5 font-mono text-[15px] text-foreground/90 tabular-nums">
               {get("hour")}:{get("minute")}
-              <span className="ml-1.5 text-[10.5px] text-foreground/60 font-sans">{m.city}</span>
+              <span className="ml-1.5 text-[12px] text-foreground/60 font-sans">{m.city}</span>
             </p>
           </li>
         );
@@ -203,6 +212,7 @@ function WorldClocks() {
  * version on the home page: no ticker or masthead, the same tabs.
  */
 export default function GlobalApp({ path: initial, embedded = false }: { path: string; embedded?: boolean }) {
+  const langApi = useLang();
   const [path, setPath] = useState(initial);
   // which way the reader moved along the desks: the new one slides in from that side
   const [dir, setDir] = useState<"left" | "right" | null>(null);
@@ -238,6 +248,15 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
 
   useEffect(() => importPinsFromLink(), []);
 
+  // one count for this desk, today: no cookie, no address, nothing else (see /api/hit)
+  useEffect(() => {
+    try {
+      navigator.sendBeacon?.("/api/hit", JSON.stringify({ desk: embedded ? "/" : path }));
+    } catch {
+      /* a blocked beacon changes nothing */
+    }
+  }, [path, embedded]);
+
   const choose = (to: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -269,6 +288,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
     );
 
   const group = desk.group;
+  const { t, lang, set: setLang, dir: textDir } = langApi;
 
   const inGroup = DESKS.filter((d) => d.group === group && (!d.hidden || d.to === desk.to));
   const first = (g: Group) => DESKS.find((d) => d.group === g && !d.hidden)!.to;
@@ -291,6 +311,12 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
             </div>
             <div className="desk-tools">
               <Search />
+              <label className="lang-pick">
+                <span className="srf-sr">{t("language")}</span>
+                <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t("language")}>
+                  {Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </label>
               <DeskExport client={client} title={desk.title} />
               <MarketsPill />
             </div>
@@ -299,18 +325,18 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
 
         {/* two rows pinned under the header: the sections, then the desks of the chosen one */}
         <div className="max-w-[1320px] mx-auto px-4 sm:px-8 mt-4 desk-sticky sticky top-[64px] sm:top-[72px] z-30">
-          <nav aria-label="sections" className="desk-groups hidden sm:block">
+          <nav aria-label="sections" className="desk-groups hidden sm:block" dir={textDir}>
             <div ref={groupsRow} className="srf-seg desk-tabs backdrop-blur-2xl relative">
               {ind && <span className="desk-ind" aria-hidden="true" style={{ transform: `translateX(${ind.x}px)`, width: ind.w }} />}
               {GROUPS.map((g) => (
                 <a key={g.id} href={sectionOf(g.id)} aria-current={g.id === group ? "true" : undefined} onClick={choose(sectionOf(g.id))} onPointerEnter={() => preloadDesk(sectionOf(g.id))}>
-                  {g.label}
+                  {t(g.label)}
                 </a>
               ))}
             </div>
           </nav>
           {inGroup.length > 1 && (
-            <nav ref={tabs} aria-label="desks" className="srf-xscroll desk-tabrow desk-subtabs -mx-4 px-4 sm:mx-0 sm:px-0 py-2">
+            <nav ref={tabs} dir={textDir} aria-label="desks" className="srf-xscroll desk-tabrow desk-subtabs -mx-4 px-4 sm:mx-0 sm:px-0 py-2">
               {inGroup.map((d) => (
                 <a
                   key={d.to}
@@ -321,7 +347,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
                   onFocus={() => preloadDesk(d.to)}
                   onTouchStart={() => preloadDesk(d.to)}
                 >
-                  {d.label}
+                  {t(d.label)}
                 </a>
               ))}
             </nav>
@@ -338,17 +364,18 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
         </div>
 
         {/* on a phone the sections live at the bottom, under the thumb */}
-        <nav aria-label="sections" className="desk-bottombar sm:hidden">
+        <nav aria-label="sections" className="desk-bottombar sm:hidden" dir={textDir}>
           {GROUPS.map((g) => {
             const Icon = ICONS[g.id];
             return (
               <a key={g.id} href={sectionOf(g.id)} aria-current={g.id === group ? "true" : undefined} onClick={choose(sectionOf(g.id))}>
                 <Icon size={19} aria-hidden="true" />
-                <span>{g.id === "people" ? "Power" : g.label}</span>
+                <span>{t(g.id === "people" ? "Power" : g.label)}</span>
               </a>
             );
           })}
         </nav>
+        <Tour />
         <Reader />
       </div>
     </QueryClientProvider>

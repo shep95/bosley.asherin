@@ -60,7 +60,7 @@ type Order = (typeof ORDERS)[number]["id"];
 function Worth({ f, by }: { f: Founder; by: Order }) {
   const on = "text-[#CECDC3]";
   return (
-    <span className="block text-[11.5px] text-foreground/70 mt-1 font-mono">
+    <span className="block text-[12px] text-foreground/70 mt-1 font-mono">
       <span className={by === "equity" ? on : ""}>equity {f.equity != null ? short(f.equity) : "not listed"}</span> <span className="text-foreground/40">/</span>{" "}
       <span className={by === "liquid" ? on : ""}>liquid {f.other != null && f.other > 0 ? `≤ ${short(f.other)}` : "n/a"}</span>
     </span>
@@ -82,7 +82,7 @@ function FounderCard({ f, active, onPick, i, by, place }: { f: Founder; active: 
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
           <span className="text-[14px] text-foreground truncate">{f.name}</span>
-          <span className="ml-auto text-[10.5px] font-mono text-[#CECDC3]">{place ?? "–"}</span>
+          <span className="ml-auto text-[12px] font-mono text-[#CECDC3]">{place ?? "–"}</span>
         </span>
         <span className="block text-[12px] text-foreground/60 truncate">
           {f.iso2 ? `${flag(f.iso2)} ` : ""}

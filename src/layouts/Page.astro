@@ -4,8 +4,8 @@ interface Props { path: string; title: string; description: string; eyebrow: str
 const { eyebrow, summary, ...rest } = Astro.props;
 ---
 <Base {...rest}>
-  <article class="col page glass">
-    <p class="eyebrow reveal">{eyebrow}</p>
+  <article class="col page glass" data-page>
+    <p class="eyebrow reveal page-top">{eyebrow} <button type="button" class="paper-toggle" data-paper aria-pressed="false">light page</button></p>
     <h1 class="serif reveal" data-i="1">{rest.title}</h1>
     {summary && summary.length > 0 && (
       <aside class="summary reveal" data-i="2" aria-label="in short">
@@ -18,6 +18,20 @@ const { eyebrow, summary, ...rest } = Astro.props;
   </article>
 </Base>
 <script>
+  // a light page for reading in daylight: follows the device's setting, and the reader can flip it (kept in this browser)
+  const page = document.querySelector<HTMLElement>("[data-page]");
+  const toggle = document.querySelector<HTMLButtonElement>("[data-paper]");
+  if (page && toggle) {
+    let kept: string | null = null;
+    try { kept = localStorage.getItem("bosley:paper"); } catch { /* private mode */ }
+    const apply = (on: boolean) => { page.classList.toggle("is-paper", on); toggle.setAttribute("aria-pressed", String(on)); toggle.textContent = on ? "dark page" : "light page"; };
+    apply(kept ? kept === "on" : window.matchMedia("(prefers-color-scheme: light)").matches);
+    toggle.addEventListener("click", () => {
+      const on = !page.classList.contains("is-paper");
+      apply(on);
+      try { localStorage.setItem("bosley:paper", on ? "on" : "off"); } catch { /* private mode */ }
+    });
+  }
   // the contents, from the page's own headings: each gets an address, and the list links to it
   const toc = document.querySelector<HTMLElement>("[data-toc]");
   const heads = [...document.querySelectorAll<HTMLHeadingElement>(".page .body h2")];
@@ -42,6 +56,11 @@ const { eyebrow, summary, ...rest } = Astro.props;
 <style>
   .page { margin-top: clamp(var(--s-7), 8vw, 7rem); padding: clamp(var(--s-5), 5vw, var(--s-7)); border-radius: calc(var(--r-surface) + 4px); }
   h1 { font-size: clamp(2.4rem, 5vw, 3.75rem); line-height: 1.02; letter-spacing: -0.02em; margin: var(--s-5) 0 var(--s-7); color: var(--ink); }
+  .page-top { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); }
+  .paper-toggle { font: inherit; font-size: var(--t-xs); color: var(--ink-3); background: none; border: 1px solid var(--hairline-strong); border-radius: 4px; padding: 2px 8px; cursor: pointer; text-transform: none; letter-spacing: 0; }
+  .paper-toggle:hover { color: var(--ink); }
+  /* flexoki paper: the same hierarchy of ink, on light */
+  .page.is-paper { --ink: #100F0F; --ink-2: rgb(16 15 15 / 0.88); --ink-3: rgb(16 15 15 / 0.7); --ink-4: rgb(16 15 15 / 0.6); --hairline: rgb(16 15 15 / 0.12); --hairline-strong: rgb(16 15 15 / 0.22); --gold-line: rgb(16 15 15 / 0.3); --accent: #8A5A0B; background: #FFFCF0; color: var(--ink-2); border-color: #E6E4D9; }
   .summary { margin: 0 0 var(--s-5); padding: var(--s-4) var(--s-5); border-radius: 6px; border: 1px solid var(--hairline-strong); background: rgb(206 205 195 / 0.03); }
   .summary ul { margin-top: var(--s-2); padding-left: 1.1em; color: var(--ink); }
   .summary li + li { margin-top: 0.35em; }

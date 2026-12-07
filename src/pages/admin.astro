@@ -1,0 +1,123 @@
+---
+import Page from "../layouts/Page.astro";
+/**
+ * The owner's desk: the comment queue with bulk removal, the word blocklist,
+ * readers' "something wrong here?" notes and the page counts. Nothing here
+ * works without BOSLEY_ADMIN_KEY; the key is kept in this tab only
+ * (sessionStorage) and sent as a bearer token. The page is not linked or indexed.
+ */
+---
+<Page path="/admin" eyebrow="owner" title="the back room." description="Moderation and counts for the owner." noindex>
+  <form data-login class="row">
+    <label>admin key <input type="password" data-key autocomplete="off" minlength="32" required /></label>
+    <button type="submit">open</button>
+    <span data-who class="note"></span>
+  </form>
+
+  <section data-panels hidden>
+    <h2>comments, newest first</h2>
+    <p class="row"><button type="button" data-load-queue>load</button> <button type="button" data-remove disabled>remove selected</button> <span data-queue-note class="note"></span></p>
+    <ol data-queue class="queue"></ol>
+
+    <h2>blocked words</h2>
+    <p class="note">One word or phrase a line. A comment containing any of them is refused before it is stored.</p>
+    <textarea data-words rows="6"></textarea>
+    <p class="row"><button type="button" data-save-words>save the list</button> <span data-words-note class="note"></span></p>
+
+    <h2>readers' notes</h2>
+    <p class="row"><button type="button" data-load-feedback>load</button></p>
+    <ol data-feedback class="queue"></ol>
+
+    <h2>which desks are read (30 days)</h2>
+    <p class="row"><button type="button" data-load-hits>load</button></p>
+    <ol data-hits class="queue"></ol>
+
+    <h2>backup</h2>
+    <p class="row"><button type="button" data-export>download every comment (json)</button></p>
+  </section>
+</Page>
+
+<script>
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  let key = "";
+  try { key = sessionStorage.getItem("bosley:admin") ?? ""; } catch { /* private mode */ }
+  const call = async (url: string, init: RequestInit = {}) => {
+    const res = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${key}`, "content-type": "application/json" } });
+    if (res.status === 401) throw new Error("that key was refused");
+    return res;
+  };
+  const li = (text: string, extra?: (el: HTMLLIElement) => void) => { const el = document.createElement("li"); el.textContent = text; extra?.(el); return el; };
+  const open = async () => {
+    try {
+      const r = await call("/api/moderation?view=blocklist");
+      const d = (await r.json()) as { words: string[] };
+      $("[data-words]").textContent = "";
+      ($("[data-words]") as unknown as HTMLTextAreaElement).value = d.words.join("\n");
+      $("[data-panels]").hidden = false;
+      $("[data-who]").textContent = "open";
+      try { sessionStorage.setItem("bosley:admin", key); } catch { /* private mode */ }
+    } catch (e) {
+      $("[data-who]").textContent = e instanceof Error ? e.message : "could not open";
+    }
+  };
+  $("[data-login]").addEventListener("submit", (e) => { e.preventDefault(); key = ($("[data-key]") as unknown as HTMLInputElement).value; void open(); });
+  if (key) void open();
+
+  const picked = new Map<string, { post: string; id: string }>();
+  $("[data-load-queue]").addEventListener("click", async () => {
+    const r = await call("/api/moderation?view=queue");
+    const d = (await r.json()) as { comments: { id: string; post: string; text: string; name: string | null; at: string }[] };
+    const ol = $("[data-queue]");
+    ol.replaceChildren(...d.comments.map((c) => li("", (el) => {
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.addEventListener("change", () => { box.checked ? picked.set(c.id, { post: c.post, id: c.id }) : picked.delete(c.id); ($("[data-remove]") as unknown as HTMLButtonElement).disabled = picked.size === 0; });
+      const meta = document.createElement("span");
+      meta.className = "note";
+      meta.textContent = ` ${c.at.slice(0, 16)} · /p/${c.post} · ${c.name ?? "anonymous"} · `;
+      const text = document.createElement("span");
+      text.textContent = c.text;
+      el.append(box, meta, text);
+    })));
+    $("[data-queue-note]").textContent = `${d.comments.length} shown`;
+  });
+  $("[data-remove]").addEventListener("click", async () => {
+    if (!confirm(`remove ${picked.size} comment(s)? this cannot be undone.`)) return;
+    let done = 0;
+    for (const p of picked.values()) { const r = await call("/api/comments", { method: "DELETE", body: JSON.stringify(p) }); if (r.ok) done++; }
+    $("[data-queue-note]").textContent = `removed ${done} of ${picked.size}`;
+    picked.clear();
+    ($("[data-load-queue]") as unknown as HTMLButtonElement).click();
+  });
+  $("[data-save-words]").addEventListener("click", async () => {
+    const words = ($("[data-words]") as unknown as HTMLTextAreaElement).value.split("\n");
+    const r = await call("/api/moderation", { method: "POST", body: JSON.stringify({ words }) });
+    const d = (await r.json()) as { words: string[] };
+    $("[data-words-note]").textContent = `${d.words.length} saved`;
+  });
+  $("[data-load-feedback]").addEventListener("click", async () => {
+    const d = (await (await call("/api/feedback")).json()) as { items: { day: string; page: string; panel: string; kind: string; note: string }[] };
+    $("[data-feedback]").replaceChildren(...d.items.map((f) => li(`${f.day} · ${f.page} · ${f.panel || "—"} · ${f.kind}${f.note ? ` · “${f.note}”` : ""}`)));
+  });
+  $("[data-load-hits]").addEventListener("click", async () => {
+    const d = (await (await call("/api/hit")).json()) as { total: Record<string, number> };
+    $("[data-hits]").replaceChildren(...Object.entries(d.total).sort((a, b) => b[1] - a[1]).map(([desk, n]) => li(`${desk}: ${n}`)));
+  });
+  $("[data-export]").addEventListener("click", async () => {
+    const r = await call("/api/moderation?view=export");
+    const blob = await r.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `bosley-comments-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  });
+</script>
+
+<style>
+  .row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+  input[type="password"], textarea { width: 100%; max-width: 32rem; background: rgb(206 205 195 / 0.05); border: 1px solid var(--hairline-strong); color: var(--ink); border-radius: 4px; padding: 6px 8px; font: inherit; }
+  button { font: inherit; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--hairline-strong); background: none; color: var(--ink); cursor: pointer; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .note { color: var(--ink-3); font-size: var(--t-xs); font-family: var(--font-mono); }
+  .queue { padding-left: 1.2em; display: grid; gap: 6px; font-size: var(--t-sm); }
+</style>

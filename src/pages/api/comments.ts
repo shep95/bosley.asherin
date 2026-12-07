@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { blocked, blocklist } from "../../lib/server/moderation";
 import { createHash, randomBytes } from "node:crypto";
 import { verifyChallenge } from "../../lib/server/challenge";
 import { commentStore, isAdmin, powSecret } from "../../lib/server/env";
@@ -46,6 +47,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   const text = cleanText(body["text"]);
   if (!text.ok) return fail(422, text.error);
+  // the owner's blocklist: refused before anything is stored
+  if (blocked(`${text.text} ${typeof body["name"] === "string" ? body["name"] : ""}`, await blocklist().catch(() => []))) return fail(422, "that can't be posted here. see the rules at /rules.");
   const name = cleanName(body["name"]);
   if (!name.ok) return fail(422, name.error);
 

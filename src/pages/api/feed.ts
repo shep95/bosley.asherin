@@ -15,6 +15,7 @@ import { govCountryOf } from "../../desk/gov";
 import { COUNTRIES } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
 import { NoData, fail, json } from "../../lib/server/http";
+import { allow, visitorKey } from "../../lib/server/ratelimit";
 
 /**
  * GET /api/feed?src=<source>[&wire=…][&q=…][&sc=…][&w=1d]
@@ -79,7 +80,17 @@ async function cached(key: string, ttl: number, load: () => Promise<unknown>): P
   }
 }
 
-export const GET: APIRoute = async ({ url }) => {
+export const GET: APIRoute = async (ctx) => {
+  const { url } = ctx;
+  // a desk opens with a dozen questions and polls a few: 600 a minute per visitor is far above any reader,
+  // and stops a loop from running up the bill or getting the relay blocked upstream (salted hash, memory only).
+  // a request with no address (only possible off the platform, e.g. in tests) cannot be told apart, so is not limited
+  let address: string | undefined;
+  try { address = ctx.clientAddress; } catch { address = undefined; }
+  if (address) {
+    const gate = allow(`feed:${visitorKey(address)}`, 600, 60_000);
+    if (!gate.ok) return json({ ok: false, error: "slow down" }, 429, { "retry-after": String(gate.retryAfter), "cache-control": "no-store" });
+  }
   const src = url.searchParams.get("src") ?? "";
   const ttl = TTL[src];
   if (!ttl) return fail(400, "unknown source");

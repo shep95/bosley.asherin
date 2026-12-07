@@ -169,7 +169,7 @@ export default function WorldNews() {
                   <span className="text-[17px] leading-none w-6 text-center">{flag(c.iso2)}</span>
                   <span className="truncate flex-1">{c.name}</span>
                   {n > 0 && (
-                    <span className="text-[10.5px] font-mono text-[#CECDC3]" title={`${n} of its own newsrooms`}>
+                    <span className="text-[12px] font-mono text-[#CECDC3]" title={`${n} of its own newsrooms`}>
                       {n}
                     </span>
                   )}
@@ -219,7 +219,7 @@ export default function WorldNews() {
                 .filter((g) => g.list.length > 0)
                 .map((g) => (
                   <div key={g.label} className="mb-2.5">
-                    <p className="text-[11px] tracking-[0.04em] text-foreground/60 mb-1.5">{g.label}</p>
+                    <p className="text-[12px] tracking-[0.04em] text-foreground/60 mb-1.5">{g.label}</p>
                     <div className="srf-chips">
                       {g.list.map((x) => {
                         const on = chosen.includes(x.id);

@@ -28,7 +28,7 @@ export default defineConfig({
     // inline loader that the csp (script-src 'self') would block.
     react(),
     sitemap({
-      filter: (page) => !/\/(styleguide|api|watch|status)(\/|$)/.test(page),
+      filter: (page) => !/\/(styleguide|api|watch|status|admin)(\/|$)/.test(page),
     }),
   ],
   build: {

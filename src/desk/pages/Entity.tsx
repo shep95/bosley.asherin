@@ -51,7 +51,7 @@ function Network({ asn }: { asn: string }) {
     limits: ["Neighbours are those seen in public routing tables by RIPE's collectors; private links are not visible.", "Owners are those Wikidata records; a missing owner means no record, not no owner."],
   } : null);
   const ups: Column<Net["upstream"][number]>[] = [
-    { key: "n", label: "Network", sort: (r) => r.name, value: (r) => `${r.name} (AS${r.asn})`, render: (r) => <a className="hover:underline" href={toNetwork(r.asn)}>{r.name} <span className="font-mono text-[11px] text-foreground/60">AS{r.asn}</span></a> },
+    { key: "n", label: "Network", sort: (r) => r.name, value: (r) => `${r.name} (AS${r.asn})`, render: (r) => <a className="hover:underline" href={toNetwork(r.asn)}>{r.name} <span className="font-mono text-[12px] text-foreground/60">AS{r.asn}</span></a> },
     { key: "c", label: "Registered", sort: (r) => r.country ?? "~", value: (r) => r.country, render: (r) => <Place cc={r.country} /> },
     { key: "p", label: "Seen strength", right: true, sort: (r) => r.power, render: (r) => <span className="font-mono">{r.power}</span> },
     { key: "b", label: "Backbone", sort: (r) => (r.backbone ? 1 : 0), value: (r) => (r.backbone ? "yes" : "no"), render: (r) => <span className="font-mono text-[12px]">{r.backbone ? "yes" : "–"}</span> },
@@ -82,7 +82,7 @@ function Network({ asn }: { asn: string }) {
         </Panel>
         <Panel i={3} className="min-w-0" title="Who owns it" sub="Parents and owners on record, followed upward until the record stops.">
           {d.owners.length ? (
-            <ul className="grid gap-1 text-[13.5px]">{d.owners.map((o) => <li key={o.q ?? o.name}><Who q={o.q} name={o.name} /> <span className="font-mono text-[11px] text-foreground/60">{o.what}{o.country ? ` · ${o.country}` : ""}</span></li>)}</ul>
+            <ul className="grid gap-1 text-[13.5px]">{d.owners.map((o) => <li key={o.q ?? o.name}><Who q={o.q} name={o.name} /> <span className="font-mono text-[12px] text-foreground/60">{o.what}{o.country ? ` · ${o.country}` : ""}</span></li>)}</ul>
           ) : <p className="text-[13px] text-foreground/60">No owner on record in Wikidata for this network. i don't know who owns it beyond the holder name above.</p>}
           {leanOn.length > 0 && w && (
             <>

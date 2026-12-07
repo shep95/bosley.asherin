@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { chime } from "./sound";
 
 /**
  * Opt-in alerts for the countries on "my desk": a notification from this
@@ -52,6 +53,7 @@ export function announceOnce(id: string, title: string, body: string, url: strin
   put(SEEN, JSON.stringify([...seen, id].slice(-200)));
   try {
     const n = new Notification(title, { body, icon: "/favicon-192.png", tag: id });
+    chime(880);
     n.onclick = () => {
       window.focus();
       location.assign(url);

@@ -44,9 +44,9 @@ function CountryFile({ row }: { row: Row }) {
           const v = row[m.id] as number | null;
           return (
             <div key={m.id} className="bg-[rgb(206_205_195/0.05)] backdrop-blur-xl p-3">
-              <dt className="text-[10.5px] uppercase tracking-[0.14em] text-foreground/40">{m.label}</dt>
+              <dt className="text-[12px] uppercase tracking-[0.14em] text-foreground/40">{m.label}</dt>
               <dd className="mt-1 font-display text-[20px] tracking-[-0.02em]">{v == null ? "—" : m.fmt(v)}</dd>
-              <dd className="text-[10.5px] font-mono text-foreground/30">{(row[`${m.id}Year`] as string) ?? ""}</dd>
+              <dd className="text-[12px] font-mono text-foreground/30">{(row[`${m.id}Year`] as string) ?? ""}</dd>
             </div>
           );
         })}

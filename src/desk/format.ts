@@ -1,5 +1,7 @@
 /** Number formatting for the desk: compact, honest, tabular. */
-const nf = (o: Intl.NumberFormatOptions) => new Intl.NumberFormat("en-US", o);
+/** numbers in the reader's own way (1,234.5 or 1.234,5), from the browser's language */
+export const LOCALE = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
+const nf = (o: Intl.NumberFormatOptions) => new Intl.NumberFormat(LOCALE, o);
 
 export const usd = (v: number | null | undefined, digits?: number) => {
   if (v == null || !Number.isFinite(v)) return "—";
@@ -56,12 +58,12 @@ export const exactUsd = (v: number | null | undefined) => {
   if (v == null || !Number.isFinite(v)) return "—";
   const a = Math.abs(v);
   const d = a >= 1_000_000 ? 0 : a >= 1 ? 2 : a >= 0.01 ? 4 : a >= 0.0001 ? 6 : 8;
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+  return new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 };
 
 /** Exact count or measure, with a fixed number of decimals. */
 export const exact = (v: number | null | undefined, digits = 0) =>
-  v == null || !Number.isFinite(v) ? "—" : new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+  v == null || !Number.isFinite(v) ? "—" : new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 
 /** "4s ago", "2m 10s ago": a freshness counter that changes every second. */
 export function since(at: string | number | null | undefined, now = Date.now()): string {

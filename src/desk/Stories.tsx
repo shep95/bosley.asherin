@@ -105,7 +105,7 @@ export function Stories({ limit = 8, more }: { limit?: number; more?: React.Reac
     <div id="stories">
       <Panel i={3} title={<>One event, <em className="italic">every framing</em></>} sub="The same story as newsrooms in different parts of the world headline it." actions={<span className="flex items-center gap-2"><LiveBadge at={feed.data?.at} fetching={feed.isFetching} />{more}</span>}>
         {want && hit < 0 && <p className="srf-hint mb-3">The story in that link has rolled off the wire since it was shared. These are the events being carried now.</p>}
-        <ol className="story-grid">
+        <ol className="story-grid" aria-live="polite" aria-relevant="additions">
           {list.slice(0, limit).map((s) => (
             <StoryCard key={s.tellings[0]!.url} s={s} picked={!!want && storyId(s.title) === want} />
           ))}

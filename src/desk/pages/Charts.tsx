@@ -85,7 +85,7 @@ function DayRecord({ date, country }: { date: string; country: string }) {
         {d.items.map((s) => (
           <li key={s.url + s.text.slice(0, 24)}>
             <p className="text-[13.5px] leading-snug text-foreground/90">{s.text}</p>
-            <p className="mt-1 flex items-center gap-3 text-[11.5px]">
+            <p className="mt-1 flex items-center gap-3 text-[12px]">
               <span className="uppercase tracking-[0.14em] text-foreground/65">{s.source}</span>
               <span className="font-mono text-foreground/50">{s.day}</span>
               <span className="text-foreground/60">{s.why}</span>
@@ -156,7 +156,7 @@ export function ChartPanel({ params, i, empty }: { params: Record<string, string
                 <button type="button" className="move-row" aria-expanded={picked === m.t} onClick={() => setPicked(picked === m.t ? null : m.t)}>
                   <span className={`move-pct ${m.pct < 0 ? "down" : "up"}`}>{m.pct < 0 ? "▼" : "▲"} {signedPct(m.pct)}</span>
                   <span className="text-[13px] text-foreground/85">{dayLong(m.t)}</span>
-                  <span className="text-[11.5px] text-foreground/60">{exact(m.sigmas, 1)}× a normal day · {m.when}</span>
+                  <span className="text-[12px] text-foreground/60">{exact(m.sigmas, 1)}× a normal day · {m.when}</span>
                 </button>
               </li>
             ))}
@@ -166,7 +166,7 @@ export function ChartPanel({ params, i, empty }: { params: Record<string, string
 
       {move && (
         <div className="side-pane mt-3 lg:mt-9 lg:sticky lg:top-44" role="region" aria-label={`what happened on ${dayLong(move.t)}`}>
-          <p className="text-[11px] uppercase tracking-[0.14em] text-[#CECDC3] mb-2">
+          <p className="text-[12px] uppercase tracking-[0.14em] text-[#CECDC3] mb-2">
             {dayLong(move.t)} · {move.pct < 0 ? "dumped" : "jumped"} {signedPct(move.pct)} · {exact(move.sigmas, 1)}× a typical day
           </p>
           <p className="text-[13.5px] text-foreground/85">
@@ -187,7 +187,7 @@ export function ChartPanel({ params, i, empty }: { params: Record<string, string
                 {move.stories.map((s) => (
                   <li key={s.url}>
                     <p className="text-[14px] leading-snug text-foreground/90">{s.title}</p>
-                    <p className="mt-1 flex items-center gap-3 text-[11.5px]">
+                    <p className="mt-1 flex items-center gap-3 text-[12px]">
                       <span className="uppercase tracking-[0.14em] text-foreground/65">{s.source}</span>
                       <span className="font-mono text-foreground/50">{ago(s.published)}</span>
                       <a className="side-more" href={s.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
@@ -282,7 +282,7 @@ export default function Charts() {
                   >
                     <span className="text-[17px] leading-none w-6 text-center">{flag(c.iso2)}</span>
                     <span className="truncate flex-1">{c.name}</span>
-                    {INDEXES[c.iso2] && <span className="text-[10.5px] font-mono text-[#CECDC3]" title="has a stock index chart">index</span>}
+                    {INDEXES[c.iso2] && <span className="text-[12px] font-mono text-[#CECDC3]" title="has a stock index chart">index</span>}
                   </button>
                 </li>
               ))}

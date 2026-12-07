@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { chartSummary } from "./kit";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { linePath, useWidth } from "./kit";
 
@@ -87,7 +88,7 @@ export function MoveChart({
   return (
     <div ref={ref} className="move-chart relative w-full">
       {width > 0 && (
-        <svg width={width} height={height} role="img" aria-label={label} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+        <svg width={width} height={height} role="img" aria-label={`${chartSummary(label, bars.map((b) => [Date.parse(`${b[0]}T00:00:00Z`), b[1]] as [number, number]), format)} ${moves.length} unusual days are marked; each is a button below the chart.`} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
           <defs>
             <linearGradient id="mc-fill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="#CECDC3" stopOpacity="0.26" />

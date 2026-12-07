@@ -169,20 +169,20 @@ function Nation({ iso, pick }: { iso: string; pick: (c: string) => void }) {
   type SiteRow = { n: InfraNode; net: InfraNode | null; path: InfraNode[] };
   const siteRows: SiteRow[] = useMemo(() => (g && d ? d.nodes.filter((n) => n.kind === "site").map((n) => { const h = g.out.get(n.id)?.find((e) => e.kind === "hosted on")?.to; const net = h ? g.byId.get(h) ?? null : null; return { n, net, path: h ? g.route(h) : [] }; }) : []), [g, d]);
   const siteCols: Column<SiteRow>[] = [
-    { key: "site", label: "Site", sort: (r) => r.n.host ?? r.n.label, value: (r) => r.n.host ?? r.n.label, render: (r) => (<span className="block min-w-[200px]"><a className="hover:underline" href={r.n.group === "gov" ? toGov(c.iso2, r.n.host) : r.n.q ? toCompany(r.n.q) : `https://${r.n.host}`}>{r.n.label}</a>{r.n.label !== r.n.host && <span className="block font-mono text-[11px] text-foreground/60">{r.n.host}</span>}</span>) },
+    { key: "site", label: "Site", sort: (r) => r.n.host ?? r.n.label, value: (r) => r.n.host ?? r.n.label, render: (r) => (<span className="block min-w-[200px]"><a className="hover:underline" href={r.n.group === "gov" ? toGov(c.iso2, r.n.host) : r.n.q ? toCompany(r.n.q) : `https://${r.n.host}`}>{r.n.label}</a>{r.n.label !== r.n.host && <span className="block font-mono text-[12px] text-foreground/60">{r.n.host}</span>}</span>) },
     { key: "kind", label: "Kind", sort: (r) => r.n.group ?? "", render: (r) => <span className="font-mono text-[12px]">{r.n.group === "gov" ? "government" : "company"}</span> },
     { key: "net", label: "Hosted on", sort: (r) => r.net?.label ?? "~", value: (r) => (r.net ? `${r.net.label} (${r.net.id.replace("as:", "AS")})` : null), render: (r) => (r.net ? <a className="hover:underline" style={{ color: tone(r.net) }} href={toNetwork(asnOf(r.net.id))}>{r.net.label}</a> : <span className="text-foreground/60">not placed</span>) },
     { key: "reg", label: "Registered", sort: (r) => r.net?.country ?? "~", value: (r) => r.net?.country ?? null, render: (r) => <span className="font-mono text-[12px]">{r.net?.country ? `${flag(r.net.country)} ${r.net.country}` : "–"}</span> },
-    { key: "route", label: "Carried by, to a backbone", sort: (r) => r.path.length, value: (r) => r.path.map((n) => `${n.label} (${n.country ?? "?"})`).join(" > ") || null, render: (r) => <span className="font-mono text-[11.5px] text-foreground/75">{r.path.map((n) => n.label).join(" › ") || "–"}</span> },
+    { key: "route", label: "Carried by, to a backbone", sort: (r) => r.path.length, value: (r) => r.path.map((n) => `${n.label} (${n.country ?? "?"})`).join(" > ") || null, render: (r) => <span className="font-mono text-[12px] text-foreground/75">{r.path.map((n) => n.label).join(" › ") || "–"}</span> },
   ];
   type ZoneRow = InfraDns["zones"][number];
   const prov = (kind: "dns" | "mail", key: string | null) => (key && nd ? nd[kind].find((x) => x.key === key) ?? null : null);
   const zoneCols: Column<ZoneRow>[] = [
     { key: "zone", label: "Zone", sort: (r) => r.zone, render: (r) => <span className="font-mono text-[12.5px]">{r.zone}</span> },
     { key: "kind", label: "Kind", sort: (r) => r.group, render: (r) => <span className="font-mono text-[12px]">{r.group === "gov" ? "government" : "company"}</span> },
-    { key: "dns", label: "Names answered by", sort: (r) => prov("dns", r.dns)?.name ?? "~", value: (r) => { const p = prov("dns", r.dns); return p ? `${p.name}${p.country ? ` (${p.country})` : ""}` : null; }, render: (r) => { const p = prov("dns", r.dns); return p ? <span>{p.asn ? <a className="hover:underline" href={toNetwork(p.asn)}>{p.name}</a> : p.name} <span className="font-mono text-[11px] text-foreground/60">{p.country ?? ""}</span></span> : <span className="text-foreground/60">none on record</span>; } },
-    { key: "mail", label: "Mail taken by", sort: (r) => prov("mail", r.mail)?.name ?? "~", value: (r) => { const p = prov("mail", r.mail); return p ? `${p.name}${p.country ? ` (${p.country})` : ""}` : null; }, render: (r) => { const p = prov("mail", r.mail); return p ? <span>{p.asn ? <a className="hover:underline" href={toNetwork(p.asn)}>{p.name}</a> : p.name} <span className="font-mono text-[11px] text-foreground/60">{p.country ?? ""}</span></span> : <span className="text-foreground/60">no mail server</span>; } },
-    { key: "ns", label: "Name servers", sort: (r) => r.nsHosts[0] ?? "~", value: (r) => r.nsHosts.join(" "), render: (r) => <span className="font-mono text-[11px] text-foreground/60 break-all">{r.nsHosts.slice(0, 2).join(" ")}</span> },
+    { key: "dns", label: "Names answered by", sort: (r) => prov("dns", r.dns)?.name ?? "~", value: (r) => { const p = prov("dns", r.dns); return p ? `${p.name}${p.country ? ` (${p.country})` : ""}` : null; }, render: (r) => { const p = prov("dns", r.dns); return p ? <span>{p.asn ? <a className="hover:underline" href={toNetwork(p.asn)}>{p.name}</a> : p.name} <span className="font-mono text-[12px] text-foreground/60">{p.country ?? ""}</span></span> : <span className="text-foreground/60">none on record</span>; } },
+    { key: "mail", label: "Mail taken by", sort: (r) => prov("mail", r.mail)?.name ?? "~", value: (r) => { const p = prov("mail", r.mail); return p ? `${p.name}${p.country ? ` (${p.country})` : ""}` : null; }, render: (r) => { const p = prov("mail", r.mail); return p ? <span>{p.asn ? <a className="hover:underline" href={toNetwork(p.asn)}>{p.name}</a> : p.name} <span className="font-mono text-[12px] text-foreground/60">{p.country ?? ""}</span></span> : <span className="text-foreground/60">no mail server</span>; } },
+    { key: "ns", label: "Name servers", sort: (r) => r.nsHosts[0] ?? "~", value: (r) => r.nsHosts.join(" "), render: (r) => <span className="font-mono text-[12px] text-foreground/60 break-all">{r.nsHosts.slice(0, 2).join(" ")}</span> },
   ];
 
   return (
@@ -245,7 +245,7 @@ function Nation({ iso, pick }: { iso: string; pick: (c: string) => void }) {
         </div>
         {on && g && (
           <div className="mt-4 border-t border-foreground/[0.1] pt-3">
-            <p className="text-[13.5px]"><a className="hover:underline" href={toNetwork(asnOf(on))}>{g.byId.get(on)?.label}</a> <span className="font-mono text-[11.5px] text-foreground/60">{on.replace("as:", "AS")} · registered in {placeName(g.byId.get(on)?.country ?? "XX")} · open its page for everything on record</span></p>
+            <p className="text-[13.5px]"><a className="hover:underline" href={toNetwork(asnOf(on))}>{g.byId.get(on)?.label}</a> <span className="font-mono text-[12px] text-foreground/60">{on.replace("as:", "AS")} · registered in {placeName(g.byId.get(on)?.country ?? "XX")} · open its page for everything on record</span></p>
             {(g.sitesOn.get(on) ?? []).length > 0 && <p className="mt-1 text-[12.5px] text-foreground/75">Hosts {(g.sitesOn.get(on) ?? []).length} of these sites: {(g.sitesOn.get(on) ?? []).slice(0, 24).map((s) => s.host).join(", ")}{(g.sitesOn.get(on) ?? []).length > 24 ? "…" : ""}</p>}
             {g.owners(on).map((ch, i) => <p key={i} className="font-mono text-[12px] text-foreground/75">owned by {ch.map((x) => x.label).join(" › ")}</p>)}
           </div>
@@ -285,7 +285,7 @@ function Nation({ iso, pick }: { iso: string; pick: (c: string) => void }) {
             <ul className="grid gap-x-8 md:grid-cols-2">
               {d.nodes.filter((n) => n.kind !== "owner" && g.owners(n.id).length).map((n) => (
                 <li key={n.id} className="py-2 border-b border-foreground/[0.1]">
-                  <a className="text-[13.5px] hover:underline" href={n.kind === "network" ? toNetwork(asnOf(n.id)) : n.q ? toCompany(n.q) : "#"}>{n.label}</a> <span className="font-mono text-[11px] text-foreground/60">{n.kind === "site" ? "company" : "network"}</span>
+                  <a className="text-[13.5px] hover:underline" href={n.kind === "network" ? toNetwork(asnOf(n.id)) : n.q ? toCompany(n.q) : "#"}>{n.label}</a> <span className="font-mono text-[12px] text-foreground/60">{n.kind === "site" ? "company" : "network"}</span>
                   {g.owners(n.id).map((ch, i) => (
                     <span key={i} className="block font-mono text-[12px] text-foreground/75">{ch.map((x, k) => <span key={x.id}>{k ? "  ›  " : ""}{x.q ? <a className="hover:underline" href={toCompany(x.q)}>{x.label}</a> : x.label}{x.what === "person" ? " (person)" : x.what === "state" ? " (state)" : ""}{x.country ? ` ${x.country}` : ""}</span>)}</span>
                   ))}
@@ -325,7 +325,7 @@ function WorldView({ open }: { open: (iso: string) => void }) {
     { key: "host", label: "Main host", sort: (r) => r.host ?? "~", render: (r) => <span>{r.host ?? "–"}</span> },
     { key: "dns", label: "Main names", sort: (r) => r.dns ?? "~", render: (r) => <span>{r.dns ?? "–"}</span> },
     { key: "mail", label: "Main mail", sort: (r) => r.mail ?? "~", render: (r) => <span>{r.mail ?? "–"}</span> },
-    { key: "at", label: "Mapped", sort: (r) => r.at, value: (r) => r.at, render: (r) => <span className="font-mono text-[11.5px] text-foreground/60">{ago(r.at)}</span> },
+    { key: "at", label: "Mapped", sort: (r) => r.at, value: (r) => r.at, render: (r) => <span className="font-mono text-[12px] text-foreground/60">{ago(r.at)}</span> },
   ];
   const leanItems = (xs: Lean[]) => xs.slice(0, 10).map((x) => ({ key: x.op, label: x.op, value: x.nations, note: `${x.gov} sites${x.registered ? ` · ${x.registered}` : ""}` }));
   return (

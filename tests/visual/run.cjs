@@ -97,6 +97,8 @@ const SHOTS = [
   let failed = 0;
   for (const [name, p, w, h, y] of SHOTS.filter((s) => !only || only.some((o) => s[0].includes(o)))) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
+    // the first-visit tour is its own check below; every other shot is of a returning reader
+    await ctx.addInitScript(() => { try { localStorage.setItem("bosley:toured", "1"); } catch {} });
     const page = await ctx.newPage();
     const issues = [];
     page.on("console", (m) => {

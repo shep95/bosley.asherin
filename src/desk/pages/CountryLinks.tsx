@@ -17,7 +17,7 @@ export function Connected({ iso, name }: { iso: string; name: string }) {
       <div className="grid gap-6 md:grid-cols-3 text-[13.5px]">
         <div>
           <p className="eyebrow mb-2">votes</p>
-          {mine.length ? <ul className="grid gap-1">{mine.map((e) => <li key={`${e.what}${e.year}${e.date ?? ""}`}><a className="hover:underline" href={e.url} rel="noopener noreferrer">{e.what}</a> <span className="font-mono text-[11.5px] text-foreground/60">{e.date ?? `${e.month ?? ""} ${e.year}`}</span></li>)}</ul> : <p className="text-foreground/60">{votes.isLoading ? "reading…" : "No national vote on record this year or next."}</p>}
+          {mine.length ? <ul className="grid gap-1">{mine.map((e) => <li key={`${e.what}${e.year}${e.date ?? ""}`}><a className="hover:underline" href={e.url} rel="noopener noreferrer">{e.what}</a> <span className="font-mono text-[12px] text-foreground/60">{e.date ?? `${e.month ?? ""} ${e.year}`}</span></li>)}</ul> : <p className="text-foreground/60">{votes.isLoading ? "reading…" : "No national vote on record this year or next."}</p>}
           <a className="side-more !ml-0 mt-2 inline-block" href="/global/elections">every nation's vote →</a>
         </div>
         <div>

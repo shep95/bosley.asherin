@@ -46,13 +46,13 @@ export default function Whales({ i = 0 }: { i?: number }) {
       render: (w) => (
         <span className="block min-w-[180px]">
           <span className="block">{w.who ?? <span className="text-foreground/60">Owner not known</span>}</span>
-          <a href={w.explorer} target="_blank" rel="noopener noreferrer" className="font-mono text-[11.5px] text-foreground/60 hover:text-foreground" title={w.address}>{short(w.address)}</a>
-          <span className="block text-[11.5px] text-foreground/60">{w.note}</span>
-          {w.kind && <span className="block font-mono text-[11px] text-foreground/60">{[w.kind, w.deposits != null && `${exact(w.deposits)} deposits`, w.unspent != null && `${exact(w.unspent)} unspent`, w.txs != null && `${exact(w.txs)} transactions`].filter(Boolean).join(" · ")}</span>}
+          <a href={w.explorer} target="_blank" rel="noopener noreferrer" className="font-mono text-[12px] text-foreground/60 hover:text-foreground" title={w.address}>{short(w.address)}</a>
+          <span className="block text-[12px] text-foreground/60">{w.note}</span>
+          {w.kind && <span className="block font-mono text-[12px] text-foreground/60">{[w.kind, w.deposits != null && `${exact(w.deposits)} deposits`, w.unspent != null && `${exact(w.unspent)} unspent`, w.txs != null && `${exact(w.txs)} transactions`].filter(Boolean).join(" · ")}</span>}
         </span>
       ),
     },
-    { key: "bal", label: "Holds", right: true, sort: (w) => w.usd, render: (w) => (<span className="font-mono"><span className="block">{exact(w.balance, w.balance < 1000 ? 2 : 0)} {w.chain}</span><span className="block text-[11.5px] text-foreground/60">{compactUsd(w.usd)}</span></span>) },
+    { key: "bal", label: "Holds", right: true, sort: (w) => w.usd, render: (w) => (<span className="font-mono"><span className="block">{exact(w.balance, w.balance < 1000 ? 2 : 0)} {w.chain}</span><span className="block text-[12px] text-foreground/60">{compactUsd(w.usd)}</span></span>) },
     { key: "kept", label: "Still held", right: true, sort: (w) => w.kept ?? -1, render: (w) => <span className="font-mono">{w.kept == null ? "–" : pct(w.kept * 100, w.kept > 0.999 ? 2 : 1)}</span> },
     { key: "sends", label: "Times sent", right: true, sort: (w) => w.sends, render: (w) => <span className="font-mono">{exact(w.sends)}</span> },
     {
@@ -60,7 +60,7 @@ export default function Whales({ i = 0 }: { i?: number }) {
       render: (w) => (
         <span className="whitespace-nowrap">
           <span className={w.habit === "sends often" ? "text-foreground/60" : ""}>{w.habit}</span>
-          {w.moving && <span className="ml-2 font-mono text-[11px] text-[#D14D41]">moving now</span>}
+          {w.moving && <span className="ml-2 font-mono text-[12px] text-[#D14D41]">moving now</span>}
         </span>
       ),
     },

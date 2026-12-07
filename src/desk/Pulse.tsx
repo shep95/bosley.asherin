@@ -190,7 +190,7 @@ export function Brief({ i = 2, more }: { i?: number; more?: ReactNode }) {
         </span>
       }
     >
-      <ul className="grid gap-3">
+      <ul className="grid gap-3" aria-live="polite" aria-atomic="false">
         {lines.map((l, k) => (
           <li key={l} className={`text-[14.5px] leading-relaxed text-foreground/90 brief-line${k === lineAt ? " is-now" : ""}`}>
             {k === lineAt && at != null

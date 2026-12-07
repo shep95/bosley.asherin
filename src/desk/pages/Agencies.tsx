@@ -110,7 +110,7 @@ export default function Agencies() {
                         }`}
                       >
                         <span className="block text-[13.5px] text-foreground">{label(a)}</span>
-                        <span className="block text-[11.5px] text-foreground/40 truncate">
+                        <span className="block text-[12px] text-foreground/40 truncate">
                           {a.short ? a.name : ""} {a.short ? "·" : ""} {a.kind}
                         </span>
                       </button>

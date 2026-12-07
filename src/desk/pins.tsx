@@ -225,7 +225,7 @@ export function MyDesk() {
             <li key={iso} className="pin-card">
               <p className="flex items-center gap-2 text-[15px] text-foreground">
                 <span className="text-[20px] leading-none">{flag(iso)}</span> {c.name}
-                <button type="button" className="ml-auto text-[11.5px] text-foreground/55 hover:text-foreground" onClick={() => remove(iso)} aria-label={`remove ${c.name} from my desk`}>
+                <button type="button" className="ml-auto text-[12px] text-foreground/55 hover:text-foreground" onClick={() => remove(iso)} aria-label={`remove ${c.name} from my desk`}>
                   remove
                 </button>
               </p>

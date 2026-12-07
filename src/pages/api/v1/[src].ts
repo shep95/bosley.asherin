@@ -28,7 +28,7 @@ export const GET: APIRoute = async (ctx) => {
   const inner = new URL(ctx.url);
   inner.pathname = "/api/feed";
   inner.searchParams.set("src", src);
-  const res = await feed({ ...ctx, url: inner, request: new Request(inner, { headers: ctx.request.headers }) } as Parameters<APIRoute>[0]);
+  const res = await feed({ ...ctx, clientAddress: `api:${ctx.clientAddress}`, url: inner, request: new Request(inner, { headers: ctx.request.headers }) } as Parameters<APIRoute>[0]);
   const headers = new Headers(res.headers);
   for (const [k, v] of Object.entries(CORS)) headers.set(k, v);
   return new Response(res.body, { status: res.status, headers });

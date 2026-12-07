@@ -142,7 +142,7 @@ export function LiveBadge({ at, fetching, label = "live" }: { at?: string | numb
   const now = useSecond();
   const stale = at != null && staleAt.has(String(at));
   return (
-    <span className={`live-badge inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] font-mono whitespace-nowrap ${stale ? "is-stale" : "text-foreground/70"}`} title={stale ? "The source is not answering right now; this is the last good answer it gave." : undefined}>
+    <span className={`live-badge inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.1em] font-mono whitespace-nowrap ${stale ? "is-stale" : "text-foreground/70"}`} title={stale ? "The source is not answering right now; this is the last good answer it gave." : undefined}>
       <span className="live-dot" aria-hidden="true" />
       {stale ? "last good" : label}
       {at != null && (
@@ -335,6 +335,7 @@ export function Panel({
       )}
       {children}
       {source && <p className={`srf-source ${pad ? "" : "px-4 sm:px-6 pb-4"}`}>Source: {source}</p>}
+      {title && <Feedback panel={nodeText(title)} pad={pad} />}
     </section>
   );
 }
@@ -539,7 +540,7 @@ export function AreaChart({
   return (
     <div ref={ref} className="srf-chart">
       {width > 0 && pts.length > 1 && (
-        <svg width={width} height={height} className="srf-svg" role="img" aria-label={`${main.label}: latest ${format(pts[pts.length - 1][1])}`}>
+        <svg width={width} height={height} className="srf-svg" role="img" aria-label={chartSummary(main.label, pts, format)}>
           <defs>
             <linearGradient id={`g-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--srf-accent)" stopOpacity="0.28" />
@@ -966,9 +967,9 @@ export function NewsList({
               {n.title}
               <ArrowUpRight className="inline w-3.5 h-3.5 ml-1 -mt-0.5 text-foreground/0 group-hover:text-[hsl(var(--gold-mid))] transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
-            <span className="text-[11px] font-mono text-foreground/35 whitespace-nowrap pt-0.5">{ago(n.published)}</span>
+            <span className="text-[12px] font-mono text-foreground/35 whitespace-nowrap pt-0.5">{ago(n.published)}</span>
             {n.original && n.original !== n.title && <span className="col-span-2 mt-1 text-[12.5px] text-foreground/50 leading-snug" lang="und">{n.original}</span>}
-            <span className="col-span-2 mt-1 text-[11.5px] uppercase tracking-[0.14em] text-foreground/70 truncate">{n.source}<OwnerTag source={n.source} /></span>
+            <span className="col-span-2 mt-1 text-[12px] uppercase tracking-[0.14em] text-foreground/70 truncate">{n.source}<OwnerTag source={n.source} /></span>
           </a>
           <OtherSides item={n} />
         </li>
@@ -997,7 +998,7 @@ function OtherSides({ item }: { item: NewsItem }) {
   return (
     <div className="sides pb-3 -mt-1">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] uppercase tracking-[0.14em] text-foreground/60 mr-1">the other side</span>
+        <span className="text-[12px] uppercase tracking-[0.14em] text-foreground/60 mr-1">the other side</span>
         {sides.map((s) => (
           <button
             key={s.iso2}
@@ -1032,7 +1033,7 @@ function OtherSide({ side, q }: { side: Side; q: string }) {
         </p>
       ) : (
         <>
-          <p className="text-[11px] uppercase tracking-[0.14em] text-[#CECDC3] mb-2">
+          <p className="text-[12px] uppercase tracking-[0.14em] text-[#CECDC3] mb-2">
             {flag(side.iso2)} what {possessive(side.name)} own press says
           </p>
           <ul className="grid gap-3">
@@ -1040,7 +1041,7 @@ function OtherSide({ side, q }: { side: Side; q: string }) {
               <li key={x.url}>
                 <p className="text-[14.5px] leading-snug text-foreground/90">{x.title}</p>
                 {x.summary && <p className="mt-1 text-[13px] leading-relaxed text-foreground/70 line-clamp-2">{x.summary}</p>}
-                <p className="mt-1.5 flex items-center gap-3 text-[11.5px]">
+                <p className="mt-1.5 flex items-center gap-3 text-[12px]">
                   <span className="uppercase tracking-[0.14em] text-foreground/65">{x.source}</span>
                   <span className="font-mono text-foreground/50">{ago(x.published)}</span>
                   <a className="side-more" href={x.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer" onClick={readHere(x)}>
@@ -1076,5 +1077,60 @@ export function Aged({ year, children }: { year?: string | number | null; childr
       {children}
       {year ? <span className="srf-dim"> · {year}{old ? " (old)" : ""}</span> : null}
     </span>
+  );
+}
+
+/** What a screen reader hears for a line chart: start, end, the change, and the high and low. */
+export function chartSummary(label: string, pts: [number, number][], format: (v: number) => string): string {
+  if (!pts.length) return `${label}: no data`;
+  const first = pts[0]![1], last = pts[pts.length - 1]![1];
+  let hi = pts[0]!, lo = pts[0]!;
+  for (const p of pts) { if (p[1] > hi[1]) hi = p; if (p[1] < lo[1]) lo = p; }
+  const ch = first ? ((last / first - 1) * 100) : 0;
+  const when = (t: number) => (t > 1e11 ? new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
+  return `${label}: from ${format(first)} to ${format(last)}, ${ch >= 0 ? "up" : "down"} ${Math.abs(ch).toFixed(1)}% over the period; high ${format(hi[1])}${when(hi[0]) ? ` on ${when(hi[0])}` : ""}, low ${format(lo[1])}${when(lo[0]) ? ` on ${when(lo[0])}` : ""}.`;
+}
+
+/**
+ * "Something wrong here?": one anonymous line to the owner about this panel
+ * (wrong, broken, missing source). Nothing about the sender is sent; see
+ * /api/feedback.
+ */
+function Feedback({ panel, pad }: { panel: string; pad: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState("wrong");
+  const [note, setNote] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState("sending");
+    try {
+      const res = await fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ page: location.pathname + location.search, panel, kind, note }) });
+      setState(res.ok ? "sent" : "failed");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <div className={`srf-fb ${pad ? "" : "px-4 sm:px-6 pb-4"}`}>
+      {!open ? (
+        <button type="button" className="srf-fb-open" onClick={() => setOpen(true)}>something wrong here?</button>
+      ) : state === "sent" ? (
+        <p className="srf-fb-done">Thank you. It went to the person who runs Bosley, with nothing about you.</p>
+      ) : (
+        <form className="srf-fb-form" onSubmit={send}>
+          <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="what is wrong">
+            <option value="wrong">a figure looks wrong</option>
+            <option value="broken">it is broken or empty</option>
+            <option value="missing source">a source is missing</option>
+            <option value="other">something else</option>
+          </select>
+          <input type="text" maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} placeholder="a few words (optional)" aria-label="a few words" />
+          <button type="submit" disabled={state === "sending"}>{state === "sending" ? "sending…" : "send"}</button>
+          <button type="button" className="srf-fb-x" onClick={() => setOpen(false)} aria-label="close">×</button>
+          {state === "failed" && <span className="srf-fb-err">could not send; try again in a minute</span>}
+        </form>
+      )}
+    </div>
   );
 }

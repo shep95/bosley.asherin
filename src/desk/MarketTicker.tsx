@@ -30,7 +30,7 @@ export default function MarketTicker() {
   if (!items.length) {
     return (
       <div className="border-b border-foreground/[0.06] h-9 flex items-center">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-8 w-full flex items-center gap-3 text-[11px] font-mono uppercase tracking-[0.2em] text-foreground/35">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-8 w-full flex items-center gap-3 text-[12px] font-mono uppercase tracking-[0.1em] text-foreground/35">
           <span className="live-dot" />
           {crypto.isError && fx.isError ? "markets ribbon offline · retrying" : "connecting to markets"}
         </div>
@@ -43,7 +43,7 @@ export default function MarketTicker() {
     <div className="ticker relative border-b border-foreground/[0.06] h-9 overflow-hidden bg-[rgb(16_15_15/0.5)] backdrop-blur-xl [mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent)]">
       <Link to="/global/crypto" className="ticker-track h-full items-center" style={{ "--ticker-dur": `${items.length * 4.5}s` } as React.CSSProperties}>
         {run.map((it, i) => (
-          <span key={`${it.k}-${i}`} className="inline-flex items-center gap-2 px-5 font-mono text-[11.5px] whitespace-nowrap">
+          <span key={`${it.k}-${i}`} className="inline-flex items-center gap-2 px-5 font-mono text-[12px] whitespace-nowrap">
             <span className="text-foreground/70">{it.label}</span>
             <span className="text-foreground/90">{it.value}</span>
             {it.delta != null && <span style={{ color: it.delta >= 0 ? "#879A39" : "#D14D41" }}>{signed(it.delta)}</span>}

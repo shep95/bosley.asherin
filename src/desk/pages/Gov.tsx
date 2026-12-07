@@ -95,7 +95,7 @@ function Infrastructure({ x }: { x: Infra }) {
         )}
         {x.lastScan?.requests != null && <Row k="Page weight">{x.lastScan.requests} requests{x.lastScan.bytes ? `, ${kb(x.lastScan.bytes)}` : ""}{x.lastScan.thirdPartyAddresses ? <span className="text-foreground/60"> · loaded from {x.lastScan.thirdPartyAddresses} addresses</span> : null}</Row>}
       </dl>
-      <p className="mt-2 text-[11.5px] leading-relaxed text-foreground/60">Public records only: {x.source}.</p>
+      <p className="mt-2 text-[12px] leading-relaxed text-foreground/60">Public records only: {x.source}.</p>
     </section>
   );
 }
@@ -176,17 +176,17 @@ export default function Gov() {
                     <button type="button" aria-pressed={host === h.host} onClick={() => go({ host: host === h.host ? "" : h.host })} className="gov-host w-full text-left py-2.5 px-2 rounded-md">
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="font-mono text-[13px] break-all">{h.host}</span>
-                        <span className="font-mono text-[11px] text-foreground/60 whitespace-nowrap">{ago(h.last)}</span>
+                        <span className="font-mono text-[12px] text-foreground/60 whitespace-nowrap">{ago(h.last)}</span>
                       </span>
                       <span className="block text-[12.5px] text-foreground/70 truncate">{h.title || "no page title"}</span>
-                      <span className="block font-mono text-[11px] text-foreground/60">
+                      <span className="block font-mono text-[12px] text-foreground/60">
                         {h.host === suffix || h.host === `www.${suffix}` ? "main domain" : "subdomain"}
                         {h.pages > 1 ? ` · ${h.pages} pages seen` : ""}
                         {h.hostedIn ? ` · hosted in ${h.hostedIn}` : ""}
                         {h.server ? ` · ${h.server}` : ""}
                         {h.newCert ? " · new certificate this week" : ""}
                       </span>
-                      {(h.ip || h.network) && <span className="block font-mono text-[11px] text-foreground/60 break-all">{[h.ip, h.network && `${h.network}${h.asn ? ` (${h.asn})` : ""}`, h.issuer && `cert by ${h.issuer}`].filter(Boolean).join(" · ")}</span>}
+                      {(h.ip || h.network) && <span className="block font-mono text-[12px] text-foreground/60 break-all">{[h.ip, h.network && `${h.network}${h.asn ? ` (${h.asn})` : ""}`, h.issuer && `cert by ${h.issuer}`].filter(Boolean).join(" · ")}</span>}
                     </button>
                   </li>
                 ))}
@@ -212,7 +212,7 @@ export default function Gov() {
                   {pages.data.data.pages.map((p) => (
                     <li key={p.url} className="cv-row-sm flex items-baseline justify-between gap-3 py-2 border-b border-foreground/[0.1] last:border-0">
                       <a href={p.url} target="_blank" rel="noopener noreferrer" onClick={readHere({ url: p.url, title: pathOf(p.url), source: host })} className="font-mono text-[12.5px] break-all hover:underline">{pathOf(p.url)}</a>
-                      <span className="font-mono text-[11px] text-foreground/60 whitespace-nowrap">{p.changed ? ago(p.changed) : ""}</span>
+                      <span className="font-mono text-[12px] text-foreground/60 whitespace-nowrap">{p.changed ? ago(p.changed) : ""}</span>
                     </li>
                   ))}
                 </ul>
@@ -234,7 +234,7 @@ export default function Gov() {
                     <li key={p.url} className="cv-row-sm py-2 border-b border-foreground/[0.1] last:border-0">
                       <span className={`gov-kind is-${k.tone}`}>{k.label}</span>
                       <a href={p.url} target="_blank" rel="noopener noreferrer" onClick={readHere({ url: p.url, title: p.title || pathOf(p.url), source: p.host })} className="block text-[13.5px] hover:underline">{p.title || pathOf(p.url)}</a>
-                      <span className="flex justify-between gap-3 font-mono text-[11px] text-foreground/60">
+                      <span className="flex justify-between gap-3 font-mono text-[12px] text-foreground/60">
                         <span className="truncate">{p.host}{pathOf(p.url)}</span>
                         <span className="whitespace-nowrap">{ago(p.seen)}</span>
                       </span>
