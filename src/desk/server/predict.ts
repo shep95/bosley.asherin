@@ -1,5 +1,5 @@
 import { NoData } from "../../lib/server/http";
-import { categoryOf, isGrim, type Market, type PredictionsData, type Venue } from "../predict";
+import { categoryOf, isGrim, type Category, type Market, type PredictionsData, type Venue } from "../predict";
 
 /**
  * Prediction markets, read from each venue's own public data, no keys:
@@ -68,7 +68,10 @@ async function polymarket(): Promise<Market[]> {
   const PAGE = 100;
   const out: Market[] = [];
   for (let from = 0; from < 25; from += 5) {
-    const pages = await Promise.all([0, 1, 2, 3, 4].map((k) => get(`https://gamma-api.polymarket.com/markets?active=true&closed=false&archived=false&limit=${PAGE}&offset=${(from + k) * PAGE}&order=volumeNum&ascending=false`).then((b) => arr(b) as PolyMarket[])));
+    const got = await Promise.allSettled([0, 1, 2, 3, 4].map((k) => get(`https://gamma-api.polymarket.com/markets?active=true&closed=false&archived=false&limit=${PAGE}&offset=${(from + k) * PAGE}&order=volumeNum&ascending=false`).then((b) => arr(b) as PolyMarket[])));
+    // the first page must answer; a later one that fails only ends the read early
+    if (!from && got[0]!.status === "rejected") throw got[0].reason;
+    const pages = got.map((g) => (g.status === "fulfilled" ? g.value : []));
     for (const rows of pages) for (const r of rows) { const m = fromPoly(r); if (m) out.push(m); }
     if (pages.some((rows) => rows.length < PAGE)) break;
   }
@@ -84,8 +87,15 @@ interface KalshiMarket {
   yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; previous_price_dollars?: string;
   volume?: number; volume_fp?: string; close_time?: string; mve_collection_ticker?: string; market_type?: string;
 }
+/** Kalshi files each event under a category of its own; these are the ones it uses, in the desk's sections. */
+const KALSHI_CAT: Record<string, Category> = {
+  Sports: "Sports", Politics: "Politics", Elections: "Politics", World: "World", Economics: "Economy", Financials: "Economy", Companies: "Economy",
+  Crypto: "Crypto", "Science and Technology": "Tech & science", "Climate and Weather": "Tech & science", Health: "Tech & science", Entertainment: "Culture", Social: "Culture",
+};
+export interface KalshiEvent { event_ticker?: string; title?: string; sub_title?: string; category?: string; markets?: KalshiMarket[] }
 const cents = (dollars: unknown, c: unknown) => num(dollars) ?? (num(c) != null ? num(c)! / 100 : null);
-export function fromKalshi(m: KalshiMarket): Market | null {
+/** One Kalshi market, worded with its event's question when the event is known ("Who wins the match?" · "Draw"). */
+export function fromKalshi(m: KalshiMarket, ev?: KalshiEvent): Market | null {
   if (!m.ticker || !m.title || m.mve_collection_ticker || m.ticker.startsWith("KXMVE") || (m.market_type && m.market_type !== "binary")) return null;
   const bid = clamp01(cents(m.yes_bid_dollars, m.yes_bid));
   const ask = clamp01(cents(m.yes_ask_dollars, m.yes_ask));
@@ -94,14 +104,18 @@ export function fromKalshi(m: KalshiMarket): Market | null {
   const yes = bid && ask ? (bid + ask) / 2 : last;
   if (yes == null) return null;
   const sub = m.yes_sub_title?.trim();
-  const q = sub && !m.title.toLowerCase().includes(sub.toLowerCase()) ? `${m.title.trim()} · ${sub}` : m.title.trim();
+  const head = ev?.title?.trim();
+  const many = (ev?.markets?.length ?? 0) > 1;
+  const q = head
+    ? many ? `${head} · ${sub || m.title.trim()}` : head
+    : sub && !m.title.toLowerCase().includes(sub.toLowerCase()) ? `${m.title.trim()} · ${sub}` : m.title.trim();
   const series = (m.event_ticker ?? m.ticker).split("-")[0]!.toLowerCase();
   const settled = m.status === "settled" || m.status === "finalized" || m.status === "determined";
   return {
     id: `kalshi:${m.ticker}`,
     venue: "kalshi",
     q,
-    cat: categoryOf(`${q} ${series}`),
+    cat: (ev?.category && KALSHI_CAT[ev.category]) || categoryOf(`${q} ${series}`),
     yes,
     ask: ask || yes,
     bid: bid || yes,
@@ -115,14 +129,21 @@ export function fromKalshi(m: KalshiMarket): Market | null {
     ...(settled || m.status === "closed" ? { closed: true, result: m.result === "yes" || m.result === "no" ? m.result : m.result === "void" ? "void" : null } : {}),
   };
 }
+/** Open events with their markets (the events list leaves out multi-leg parlays), 200 a page. */
 async function kalshi(): Promise<Market[]> {
   const out: Market[] = [];
   let cursor = "";
-  for (let page = 0; page < 10; page++) {
-    const body = (await get(`https://api.elections.kalshi.com/trade-api/v2/markets?status=open&mve_filter=exclude&limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)) as { markets?: KalshiMarket[]; cursor?: string };
-    for (const r of body.markets ?? []) { const m = fromKalshi(r); if (m) out.push(m); }
+  for (let page = 0; page < 25; page++) {
+    let body: { events?: KalshiEvent[]; cursor?: string };
+    try {
+      body = (await get(`https://api.elections.kalshi.com/trade-api/v2/events?status=open&with_nested_markets=true&limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)) as typeof body;
+    } catch (e) {
+      if (!page) throw e;
+      break; // a later page failing keeps what was read
+    }
+    for (const ev of body.events ?? []) for (const r of ev.markets ?? []) { if (r.status && r.status !== "active" && r.status !== "open") continue; const m = fromKalshi(r, ev); if (m) out.push(m); }
     cursor = body.cursor ?? "";
-    if (!cursor || !body.markets?.length) break;
+    if (!cursor || !body.events?.length) break;
   }
   return out;
 }
@@ -174,6 +195,7 @@ async function everything(): Promise<All> {
     const got = await Promise.allSettled((Object.keys(VENUES) as Venue[]).map((v) => VENUES[v]()));
     const venues = (Object.keys(VENUES) as Venue[]).map((venue, k) => {
       const r = got[k]!;
+      if (r.status === "rejected") console.warn(`predictions: ${venue} failed: ${String(r.reason).slice(0, 200)}`);
       // a venue that failed keeps its last good list rather than vanishing
       const kept = all?.markets.filter((m) => m.venue === venue) ?? [];
       return { venue, ok: r.status === "fulfilled", list: r.status === "fulfilled" ? r.value : kept };

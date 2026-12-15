@@ -141,6 +141,13 @@ describe("the venues, read into one shape", () => {
     expect(fromKalshi({ ticker: "KXMVESPORTS-1", title: "Parlay", yes_bid: 10, yes_ask: 12 })).toBeNull();
     expect(fromKalshi({ ticker: "KXA-1", title: "x", yes_bid_dollars: "0.2500", yes_ask_dollars: "0.2700" })!.bid).toBe(0.25);
   });
+  it("Kalshi: a market is worded with its event's question, and filed under the event's category", () => {
+    const ev = { title: "New Zealand vs Australia, 2nd Test", category: "Sports", markets: [{}, {}, {}] };
+    const m = fromKalshi({ ticker: "KXTESTMATCH-1-TIE", title: "Draw/Tie wins", yes_sub_title: "Draw/Tie", yes_bid: 21, yes_ask: 24 }, ev);
+    expect(m).toMatchObject({ q: "New Zealand vs Australia, 2nd Test · Draw/Tie", cat: "Sports" });
+    const one = fromKalshi({ ticker: "KXFED-1", title: "Fed cut?", yes_bid: 30, yes_ask: 32 }, { title: "Will the Fed cut in January?", category: "Economics", markets: [{}] });
+    expect(one).toMatchObject({ q: "Will the Fed cut in January?", cat: "Economy" });
+  });
   it("Kalshi: a voided market reads as void", () => {
     expect(fromKalshi({ ticker: "KXA-1", title: "x", last_price: 50, status: "settled", result: "void" })!.result).toBe("void");
   });

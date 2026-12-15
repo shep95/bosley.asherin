@@ -329,7 +329,7 @@ export async function health() {
     ["Markets", "European Central Bank reference rates", "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"],
     ["Markets", "Bank for International Settlements", "https://stats.bis.org/api/v1/data/BIS,WS_XRU,1.0/D.JP.JPY.A?lastNObservations=1&detail=dataonly", { accept: SDMX_CSV }],
     ["Prediction markets", "Polymarket", "https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=1", { accept: "application/json" }],
-    ["Prediction markets", "Kalshi", "https://api.elections.kalshi.com/trade-api/v2/markets?status=open&mve_filter=exclude&limit=1", { accept: "application/json" }],
+    ["Prediction markets", "Kalshi", "https://api.elections.kalshi.com/trade-api/v2/events?status=open&limit=1", { accept: "application/json" }],
     ["Prediction markets", "Manifold", "https://api.manifold.markets/v0/search-markets?term=&filter=open&contractType=BINARY&limit=1", { accept: "application/json" }],
     ["Chains", "mempool.space (Bitcoin)", "https://mempool.space/api/blocks/tip/height"],
     ["Chains", "DefiLlama", "https://api.llama.fi/v2/chains"],
