@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { betPrice, buy, cancel, fillPrice, fresh, queue, reserved, sell, settleBets, settleOrders, total, TradeError, type Quote } from "../src/desk/trade";
 import { categoryOf, isGrim, type Market } from "../src/desk/predict";
 import { fromKalshi, fromManifold, fromPoly } from "../src/desk/server/predict";
-import { isSymbol, shapeQuote } from "../src/desk/server/quotes";
+import { isSymbol, nextOpen, shapeQuote } from "../src/desk/server/quotes";
 
 const T0 = Date.UTC(2026, 11, 14, 12);
 const coin = { kind: "crypto" as const, key: "BTC-USD", name: "Bitcoin", currency: "USD", usdPerUnit: 1 };
@@ -172,5 +172,15 @@ describe("stock quotes", () => {
     }, 0.8, now);
     expect(q).toMatchObject({ currency: "GBP", price: 27, prev: 26.5, open: true, usdPerUnit: 1.25 });
     expect(q.bars[0]).toMatchObject({ o: 26.8, c: 27 });
+  });
+});
+
+describe("when a closed exchange opens next", () => {
+  it("is later today, the next weekday, or Monday after a weekend", () => {
+    const tokyoOpen = Date.UTC(2026, 11, 15, 0, 0); // Tuesday 09:00 in Tokyo
+    expect(nextOpen(tokyoOpen, "Asia/Tokyo", tokyoOpen - 3_600_000)).toBe(tokyoOpen);
+    expect(nextOpen(tokyoOpen, "Asia/Tokyo", tokyoOpen + 8 * 3_600_000)).toBe(tokyoOpen + 86_400_000);
+    const friday = Date.UTC(2026, 11, 18, 0, 0);
+    expect(nextOpen(friday, "Asia/Tokyo", friday + 8 * 3_600_000)).toBe(friday + 3 * 86_400_000);
   });
 });

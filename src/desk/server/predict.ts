@@ -63,14 +63,17 @@ export function fromPoly(m: PolyMarket): Market | null {
     ...(m.closed ? { closed: true, result: final } : {}),
   };
 }
+/** Gamma answers at most 100 markets a page: read the busiest 2,500, five pages at a time. */
 async function polymarket(): Promise<Market[]> {
+  const PAGE = 100;
   const out: Market[] = [];
-  for (let page = 0; page < 8; page++) {
-    const rows = arr(await get(`https://gamma-api.polymarket.com/markets?active=true&closed=false&archived=false&limit=500&offset=${page * 500}&order=volumeNum&ascending=false`)) as PolyMarket[];
-    for (const r of rows) { const m = fromPoly(r); if (m) out.push(m); }
-    if (rows.length < 500) break;
+  for (let from = 0; from < 25; from += 5) {
+    const pages = await Promise.all([0, 1, 2, 3, 4].map((k) => get(`https://gamma-api.polymarket.com/markets?active=true&closed=false&archived=false&limit=${PAGE}&offset=${(from + k) * PAGE}&order=volumeNum&ascending=false`).then((b) => arr(b) as PolyMarket[])));
+    for (const rows of pages) for (const r of rows) { const m = fromPoly(r); if (m) out.push(m); }
+    if (pages.some((rows) => rows.length < PAGE)) break;
   }
-  return out;
+  // pages can overlap when a market's volume moves between two reads
+  return [...new Map(out.map((m) => [m.id, m])).values()];
 }
 
 /* ---------- Kalshi ---------- */
@@ -116,7 +119,7 @@ async function kalshi(): Promise<Market[]> {
   const out: Market[] = [];
   let cursor = "";
   for (let page = 0; page < 10; page++) {
-    const body = (await get(`https://api.elections.kalshi.com/trade-api/v2/markets?status=open&limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)) as { markets?: KalshiMarket[]; cursor?: string };
+    const body = (await get(`https://api.elections.kalshi.com/trade-api/v2/markets?status=open&mve_filter=exclude&limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)) as { markets?: KalshiMarket[]; cursor?: string };
     for (const r of body.markets ?? []) { const m = fromKalshi(r); if (m) out.push(m); }
     cursor = body.cursor ?? "";
     if (!cursor || !body.markets?.length) break;
@@ -162,6 +165,7 @@ let all: All | null = null;
 let loading: Promise<All> | null = null;
 
 /** Small: under $1,000 traded on a real-money venue, or fewer than 25 people on Manifold. */
+const open = (m: Market) => (m.yes >= 0.03 && m.yes <= 0.97 ? 1 : 0);
 export const isSmall = (m: Market) => (m.play ? (m.traders ?? 0) < 25 : m.vol < 1000);
 
 async function everything(): Promise<All> {
@@ -204,7 +208,8 @@ export async function predictions(ask: Ask): Promise<PredictionsData> {
     list = scored.sort((a, b) => b.s - a.s || b.m.vol - a.m.vol).map((x) => x.m);
   } else if (ask.sort === "move") list = [...list].sort((a, b) => Math.abs(b.day ?? 0) - Math.abs(a.day ?? 0));
   else if (ask.sort === "ends") list = list.filter((m) => m.ends && Date.parse(m.ends) > Date.now()).sort((a, b) => Date.parse(a.ends!) - Date.parse(b.ends!));
-  else list = [...list].sort((a, b) => (a.play === b.play ? b.vol - a.vol : a.play ? 1 : -1));
+  // most traded, but a question the money calls settled (under 3% or over 97%) goes below the open ones
+  else list = [...list].sort((a, b) => (a.play === b.play ? (open(b) - open(a)) || b.vol - a.vol : a.play ? 1 : -1));
   return { markets: list.slice(ask.offset, ask.offset + ask.limit), total: list.length, hidden, cats, venues, all: markets.length };
 }
 

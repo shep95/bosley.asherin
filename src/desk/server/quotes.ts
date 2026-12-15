@@ -60,6 +60,18 @@ async function perUsd(cur: string): Promise<number> {
   return v;
 }
 
+/**
+ * The next opening after `now`, from the session start Yahoo gives (today's, even once it has passed):
+ * the same time on the next weekday in the exchange's own zone. Holidays are not known here, so this
+ * is when it should open; an order still fills only at a real opening price.
+ */
+export function nextOpen(start: number, tz: string, now: number): number {
+  let t = start;
+  const day = (x: number) => { try { return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" }).format(x); } catch { return new Date(x).toUTCString().slice(0, 3); } };
+  for (let k = 0; k < 8 && (t <= now || day(t) === "Sat" || day(t) === "Sun"); k++) t += 86_400_000;
+  return t;
+}
+
 export function shapeQuote(r: Awaited<ReturnType<typeof chart>>, fx: number, now = Date.now()): Quote {
   const m = r.meta!;
   const [cur, div] = MINOR[m.currency ?? ""] ?? [m.currency ?? "USD", 1];
@@ -82,7 +94,7 @@ export function shapeQuote(r: Awaited<ReturnType<typeof chart>>, fx: number, now
     usdPerUnit: 1 / fx,
     at: m.regularMarketTime ? m.regularMarketTime * 1000 : now,
     open,
-    opensAt: !open && reg?.start && reg.start * 1000 > now ? reg.start * 1000 : null,
+    opensAt: open || !reg?.start ? null : nextOpen(reg.start * 1000, m.exchangeTimezoneName ?? "UTC", now),
     closesAt: open && !crypto && reg?.end ? reg.end * 1000 : null,
     bars,
   };
