@@ -17,6 +17,12 @@ const T: Record<string, Partial<Record<Lang, string>>> = {
   Countries: { es: "Países", fr: "Pays", de: "Länder", pt: "Países", ar: "الدول", zh: "国家", hi: "देश", ja: "国" },
   "People & power": { es: "Personas y poder", fr: "Personnes et pouvoir", de: "Menschen & Macht", pt: "Pessoas e poder", ar: "الناس والسلطة", zh: "人物与权力", hi: "लोग और सत्ता", ja: "人と権力" },
   Power: { es: "Poder", fr: "Pouvoir", de: "Macht", pt: "Poder", ar: "السلطة", zh: "权力", hi: "सत्ता", ja: "権力" },
+  Today: { es: "Hoy", fr: "Aujourd'hui", de: "Heute", pt: "Hoje", ar: "اليوم", zh: "今天", hi: "आज", ja: "今日" },
+  World: { es: "Mundo", fr: "Monde", de: "Welt", pt: "Mundo", ar: "العالم", zh: "世界", hi: "दुनिया", ja: "世界" },
+  Watch: { es: "En vivo", fr: "En direct", de: "Live", pt: "Ao vivo", ar: "مباشر", zh: "直播", hi: "लाइव", ja: "ライブ" },
+  Predictions: { es: "Predicciones", fr: "Prédictions", de: "Prognosen", pt: "Previsões", ar: "التوقعات", zh: "预测", hi: "पूर्वानुमान", ja: "予測" },
+  "Paper trade": { es: "Operar con dinero ficticio", fr: "Trading fictif", de: "Papierhandel", pt: "Negociação simulada", ar: "تداول تجريبي", zh: "模拟交易", hi: "पेपर ट्रेड", ja: "模擬取引" },
+  Wallet: { es: "Cartera", fr: "Portefeuille", de: "Depot", pt: "Carteira", ar: "المحفظة", zh: "钱包", hi: "वॉलेट", ja: "ウォレット" },
   Travel: { es: "Viajes", fr: "Voyages", de: "Reisen", pt: "Viagens", ar: "السفر", zh: "出行", hi: "यात्रा", ja: "旅行" },
   // desks
   "World news": { es: "Noticias del mundo", fr: "Actualités mondiales", de: "Weltnachrichten", pt: "Notícias do mundo", ar: "أخبار العالم", zh: "世界新闻", hi: "विश्व समाचार", ja: "世界のニュース" },

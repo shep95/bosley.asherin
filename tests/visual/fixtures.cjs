@@ -158,3 +158,37 @@ module.exports.FEEDS.quakes = {
   strongest: null,
   source: "U.S. Geological Survey, earthquake.usgs.gov",
 };
+
+/* ---- prediction markets and paper trading ---- */
+const MARKETS = [
+  ["poly:1", "polymarket", "Will the Fed cut rates at its January meeting?", "Economy", 0.31, 0.03, 4.2e6, false, null],
+  ["kalshi:KXJPY-26DEC-T150", "kalshi", "Will the yen be stronger than 150 to the dollar on Dec 31?", "Economy", 0.58, -0.05, 812000, false, null],
+  ["poly:2", "polymarket", "Will Ukraine and Russia sign a ceasefire by March 31?", "World", 0.17, 0.02, 9.8e6, false, null],
+  ["poly:3", "polymarket", "Will Japan's ruling coalition keep its majority?", "Politics", 0.66, 0, 1.1e6, false, null],
+  ["kalshi:KXBTC-26DEC-T100000", "kalshi", "Bitcoin above $100,000 on Dec 31?", "Crypto", 0.22, -0.04, 3.3e6, false, null],
+  ["mani:abc", "manifold", "Will a Brazilian club win the Club World Cup?", "Sports", 0.12, null, 54000, true, 412],
+  ["poly:4", "polymarket", "Will Nigeria's central bank cut rates in Q1?", "Economy", 0.44, 0.01, 210000, false, null],
+  ["kalshi:KXAI-27", "kalshi", "Will an AI lab release a model that tops every public benchmark in 2027?", "Tech & science", 0.71, 0.06, 98000, false, null],
+].map(([id, venue, q, cat, yes, day, vol, play, traders], i) => ({ id, venue, q, cat, yes, ask: Math.min(0.99, yes + 0.01), bid: Math.max(0.01, yes - 0.01), day, vol, play, traders, ends: new Date(Date.now() + (i + 3) * 86400000 * 7).toISOString(), url: "https://example.org/m" + i }));
+module.exports.predictions = (u) => {
+  const cat = u.searchParams.get("cat");
+  const q = (u.searchParams.get("q") || "").toLowerCase();
+  const list = MARKETS.filter((m) => (!cat || m.cat === cat) && (!q || m.q.toLowerCase().includes(q)));
+  const cats = {};
+  for (const m of MARKETS) cats[m.cat] = (cats[m.cat] || 0) + 1;
+  return { markets: list, total: list.length, hidden: 1204, cats, venues: [{ venue: "polymarket", ok: true, n: 3812 }, { venue: "kalshi", ok: true, n: 6120 }, { venue: "manifold", ok: true, n: 1000 }], all: 10932 };
+};
+module.exports.market = (u) => ({ markets: MARKETS.filter((m) => (u.searchParams.get("ids") || "").split(",").includes(m.id)) });
+const QUOTES = {
+  AAPL: ["Apple Inc.", "stock", "NasdaqGS", "America/New_York", "USD", 231.4, 228.9, 1],
+  "7203.T": ["Toyota Motor Corporation", "stock", "Tokyo", "Asia/Tokyo", "JPY", 2984, 2950, 1 / 151.2],
+  "SHEL.L": ["Shell plc", "stock", "LSE", "Europe/London", "GBP", 27.1, 27.4, 1.27],
+  "BTC-USD": ["Bitcoin USD", "crypto", "CCC", "UTC", "USD", 59716, 58902, 1],
+  "ETH-USD": ["Ethereum USD", "crypto", "CCC", "UTC", "USD", 1659, 1702, 1],
+};
+module.exports.quote = (u) => ({ quotes: (u.searchParams.get("s") || "").split(",").map((s) => {
+  const [name, kind, exchange, tz, currency, price, prev, usdPerUnit] = QUOTES[s] || [s + " Holdings", "stock", "Other", "UTC", "USD", 42 + s.length, 41 + s.length, 1];
+  const open = kind === "crypto" || tz === "America/New_York";
+  return { symbol: s, name, kind, exchange, tz, currency, price, prev, usdPerUnit, at: Date.now() - 60000, open, opensAt: open ? null : Date.now() + 5 * 3600000, closesAt: open && kind !== "crypto" ? Date.now() + 3 * 3600000 : null, bars: [] };
+}) });
+module.exports.symbols = () => ({ hits: [{ symbol: "7203.T", name: "Toyota Motor Corporation", exchange: "Tokyo", kind: "stock" }, { symbol: "TM", name: "Toyota Motor Corporation", exchange: "NYSE", kind: "stock" }] });

@@ -10,7 +10,11 @@ import { compactUsd, exact, exactUsd } from "../format";
 import { useLiveTicks } from "../live";
 import { Delta, Kpi, LiveBadge, LiveNumber, NewsList, Panel, TweenNumber, Skeleton, usePointerGlow } from "../kit";
 import { DESKS } from "../desks";
+import { countryByIso } from "../catalog";
 import { ownershipMix } from "../ownership";
+import { CaughtUp, Greeting, Since, TodayStrip } from "../Today";
+import { CrowdPanel } from "../Odds";
+import type { PulseData } from "../Pulse";
 
 const WorldMap = lazy(() => import("../WorldMap"));
 
@@ -49,13 +53,30 @@ export default function Overview() {
   const liveSpark = (t?: { series: [number, number][] }, fallback?: number[]) => (t && t.series.length > 20 ? t.series.map((p) => p[1]) : fallback);
   const eurSeries = fx.data?.data.series.EUR ?? [];
   const eurusd = fx.data?.data.rates.EUR ? 1 / fx.data.data.rates.EUR : null;
-
-
+  // what the crowd expects is matched to the places the day's news is about
+  const pulse = useFeed<PulseData>("pulse");
+  const terms = useMemo(() => (pulse.data?.data.countries ?? []).slice(0, 8).map((c) => countryByIso.get(c.iso2)?.name ?? "").filter(Boolean), [pulse.data]);
 
   return (
     <>
+      <Greeting />
+      <TodayStrip />
+      <Since />
+
+      {/* the answer first: the briefing, with the map beside it as the way into any country */}
+      <div className="grid gap-[18px] lg:grid-cols-[1fr_0.75fr] items-start">
+        <Brief i={1} since={false} />
+        <Suspense fallback={<Skeleton rows={8} className="srf-card srf-pad" />}>
+          <WorldMap />
+        </Suspense>
+      </div>
+
+      <Stories />
+      <CrowdPanel i={2} terms={terms} />
       <MyDesk />
-      <section aria-label="key figures" className="srf-kpis six">
+
+      {/* the chain and money figures: a desk's worth of detail, kept off the phone's first screens */}
+      <section aria-label="key figures" className="srf-kpis six max-sm:!hidden">
         <Kpi
           i={1}
           label="Ethereum gas"
@@ -80,16 +101,6 @@ export default function Overview() {
         />
         <Kpi i={6} label="DeFi value locked" value={<TweenNumber value={defi.data?.data.totalTvl} format={exactUsd} />} foot={defi.data ? `≈ ${compactUsd(defi.data.data.totalTvl)} · all chains` : "all chains"} spark={defi.data?.data.history.map((h) => h[1])} trend="lit" />
       </section>
-
-      {/* the answer first: the briefing, with the map beside it as the way into any country */}
-      <div className="grid gap-[18px] lg:grid-cols-[1fr_0.75fr] items-start">
-        <Brief i={1} />
-        <Suspense fallback={<Skeleton rows={8} className="srf-card srf-pad" />}>
-          <WorldMap />
-        </Suspense>
-      </div>
-
-      <Stories />
 
       <div className="grid gap-[18px] lg:grid-cols-[1.35fr_1fr] items-start">
         <Panel i={2} title="Top of the wire" sub={world.data ? `Straight from ${world.data.data.via}. Who owns these voices: ${ownershipMix(world.data.data.items.slice(0, 30).map((n) => n.source)).map((m) => `${Math.round(m.share * 100)}% ${m.owner === "unknown" ? "unlabelled" : m.owner}`).join(", ")}.` : "Straight from the newsrooms' own feeds."} actions={<LiveBadge at={world.data?.at} fetching={world.isFetching} />}>
@@ -119,6 +130,7 @@ export default function Overview() {
         ))}
         <DeskCard to="/" label="The writing" blurb="Essays and the conversation under them. Anonymous, no accounts, free to read." i={7} />
       </section>
+      <CaughtUp />
     </>
   );
 }

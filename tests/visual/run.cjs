@@ -65,12 +65,16 @@ const answer = (u) => {
   if (s === "read") return fx.article(u.searchParams.get("u"));
   if (s === "elections") return fx.elections();
   if (s === "dayrecord") return fx.dayrecord();
+  if (s === "predictions") return fx.predictions(u);
+  if (s === "market") return fx.market(u);
+  if (s === "quote") return fx.quote(u);
+  if (s === "symbols") return fx.symbols();
   if (s === "health") return { ok: 2, total: 2, checks: [{ group: "News feeds", name: "BBC world feed", ok: true, ms: 212, note: null }, { group: "Markets", name: "Coinbase Exchange", ok: true, ms: 96, note: null }] };
   return fx.FEEDS[s];
 };
 
-const nameOf = (d) => (d.split("?")[0] || "overview") + (/(?:by|view)=(\w+)/.test(d) ? `-${d.match(/(?:by|view)=(\w+)/)[1]}` : "") + (/entity\?(as|q)=/.test(d) ? `-${d.match(/entity\?(as|q)=/)[1]}` : "");
-const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "travel?from=DUB", "travel?by=coaches&city=40d8f682-8646-11e6-9066-549f350fcb0c", "travel?by=cruises", "founders", "gov?country=NG", "infra?country=KE", "infra?view=world", "entity?as=13335", "entity?q=Q95", "agencies"];
+const nameOf = (d) => (d.split("?")[0] || "overview") + (/(?:by|view|tab)=(\w+)/.test(d) ? `-${d.match(/(?:by|view|tab)=(\w+)/)[1]}` : "") + (/entity\?(as|q)=/.test(d) ? `-${d.match(/entity\?(as|q)=/)[1]}` : "");
+const DESK = ["", "news?country=JP", "live", "elections", "charts?country=JP", "country?c=JP&vs=DE", "countries", "wealth", "living", "banks", "crypto", "technology", "travel?from=DUB", "travel?by=coaches&city=40d8f682-8646-11e6-9066-549f350fcb0c", "travel?by=cruises", "founders", "gov?country=NG", "infra?country=KE", "infra?view=world", "entity?as=13335", "entity?q=Q95", "agencies", "predictions", "trade", "trade?tab=crypto", "wallet"];
 const SHOTS = [
   ["home", "/", 1440, 900, 0],
   ["home-foot", "/", 1440, 900, "end"],

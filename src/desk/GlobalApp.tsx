@@ -3,7 +3,7 @@ import type { ComponentType, LazyExoticComponent, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MARKETS } from "./catalog";
 import { DESKS, GROUPS, TICKER, type Group } from "./desks";
-import { ChartLine, ChevronDown, Flag, Globe, Landmark, Newspaper, Plane } from "lucide-react";
+import { ChartLine, ChevronDown, Globe, Sun, Tv } from "lucide-react";
 import FrontPage from "./FrontPage";
 import { LANGS, useLang, type Lang } from "./i18n";
 import { chime, useSound } from "./sound";
@@ -40,6 +40,9 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   "/global/infra": () => import("./pages/Infra"),
   "/global/entity": () => import("./pages/Entity"),
   "/global/agencies": () => import("./pages/Agencies"),
+  "/global/predictions": () => import("./pages/Predictions"),
+  "/global/trade": () => import("./pages/Trade"),
+  "/global/wallet": () => import("./pages/Wallet"),
 };
 const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
 
@@ -370,7 +373,7 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
             return (
               <a key={g.id} href={sectionOf(g.id)} aria-current={g.id === group ? "true" : undefined} onClick={choose(sectionOf(g.id))}>
                 <Icon size={19} aria-hidden="true" />
-                <span>{t(g.id === "people" ? "Power" : g.label)}</span>
+                <span>{t(g.label)}</span>
               </a>
             );
           })}
@@ -382,4 +385,4 @@ export default function GlobalApp({ path: initial, embedded = false }: { path: s
   );
 }
 
-const ICONS: Record<Group, typeof Globe> = { overview: Globe, news: Newspaper, markets: ChartLine, countries: Flag, people: Landmark, travel: Plane };
+const ICONS: Record<Group, typeof Globe> = { overview: Sun, world: Globe, markets: ChartLine, watch: Tv };

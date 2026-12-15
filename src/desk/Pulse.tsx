@@ -5,7 +5,7 @@ import { countryByIso } from "./catalog";
 import { flag } from "./format";
 import { LiveBadge, Panel, Skeleton } from "./kit";
 
-interface PulseData {
+export interface PulseData {
   /** usual: this country's mean daily count over the last week on record; times: today against that */
   countries: { iso2: string; count: number; top: NewsItem[]; usual?: number | null; times?: number | null }[];
   read: number;
@@ -16,9 +16,9 @@ interface PulseData {
 }
 
 /** What this device saw last time the desk was open: kept in this browser only, never sent. */
-interface LastVisit { at: number; top: string[]; markets: Record<string, number> }
+export interface LastVisit { at: number; top: string[]; markets: Record<string, number> }
 const VISIT = "bosley:last-visit";
-function readVisit(): LastVisit | null {
+export function readVisit(): LastVisit | null {
   try {
     return JSON.parse(localStorage.getItem(VISIT) ?? "null") as LastVisit | null;
   } catch {
@@ -32,7 +32,7 @@ function saveVisit(d: PulseData) {
     /* private mode */
   }
 }
-const sinceText = (ms: number) => (ms < 3_600_000 ? `${Math.max(1, Math.round(ms / 60_000))} minutes` : ms < 2 * 86_400_000 ? `${Math.round(ms / 3_600_000)} hours` : `${Math.round(ms / 86_400_000)} days`);
+export const sinceText = (ms: number) => (ms < 3_600_000 ? `${Math.max(1, Math.round(ms / 60_000))} minutes` : ms < 2 * 86_400_000 ? `${Math.round(ms / 3_600_000)} hours` : `${Math.round(ms / 86_400_000)} days`);
 
 const nameOf = (iso: string) => countryByIso.get(iso)?.name ?? (iso === "HK" ? "Hong Kong" : iso);
 const pct = (v: number) => `${Math.abs(v * 100).toFixed(2)} percent`;
@@ -75,11 +75,11 @@ function compose(d: PulseData, last: LastVisit | null): string[] {
 }
 
 /** The pulse and its briefing share one feed and one voice. */
-function usePulse() {
+export function usePulse(withSince = true) {
   const feed = useFeed<PulseData>("pulse");
   const d = feed.data?.data;
   const [last] = useState(readVisit);
-  const lines = useMemo(() => (d ? compose(d, last) : []), [d, last]);
+  const lines = useMemo(() => (d ? compose(d, withSince ? last : null) : []), [d, last, withSince]);
   // remember this visit when leaving (so the next one has something to compare with)
   useEffect(() => {
     if (!d) return;
@@ -144,8 +144,8 @@ export function PulseList({ i = 1 }: { i?: number }) {
  * headlines and the day's market moves. It can be read aloud by the
  * browser's own voice; nothing is sent anywhere to do it.
  */
-export function Brief({ i = 2, more }: { i?: number; more?: ReactNode }) {
-  const { feed, d, lines } = usePulse();
+export function Brief({ i = 2, more, since = true }: { i?: number; more?: ReactNode; since?: boolean }) {
+  const { feed, d, lines } = usePulse(since);
   const [speaking, setSpeaking] = useState(false);
   // where the voice is: a character offset into the joined lines, from the speech engine's word boundaries
   const [at, setAt] = useState<number | null>(null);

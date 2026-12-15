@@ -15,6 +15,9 @@ import { govCountryOf } from "../../desk/gov";
 import { COUNTRIES } from "../../desk/catalog";
 import { SOURCES, UPKEEP } from "../../desk/sources";
 import { NoData, fail, json } from "../../lib/server/http";
+import { marketsById, predictions } from "../../desk/server/predict";
+import { isSymbol, quotes, symbols } from "../../desk/server/quotes";
+import { CATEGORIES } from "../../desk/predict";
 import { allow, visitorKey } from "../../lib/server/ratelimit";
 
 /**
@@ -301,6 +304,42 @@ export const GET: APIRoute = async (ctx) => {
     case "wealth": load = wealth; break;
     case "living": load = living; break;
     case "quakes": load = quakes; break;
+    case "predictions": {
+      const p = url.searchParams;
+      const q = (p.get("q") ?? "").replace(/[^\p{L}\p{N}\s'’.&\-]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 80);
+      const cat = (CATEGORIES as readonly string[]).includes(p.get("cat") ?? "") ? p.get("cat")! : "";
+      const venue = ["polymarket", "kalshi", "manifold"].includes(p.get("venue") ?? "") ? p.get("venue")! : "";
+      const sort = p.get("sort") === "move" ? "move" : p.get("sort") === "ends" ? "ends" : "vol";
+      const small = p.get("small") === "1";
+      const offset = Math.max(0, Math.min(20_000, Math.floor(Number(p.get("offset") ?? 0) || 0)));
+      const limit = Math.max(1, Math.min(100, Math.floor(Number(p.get("limit") ?? 40) || 40)));
+      // story terms: a few words or names, each matched in full against the question
+      const terms = (p.get("for") ?? "").split(",").map((t) => t.replace(/[^\p{L}\p{N}\s'’.\-]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 40)).filter((t) => t.length >= 3).slice(0, 16).sort();
+      key = `predictions:${q}:${cat}:${venue}:${sort}:${small ? 1 : 0}:${offset}:${limit}:${terms.join(",")}`;
+      load = () => predictions({ q, cat, venue, sort, small, offset, limit, terms });
+      break;
+    }
+    case "market": {
+      const ids = [...new Set((url.searchParams.get("ids") ?? "").split(",").filter((id) => /^(poly:\d{1,12}|kalshi:[A-Z0-9][A-Z0-9.\-]{1,80}|mani:[A-Za-z0-9]{4,40})$/.test(id)))].sort().slice(0, 40);
+      if (!ids.length) return fail(400, "ids");
+      key = `market:${ids.join(",")}`;
+      load = () => marketsById(ids);
+      break;
+    }
+    case "symbols": {
+      const q = (url.searchParams.get("q") ?? "").replace(/[^\p{L}\p{N}\s.&'\-^=]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 40);
+      if (q.length < 1) return fail(400, "query");
+      key = `symbols:${q}`;
+      load = () => symbols(q);
+      break;
+    }
+    case "quote": {
+      const list = [...new Set((url.searchParams.get("s") ?? "").split(",").map((x) => x.trim().toUpperCase()).filter(isSymbol))].sort().slice(0, 30);
+      if (!list.length) return fail(400, "symbols");
+      key = `quote:${list.join(",")}`;
+      load = () => quotes(list);
+      break;
+    }
     default: return fail(400, "unknown source");
   }
 

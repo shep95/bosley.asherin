@@ -1,13 +1,14 @@
 import { homeCountry } from "../home";
 import { useEffect, useMemo, useState } from "react";
-import { Check, Languages, MapPin, Search, X } from "lucide-react";
+import { Check, Languages, MapPin, Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { useFeed, type NewsData, type NewsItem } from "../api";
 import { COUNTRIES, countryByIso, REGIONS, type Region } from "../catalog";
 import { flag } from "../format";
 import { LiveBadge, NewsList, Panel } from "../kit";
 import { useSearchParams } from "../nav";
 import { canTranslate, languageName, readerLanguage, useTranslated } from "../translate";
-import { PinButton } from "../pins";
+import { PinButton, usePins } from "../pins";
+import type { PulseData } from "../Pulse";
 import { ShareButton } from "../share";
 import { OUTLETS, SUBDIVISIONS } from "../outlets";
 
@@ -96,10 +97,19 @@ export default function WorldNews() {
     place,
   });
 
+  // the reader's own country first, then the pinned ones, then where the news is right now, then A to Z
+  const { pins } = usePins();
+  const pulse = useFeed<PulseData>("pulse");
+  const home = homeCountry();
+  const heat = useMemo(() => new Map((pulse.data?.data.countries ?? []).map((c) => [c.iso2, c.count])), [pulse.data]);
+  const rank = (iso: string) => (iso === home ? 2e9 : pins.includes(iso) ? 1e9 - pins.indexOf(iso) : heat.get(iso) ?? 0);
   const list = useMemo(() => {
     const needle = find.trim().toLowerCase();
-    return COUNTRIES.filter((c) => (region === "all" || c.region === region) && (!needle || c.name.toLowerCase().includes(needle)));
-  }, [find, region]);
+    return COUNTRIES.filter((c) => (region === "all" || c.region === region) && (!needle || c.name.toLowerCase().includes(needle))).sort((a, b) => rank(b.iso2) - rank(a.iso2) || a.name.localeCompare(b.name));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [find, region, pins, heat, home]);
+  const quick = useMemo(() => [...new Set([home, ...pins, ...(pulse.data?.data.countries ?? []).slice(0, 6).map((c) => c.iso2)])].filter((x) => countryByIso.has(x)).slice(0, 10), [home, pins, pulse.data]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const go = (next: Record<string, string>) => {
     const p = new URLSearchParams(params);
@@ -168,6 +178,8 @@ export default function WorldNews() {
                 >
                   <span className="text-[17px] leading-none w-6 text-center">{flag(c.iso2)}</span>
                   <span className="truncate flex-1">{c.name}</span>
+                  {(c.iso2 === home || pins.includes(c.iso2)) && <Star className="w-3 h-3 text-[var(--srf-accent)]" aria-label={c.iso2 === home ? "your country" : "pinned"} />}
+                  {heat.get(c.iso2) ? <span className="text-[11px] font-mono text-foreground/55" title="headlines naming it right now">{heat.get(c.iso2)}</span> : null}
                   {n > 0 && (
                     <span className="text-[12px] font-mono text-[#CECDC3]" title={`${n} of its own newsrooms`}>
                       {n}
@@ -199,6 +211,18 @@ export default function WorldNews() {
           }
           actions={<LiveBadge at={feed.data?.at} fetching={feed.isFetching} />}
         >
+          {/* on a phone: your countries a tap away, and the filters folded until asked for */}
+          <div className="sm:hidden mb-3 grid gap-2">
+            <div className="srf-chips srf-xscroll flex-nowrap" role="group" aria-label="your countries">
+              {quick.map((iso) => (
+                <button key={iso} type="button" className="srf-chip shrink-0" aria-pressed={iso === country.iso2} onClick={() => pickCountry(iso)}>{flag(iso)} {countryByIso.get(iso)!.name}</button>
+              ))}
+            </div>
+            <button type="button" className="srf-chip justify-center" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+              <SlidersHorizontal /> {filtersOpen ? "hide filters" : `filters · ${chosen.length === all.length ? "all" : chosen.length} outlets${place ? ` · ${place}` : ""}${span !== "all" ? ` · last ${span}` : ""}`}
+            </button>
+          </div>
+          <div className={filtersOpen ? "" : "max-sm:hidden"}>
           {outlets.length > 0 && !editOutlets && (
             <p className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-foreground/75">
               <span className="srf-flabel !mb-0">2 · outlets</span>
@@ -326,6 +350,7 @@ export default function WorldNews() {
               {storiesOnly ? <Check /> : null} stories only
             </button>
             {items && raw && items.length < raw.length && <span className="text-[12px] text-foreground/55">{raw.length - items.length} left out</span>}
+          </div>
           </div>
           <NewsList items={items} loading={feed.isLoading} error={feed.error} onRetry={feed.refetch} limit={30} lead />
           {items && items.length === 0 && place && (

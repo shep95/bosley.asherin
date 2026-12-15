@@ -34,6 +34,10 @@ export const SOURCES = {
   infraworld: { ttl: 1800, poll: 0 },
   entity: { ttl: 21600, poll: 0 },
   quakes: { ttl: 600, poll: 600 },
+  predictions: { ttl: 300, poll: 300 },
+  market: { ttl: 60, poll: 120 },
+  symbols: { ttl: 86_400, poll: 0 },
+  quote: { ttl: 60, poll: 60 },
 } as const;
 
 export type Source = keyof typeof SOURCES;
